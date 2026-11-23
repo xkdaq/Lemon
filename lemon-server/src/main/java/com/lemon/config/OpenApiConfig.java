@@ -16,9 +16,9 @@ import org.springframework.context.annotation.Configuration;
 public class OpenApiConfig {
 
     @Bean
-    public OpenAPI openAPI() {
+    public OpenAPI openAPI(BrandProperties brand) {
         return new OpenAPI()
-                .info(new Info().title("柠檬题海 API").version("v1"))
+                .info(new Info().title(brand.getName() + " API").version("v1"))
                 .components(new Components().addSecuritySchemes("token",
                         new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer")))
                 .addSecurityItem(new SecurityRequirement().addList("token"));

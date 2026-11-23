@@ -225,11 +225,13 @@ public class ActivationService {
 
     // ==================== 新用户注册赠送 ====================
 
-    /** 新用户注册赠送的到期日期（系统参数，yyyy-MM-dd，在这一天 00:00:00 到期；留空 = 不赠送）；赠送的模块和老系统赠送相同（政治、教育学） */
+    /** 新用户注册赠送的到期日期（系统参数，yyyy-MM-dd，在这一天 00:00:00 到期；留空 = 不赠送） */
     public static final String REGISTER_GIFT_UNTIL = "app.register_gift_until";
+    /** 新用户注册赠送的模块（系统参数，模块名称用逗号分隔；留空 = 全部模块） */
+    public static final String REGISTER_GIFT_MODULES = "app.register_gift_modules";
     private static final String DEFAULT_REGISTER_GIFT_UNTIL = "2027-01-01";
 
-    /** 新用户注册后赠送「政治」「教育学」到固定日期 00:00:00；日期已过或已有更晚的到期时间就不变 */
+    /** 新用户注册后把系统参数里的模块赠送到固定日期 00:00:00；日期已过或已有更晚的到期时间就不变 */
     @Transactional(rollbackFor = Exception.class)
     public void grantRegister(Long userId) {
         String date = configService.getString(REGISTER_GIFT_UNTIL, "");
@@ -245,7 +247,7 @@ public class ActivationService {
         if (!until.isAfter(LocalDateTime.now())) {
             return;
         }
-        for (ExamModule m : moduleMapper.selectList(Wrappers.<ExamModule>lambdaQuery().in(ExamModule::getName, LEGACY_MODULES))) {
+        for (ExamModule m : moduleMapper.selectList(registerGiftModulesQuery())) {
             UserModuleAccess access = lockAccess(userId, m.getId());
             LocalDateTime current = access == null ? null : access.getExpireAt();
             if (current != null && !current.isBefore(until)) {
@@ -254,6 +256,13 @@ public class ActivationService {
             saveAccess(access, userId, m.getId(), until);
             log(userId, m.getId(), ModuleAccessLog.SOURCE_REGISTER, null, null, current, until, "新用户注册赠送");
         }
+    }
+
+    /** 注册赠送的模块：系统参数里按名称列出（中英文逗号、顿号、空格都可分隔），留空表示全部模块 */
+    private com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<ExamModule> registerGiftModulesQuery() {
+        List<String> names = java.util.Arrays.stream(configService.getString(REGISTER_GIFT_MODULES, "").split("[,，、\\s]+"))
+                .map(String::trim).filter(s -> !s.isEmpty()).toList();
+        return names.isEmpty() ? Wrappers.lambdaQuery() : Wrappers.<ExamModule>lambdaQuery().in(ExamModule::getName, names);
     }
 
     // ==================== 工具 ====================

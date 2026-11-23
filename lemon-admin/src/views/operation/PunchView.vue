@@ -159,7 +159,7 @@ async function save() {
     <el-dialog v-model="dialogVisible" :title="editingId ? '编辑打卡活动' : '新建打卡活动'" width="620px" top="6vh">
       <el-form ref="formRef" :model="form" label-width="100px">
         <el-form-item label="名称" prop="name" :rules="{ required: true, message: '请输入名称' }">
-          <el-input v-model="form.name" maxlength="64" placeholder="如：27考研政治每日一练" />
+          <el-input v-model="form.name" maxlength="64" placeholder="如：每日一练" />
         </el-form-item>
         <el-form-item label="封面">
           <div class="image-field">

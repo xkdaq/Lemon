@@ -22,11 +22,12 @@ public class AdminNotifyController {
 
     private final FeishuNotifier notifier;
     private final DailyReportService reportService;
+    private final com.lemon.config.BrandProperties brand;
 
     @Operation(summary = "发送一条测试消息到飞书")
     @PostMapping("/test")
     public R<Void> test() {
-        String err = notifier.sendNow(FeishuNotifier.Level.OK, "柠檬题海：飞书推送测试",
+        String err = notifier.sendNow(FeishuNotifier.Level.OK, brand.getName() + "：飞书推送测试",
                 "收到这条消息说明配置正确。之后重要告警和每天 9 点的日报会推送到这个群。");
         BizException.throwIf(err != null, err);
         return R.ok();

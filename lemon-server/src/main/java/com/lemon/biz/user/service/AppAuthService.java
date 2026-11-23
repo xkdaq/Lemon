@@ -63,7 +63,7 @@ public class AppAuthService {
         }
     }
 
-    /** 注册：手机号 + 验证码 + 密码，注册后自动登录；赠送「政治」「教育学」到固定日期（系统参数 app.register_gift_until，默认 2027-01-01） */
+    /** 注册：手机号 + 验证码 + 密码，注册后自动登录；按系统参数赠送模块（app.register_gift_modules 到 app.register_gift_until） */
     @Transactional(rollbackFor = Exception.class)
     public String register(String phone, String code, String password, String nickname, String wxCode) {
         BizException.throwIf(findByPhone(phone) != null, "该手机号已注册，请直接登录");

@@ -57,7 +57,7 @@ async function remove(row: ExamModule) {
 <template>
   <div class="page-card">
     <div class="toolbar">
-      <span>首页展示的大入口（政治 / 教育学）。点「分类」管理模块下的分类（强化刷题 / 冲刺刷题 / 时政 …）。</span>
+      <span>首页展示的大入口（如政治、教育学）。点「分类」管理模块下的分类（如强化刷题、冲刺刷题）。</span>
       <span class="spacer" />
       <el-button v-if="userStore.isSuperAdmin" type="primary" icon="Plus" @click="openDialog()">新建模块</el-button>
     </div>

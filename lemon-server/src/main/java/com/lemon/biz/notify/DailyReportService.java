@@ -31,6 +31,7 @@ public class DailyReportService {
     private final AppUserMapper userMapper;
     private final FeishuNotifier notifier;
     private final StringRedisTemplate redis;
+    private final com.lemon.config.BrandProperties brand;
 
     @Scheduled(cron = "0 0 9 * * *", zone = "Asia/Shanghai")
     public void scheduled() {
@@ -52,8 +53,8 @@ public class DailyReportService {
         return notifier.sendNow(FeishuNotifier.Level.INFO, title(day), build(day));
     }
 
-    private static String title(LocalDate day) {
-        return "柠檬题海日报 · " + day.format(MD);
+    private String title(LocalDate day) {
+        return brand.getName() + "日报 · " + day.format(MD);
     }
 
     /** day 必须是今天之前的日期 */

@@ -16,6 +16,10 @@ public interface LegacyMapper {
     record LegacyUser(Long oldUserId, String nickname, Integer wrongTotal, Integer matched, Long claimedBy) {
     }
 
+    /** 是否导入过老系统数据：只有导入过的实例（考研）才显示「恢复老系统错题」入口 */
+    @Select("SELECT EXISTS(SELECT 1 FROM legacy_user)")
+    boolean hasData();
+
     @Select("""
             SELECT u.old_user_id, u.nickname, u.wrong_total, u.matched, u.claimed_by
             FROM legacy_claim_key k JOIN legacy_user u ON u.old_user_id = k.old_user_id

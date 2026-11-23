@@ -6,7 +6,7 @@
  * - 默认配色 paper 写在 App.vue 里；其他配色在 H5 运行时注入一段样式覆盖。
  * - 小程序不能运行时改全局样式：每个页面用 page-meta 把当前配色的 CSS 变量写到页面根节点上（见 settings.ts 的 usePageTheme）。
  */
-import { setMpFeatures } from './features'
+import { setFeatures, type FeatureConfig } from './features'
 import { http } from './request'
 
 export interface Palette {
@@ -202,8 +202,8 @@ export function getAppTheme(): string {
 /** 启动时从服务器拉取最新配色，有变化就重新应用 */
 export async function syncAppTheme(apply: () => void) {
   try {
-    const cfg = await http.get<{ theme: string; mpActivation?: boolean; mpRestore?: boolean }>('/app-config')
-    setMpFeatures(cfg)
+    const cfg = await http.get<{ theme: string } & FeatureConfig>('/app-config')
+    setFeatures(cfg)
     const { theme } = cfg
     if (theme && theme !== getAppTheme()) {
       uni.setStorageSync(CACHE_KEY, theme)

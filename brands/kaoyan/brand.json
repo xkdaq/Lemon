@@ -1,0 +1,15 @@
+{
+  "code": "kaoyan",
+  "name": "柠檬题海",
+  "adminName": "柠檬题海管理系统",
+  "logoEmoji": "🍋",
+  "description": "考研政治 / 教育学刷题",
+  "slogan": "考研政治 · 教育学",
+  "shareTitle": "考研政治、教育学刷题，错题自动整理",
+  "themeColor": "#b4432f",
+  "icpNo": "鄂ICP备2024066684号-9",
+  "mp": {
+    "appid": "wx13d9372f0e91a86d",
+    "apiOrigin": "https://api.lemonsxu.top"
+  }
+}

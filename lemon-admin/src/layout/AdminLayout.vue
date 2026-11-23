@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import brand from '@/brand.json'
 import { computed, reactive, ref } from 'vue'
 import { useRoute, useRouter, type RouteRecordRaw } from 'vue-router'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
@@ -61,7 +62,7 @@ async function savePwd() {
 <template>
   <el-container class="layout">
     <el-aside width="210px" class="aside">
-      <div class="logo">🍋 柠檬题海</div>
+      <div class="logo">{{ brand.logoEmoji }} {{ brand.name }}</div>
       <el-menu :default-active="activeMenu" router background-color="#1f2d3d" text-color="#bfcbd9" active-text-color="#ffd04b">
         <template v-for="g in menuGroups" :key="g.title">
           <div v-if="g.title" class="menu-group">{{ g.title }}</div>

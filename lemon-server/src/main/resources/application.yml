@@ -67,6 +67,9 @@ springdoc:
     path: /v3/api-docs
 
 lemon:
+  # 品牌名（多品牌部署时每个实例用 BRAND_NAME 指定），用于飞书日报等服务端文字
+  brand:
+    name: ${BRAND_NAME:柠檬题海}
   # 首次启动时若没有任何管理员，自动创建该账号；上线前务必通过环境变量改掉
   admin:
     init-username: ${ADMIN_INIT_USERNAME:admin}

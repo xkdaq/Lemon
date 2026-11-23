@@ -49,11 +49,16 @@ public class AppContentController {
     private final ScoreService scoreService;
     private final com.lemon.biz.document.service.AppDocumentService documentService;
 
+    private final com.lemon.biz.legacy.mapper.LegacyMapper legacyMapper;
+
     /**
      * 用户端全局配置：theme 为主题配色（预设名或自定义主色 #RRGGBB）；
-     * mpActivation / mpRestore：小程序是否显示激活码入口、「恢复老系统错题」入口（网页端忽略，始终显示）
+     * mpActivation / mpRestore：小程序是否显示激活码入口、「恢复老系统错题」入口（网页端忽略，始终显示）；
+     * restoreEnabled：是否导入过老系统数据，没导入过（新品牌）的网页端和小程序都不显示恢复入口；
+     * homeSlogan / shareTitle：首页标语、分享标题，空字符串表示用品牌配置包里的默认值
      */
-    public record AppConfigResp(String theme, boolean mpActivation, boolean mpRestore) {
+    public record AppConfigResp(String theme, boolean mpActivation, boolean mpRestore, boolean restoreEnabled,
+                                String homeSlogan, String shareTitle) {
     }
 
     @Operation(summary = "用户端全局配置（主题配色、小程序功能开关），启动时读取，无需登录")
@@ -61,7 +66,10 @@ public class AppContentController {
     public R<AppConfigResp> appConfig() {
         return R.ok(new AppConfigResp(configService.getString(SysConfigService.APP_THEME, SysConfigService.DEFAULT_THEME),
                 "1".equals(configService.getString(SysConfigService.MP_ACTIVATION, "0")),
-                "1".equals(configService.getString(SysConfigService.MP_RESTORE, "0"))));
+                "1".equals(configService.getString(SysConfigService.MP_RESTORE, "0")),
+                legacyMapper.hasData(),
+                configService.getString(SysConfigService.HOME_SLOGAN, "").trim(),
+                configService.getString(SysConfigService.SHARE_TITLE, "").trim()));
     }
 
     public record DocumentResp(String title, String content,

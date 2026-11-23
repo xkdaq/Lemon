@@ -28,6 +28,9 @@ public class SysConfigService {
     public static final String MP_ACTIVATION = "app.mp_activation";
     /** 小程序是否显示「恢复老系统错题」入口：1 显示 / 0 隐藏（网页端始终显示） */
     public static final String MP_RESTORE = "app.mp_restore";
+    /** 用户端首页标语、小程序分享标题：留空时用构建时品牌配置包（brands/）里的默认值 */
+    public static final String HOME_SLOGAN = "app.home_slogan";
+    public static final String SHARE_TITLE = "app.share_title";
     /** 微信小程序 AppID / AppSecret：留空时用服务器环境变量（见 WxMiniClient） */
     public static final String WX_APPID = "wx.appid";
     public static final String WX_SECRET = "wx.secret";
@@ -48,6 +51,9 @@ public class SysConfigService {
                     "请填写飞书群机器人的 webhook 地址（https://open.feishu.cn/open-apis/bot/v2/hook/...）")),
             Map.entry("notify.feishu_secret", new Rule(v -> v.length() <= 100, "最多 100 字")),
             Map.entry("app.register_gift_until", new Rule(SysConfigService::isDateOrEmpty, "请填写日期，格式 2027-01-01；留空表示不赠送")),
+            Map.entry("app.register_gift_modules", new Rule(v -> v.length() <= 200, "最多 200 字")),
+            Map.entry(HOME_SLOGAN, new Rule(v -> v.length() <= 20, "最多 20 字")),
+            Map.entry(SHARE_TITLE, new Rule(v -> v.length() <= 30, "最多 30 字")),
             Map.entry(APP_THEME, new Rule(v -> v.matches("^(paper|indigo|teal|amber|rose|violet|coffee|graphite)$|^#[0-9a-fA-F]{6}$"),
                     "请选择预设主题，或填写 #RRGGBB 格式的主色")),
             Map.entry(WX_APPID, new Rule(v -> v.matches("^(wx[0-9a-z]{16})?$"), "AppID 是 wx 开头的 18 位字符")),

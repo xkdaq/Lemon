@@ -3,6 +3,7 @@ import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { FormInstance, FormRules } from 'element-plus'
 import { useUserStore } from '@/stores/user'
+import brand from '@/brand.json'
 
 const route = useRoute()
 const router = useRouter()
@@ -32,7 +33,7 @@ async function submit() {
 <template>
   <div class="login-page">
     <el-card class="login-card" shadow="always">
-      <h2>🍋 柠檬题海管理系统</h2>
+      <h2>{{ brand.logoEmoji }} {{ brand.adminName }}</h2>
       <el-form ref="formRef" :model="form" :rules="rules" size="large" @keyup.enter="submit">
         <el-form-item prop="username">
           <el-input v-model="form.username" placeholder="用户名" prefix-icon="User" />

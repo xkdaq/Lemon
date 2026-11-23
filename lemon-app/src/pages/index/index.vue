@@ -10,6 +10,8 @@ import { isLoggedIn } from '@/utils/auth'
 import { listCamps, type CampCard } from '@/api/punch'
 import { LOGIN_EVENT } from '@/utils/wxAuth'
 import { usePageTheme } from '@/utils/settings'
+import { homeSlogan, shareTitle } from '@/utils/features'
+import brand from '@/brand.json'
 
 /** 小程序：页面配色（深浅色 / 后台配色），见 utils/settings.ts */
 const themeStyle = usePageTheme()
@@ -48,9 +50,8 @@ uni.$on(LOGIN_EVENT, load)
 onUnmounted(() => uni.$off(LOGIN_EVENT, load))
 
 // 小程序分享（转发给朋友 / 朋友圈）
-const SHARE_TITLE = '考研政治、教育学刷题，错题自动整理'
-onShareAppMessage(() => ({ title: SHARE_TITLE, path: '/pages/index/index' }))
-onShareTimeline(() => ({ title: SHARE_TITLE }))
+onShareAppMessage(() => ({ title: shareTitle.value, path: '/pages/index/index' }))
+onShareTimeline(() => ({ title: shareTitle.value }))
 onPullDownRefresh(async () => {
   await load().finally(() => uni.stopPullDownRefresh())
 })
@@ -143,8 +144,8 @@ function openModule(m: ExamModule) {
       </view>
     </view>
     <view v-else class="hero">
-      <view class="hero-label">考研政治 · 教育学</view>
-      <view class="brand">柠檬题海</view>
+      <view class="hero-label">{{ homeSlogan }}</view>
+      <view class="brand">{{ brand.name }}</view>
       <view class="hero-sub">每天刷一点，登录后记录进度</view>
     </view>
 

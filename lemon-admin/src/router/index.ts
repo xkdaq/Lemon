@@ -1,3 +1,4 @@
+import brand from '@/brand.json'
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { getToken } from '@/utils/auth'
 import { useUserStore } from '@/stores/user'
@@ -155,7 +156,7 @@ const router = createRouter({
 })
 
 router.beforeEach(async (to) => {
-  document.title = `${to.meta.title ?? ''} - 柠檬题海管理系统`
+  document.title = `${to.meta.title ?? ''} - ${brand.adminName}`
   if (to.meta.public) {
     return
   }

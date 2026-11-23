@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import brand from '@/brand.json'
 import { computed, ref } from 'vue'
 import { onLoad, onShareAppMessage, onShow } from '@dcloudio/uni-app'
 import { getBankDetail } from '@/api/content'
@@ -26,7 +27,7 @@ onLoad((query) => {
   bankId = Number(query?.bankId)
 })
 
-onShareAppMessage(() => ({ title: bank.value ? `一起刷「${bank.value.name}」` : '柠檬题海', path: `/pages/bank/detail?bankId=${bankId}` }))
+onShareAppMessage(() => ({ title: bank.value ? `一起刷「${bank.value.name}」` : brand.name, path: `/pages/bank/detail?bankId=${bankId}` }))
 
 // 从考试页返回时刷新成绩
 onShow(async () => {

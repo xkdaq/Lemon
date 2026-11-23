@@ -13,6 +13,14 @@
 见 [docs/部署指南.md](docs/部署指南.md)：`deploy/` 下 `cp .env.example .env` 填好域名和密码、放好证书后 `docker compose up -d --build`。
 部署或更新后用 `scripts/e2e/regression.py` 跑一遍端到端回归。
 
+## 多品牌（同一套代码部署考研、考公……）
+
+- 品牌配置包在 `brands/<品牌>/`：`brand.json`（名称、标语、分享标题、主题色、ICP、小程序 AppID 和接口域名）、`app-static/`（用户端 logo、底部栏图标）、`admin-public/`（后台图标）、`theme.json`
+- 构建别的品牌前先 `node scripts/brand/apply.mjs <品牌>`，它把品牌写进 manifest.json、pages.json、index.html、.env.* 和 `src/brand.json`；**仓库里提交的是考研（kaoyan）**，构建完用 `node scripts/brand/apply.mjs kaoyan` 切回，`--check` 只检查不写
+- 后端：环境变量 `BRAND_NAME`（飞书日报等）；系统参数 `app.home_slogan` / `app.share_title`（留空用品牌默认）、`app.register_gift_modules`（注册赠送的模块，留空 = 全部）
+- 「恢复老系统错题」只在导入过老系统数据（`legacy_user` 有数据）的实例显示
+- 代码里不写 `if (品牌 == …)`：品牌差异只放在配置包、环境变量和系统参数里
+
 ## 内容层级
 
 ```
