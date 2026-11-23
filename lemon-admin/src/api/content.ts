@@ -45,6 +45,8 @@ export const updateCourse = (id: number, data: CourseSave) => http.put<void>(`/c
 export const deleteCourse = (id: number) => http.delete<void>(`/courses/${id}`)
 
 // ---- 章节 ----
+export const sortCourses = (ids: number[]) => http.put<void>('/courses/sort', { ids })
+export const sortChapters = (ids: number[]) => http.put<void>('/chapters/sort', { ids })
 export type ChapterSave = Pick<Chapter, 'bankId' | 'courseId' | 'name' | 'sort' | 'status' | 'timeLimit' | 'totalScore'>
 export const listChapters = (bankId: number, courseId?: number) => http.get<Chapter[]>('/chapters', { bankId, courseId })
 export const createChapter = (data: ChapterSave) => http.post<number>('/chapters', data)

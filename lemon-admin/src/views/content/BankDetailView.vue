@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox, type FormInstance } from 'element-plus'
+import type Node from 'element-plus/es/components/tree/src/model/node'
 import * as api from '@/api/content'
 import type { Scope } from '@/components/ChapterCascader.vue'
 import QuestionTable from './QuestionTable.vue'
@@ -199,6 +200,36 @@ function onNodeCommand(node: TreeNode, cmd: string) {
   }
 }
 
+// ==================== 拖动排序 ====================
+// 科目只在科目之间排；章节 / 试卷只在同一科目（试卷型题库是同一层）内排；「全部题目」固定在最上面
+
+const allowDrag = (node: Node) => (node.data as TreeNode).kind !== 'all'
+
+function allowDrop(dragging: Node, drop: Node, type: 'prev' | 'inner' | 'next') {
+  if (type === 'inner') return false
+  const d = dragging.data as TreeNode
+  const t = drop.data as TreeNode
+  if (t.kind === 'all') return false
+  if (d.kind !== t.kind) return false
+  return d.kind === 'course' || d.chapter?.courseId === t.chapter?.courseId
+}
+
+// 放下后 el-tree 会把拖动的节点换成新节点，原节点已脱离树，所以从放置目标的父节点读新顺序
+async function onNodeDrop(dragging: Node, drop: Node) {
+  const d = dragging.data as TreeNode
+  const siblings = (drop.parent?.childNodes ?? []).map((n) => n.data as TreeNode).filter((n) => n.kind === d.kind)
+  try {
+    if (d.kind === 'course') {
+      await api.sortCourses(siblings.map((n) => n.course!.id))
+    } else {
+      await api.sortChapters(siblings.map((n) => n.chapter!.id))
+    }
+    ElMessage.success('排序已保存，用户端同步生效')
+  } finally {
+    await load()
+  }
+}
+
 /** 题目变动后刷新左侧题量 */
 async function onQuestionsChanged() {
   const [b, chs] = await Promise.all([api.getBank(bankId), api.listChapters(bankId)])
@@ -236,7 +267,11 @@ async function onQuestionsChanged() {
           highlight-current
           default-expand-all
           :expand-on-click-node="false"
+          draggable
+          :allow-drag="allowDrag"
+          :allow-drop="allowDrop"
           @node-click="(n: TreeNode) => select(n.key)"
+          @node-drop="onNodeDrop"
         >
           <template #default="{ data }">
             <div class="node" :class="{ off: (data as TreeNode).status === 0 }">
@@ -263,7 +298,7 @@ async function onQuestionsChanged() {
         <div v-if="bank && treeData.length === 1" class="empty-tip">
           {{ isCourseBank ? '先新建科目（如：马原），再在科目下新建章节' : '先新建一套试卷' }}
         </div>
-        <div class="side-foot">数字为上架题数</div>
+        <div class="side-foot">数字为上架题数；拖动可调整顺序，用户端按此顺序展示</div>
       </aside>
 
       <!-- 右侧题目 -->

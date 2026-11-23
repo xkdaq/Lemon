@@ -168,6 +168,13 @@ public class AdminContentController {
         return R.ok(service.listCourses(bankId));
     }
 
+    @Operation(summary = "科目拖动排序：传同一题库下全部科目 id 的新顺序")
+    @PutMapping("/courses/sort")
+    public R<Void> sortCourses(@Valid @RequestBody SortReq req) {
+        service.sortCourses(req.ids());
+        return R.ok();
+    }
+
     @Operation(summary = "新建科目（仅科目型题库）")
     @PostMapping("/courses")
     public R<Long> createCourse(@Valid @RequestBody CourseSave req) {
@@ -194,6 +201,13 @@ public class AdminContentController {
     @GetMapping("/chapters")
     public R<List<Chapter>> listChapters(@RequestParam Long bankId, @RequestParam(required = false) Long courseId) {
         return R.ok(service.listChapters(bankId, courseId));
+    }
+
+    @Operation(summary = "章节 / 试卷拖动排序：传同一题库、同一科目下全部章节 id 的新顺序")
+    @PutMapping("/chapters/sort")
+    public R<Void> sortChapters(@Valid @RequestBody SortReq req) {
+        service.sortChapters(req.ids());
+        return R.ok();
     }
 
     @Operation(summary = "新建章节")

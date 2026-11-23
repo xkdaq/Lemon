@@ -328,6 +328,21 @@ public class ContentAdminService {
                 .orderByAsc(Course::getSort).orderByAsc(Course::getId));
     }
 
+    /** 拖动排序：同一题库下全部科目的新顺序 */
+    @org.springframework.transaction.annotation.Transactional
+    public void sortCourses(List<Long> ids) {
+        BizException.throwIf(ids == null || ids.isEmpty() || new java.util.HashSet<>(ids).size() != ids.size(), "排序数据不正确");
+        List<Course> list = courseMapper.selectByIds(ids);
+        BizException.throwIf(list.size() != ids.size(), "部分科目不存在，请刷新后重试");
+        java.util.Set<Long> banks = list.stream().map(Course::getBankId).collect(Collectors.toSet());
+        BizException.throwIf(banks.size() != 1, "只能在同一题库内排序");
+        long all = courseMapper.selectCount(Wrappers.<Course>lambdaQuery().eq(Course::getBankId, banks.iterator().next()));
+        BizException.throwIf(all != ids.size(), "科目列表已变化，请刷新后重试");
+        for (int i = 0; i < ids.size(); i++) {
+            courseMapper.update(Wrappers.<Course>lambdaUpdate().set(Course::getSort, i + 1).eq(Course::getId, ids.get(i)));
+        }
+    }
+
     public Long createCourse(CourseSave req) {
         QuestionBank bank = getBank(req.bankId());
         BizException.throwIf(BankType.of(bank.getType()) != BankType.COURSE, "试卷型题库不能创建科目");
@@ -364,6 +379,27 @@ public class ContentAdminService {
                 .eq(Chapter::getBankId, bankId)
                 .eq(courseId != null, Chapter::getCourseId, courseId)
                 .orderByAsc(Chapter::getSort).orderByAsc(Chapter::getId));
+    }
+
+    /** 拖动排序：同一题库、同一科目（试卷型题库没有科目）下全部章节 / 试卷的新顺序 */
+    @org.springframework.transaction.annotation.Transactional
+    public void sortChapters(List<Long> ids) {
+        BizException.throwIf(ids == null || ids.isEmpty() || new java.util.HashSet<>(ids).size() != ids.size(), "排序数据不正确");
+        List<Chapter> list = chapterMapper.selectByIds(ids);
+        BizException.throwIf(list.size() != ids.size(), "部分章节不存在，请刷新后重试");
+        BizException.throwIf(list.stream().map(Chapter::getBankId).distinct().count() != 1, "只能在同一题库内排序");
+        java.util.Set<Long> courses = list.stream().map(c -> c.getCourseId() == null ? 0L : c.getCourseId()).collect(Collectors.toSet());
+        BizException.throwIf(courses.size() != 1, "只能在同一科目内排序");
+        Long bankId = list.get(0).getBankId();
+        Long courseId = courses.iterator().next();
+        long all = chapterMapper.selectCount(Wrappers.<Chapter>lambdaQuery()
+                .eq(Chapter::getBankId, bankId)
+                .isNull(courseId == 0L, Chapter::getCourseId)
+                .eq(courseId != 0L, Chapter::getCourseId, courseId));
+        BizException.throwIf(all != ids.size(), "章节列表已变化，请刷新后重试");
+        for (int i = 0; i < ids.size(); i++) {
+            chapterMapper.update(Wrappers.<Chapter>lambdaUpdate().set(Chapter::getSort, i + 1).eq(Chapter::getId, ids.get(i)));
+        }
     }
 
     public Long createChapter(ChapterSave req) {
