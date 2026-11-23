@@ -11,6 +11,7 @@
 ## 部署
 
 见 [docs/部署指南.md](docs/部署指南.md)：`deploy/` 下 `cp .env.example .env` 填好域名和密码、放好证书后 `docker compose up -d --build`。
+一台机器部署多个品牌时每个品牌一份 `deploy/brands/<品牌>.env`，用 `./release.sh <品牌>` 构建启动、`./compose.sh <品牌> …` 执行其他命令、`./backup.sh <品牌>` 备份（指南第 11 节）。
 部署或更新后用 `scripts/e2e/regression.py` 跑一遍端到端回归。
 
 ## 多品牌（同一套代码部署考研、考公……）

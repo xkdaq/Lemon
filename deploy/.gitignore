@@ -4,3 +4,6 @@ certs/*
 certbot-www/
 backups/
 docker-compose.override.yml
+
+# 各品牌的 env 文件（含密码）
+brands/*.env

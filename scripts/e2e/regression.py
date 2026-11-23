@@ -2,24 +2,31 @@
 """
 Lemon 端到端回归测试（只依赖 Python 3 标准库）。
 
-全程通过 HTTP 接口操作：自己创建测试题库 / 题目 / 用户，跑完主流程后清理题库数据，
-测试用户会被禁用（用户端账号不提供删除接口）。可以对开发环境或部署后的环境运行。
+全程通过 HTTP 接口操作：自己创建测试题库 / 题目，跑完主流程后清理题库数据。可以对开发环境或部署后的环境运行。
+
+测试用户：注册需要短信验证码，脚本不再自己注册，而是用一个专门的回归测试账号（--user，手机号或用户名）。
+每个环境先在用户端正常注册一个这样的账号（之后不要拿它做别的事）。每次运行时：
+管理员启用它 → 后台重置密码拿到一次性临时密码 → 用临时密码登录 → 开通测试题库所在模块 1 天 → 跑完后取消模块、禁用账号。
+所以这个账号平时是禁用状态、密码随机，不怕泄露；统计类检查按运行前后的差值判断，可以反复使用。
 
 用法：
   # 开发环境（后端 8080 直连）
-  python3 scripts/e2e/regression.py --base http://localhost:8080 --admin-password admin123
+  python3 scripts/e2e/regression.py --base http://localhost:8080 --admin-password admin123 --user 19900000000
 
   # 部署环境（经 Nginx，按域名区分站点）
   python3 scripts/e2e/regression.py --base https://www.example.com --admin-base https://admin.example.com \\
-      --api-base https://api.example.com --admin-password '***'
+      --api-base https://api.example.com --admin-password '***' --user <回归测试账号>
+
+  # 多品牌 ip 模式（宝塔反代前，直接打本机端口；小程序域名和用户端同一个端口，不检查站点隔离）
+  python3 scripts/e2e/regression.py --base http://127.0.0.1:8092 --admin-base http://127.0.0.1:8093 \\
+      --admin-password '***' --user <回归测试账号>
 
   # 本地起的部署栈（同一端口，用 Host 头区分站点）
   python3 scripts/e2e/regression.py --base http://127.0.0.1:18080 --host www.lemon.test \\
-      --admin-host admin.lemon.test --api-host api.lemon.test --admin-password '***'
+      --admin-host admin.lemon.test --api-host api.lemon.test --admin-password '***' --user <回归测试账号>
 """
 import argparse
 import json
-import random
 import ssl
 import struct
 import sys
@@ -122,6 +129,8 @@ def main():
     ap.add_argument("--api-host")
     ap.add_argument("--admin-user", default="admin")
     ap.add_argument("--admin-password", required=True)
+    ap.add_argument("--user", required=True,
+                    help="回归测试专用的用户端账号（手机号或用户名），需事先在用户端注册；脚本会重置它的密码，结束后禁用")
     ap.add_argument("--insecure", action="store_true", help="不校验 HTTPS 证书（仅用于自签名证书的测试环境）")
     args = ap.parse_args()
     if args.insecure:
@@ -142,6 +151,7 @@ def main():
 
     created = {"banks": [], "courses": [], "chapters": [], "questions": []}
     user_id = None
+    granted = False
     try:
         print("== 准备测试数据（管理端接口）")
         module_id = ok(admin.call("GET", "/api/admin/modules"), "模块")[0]["id"]
@@ -200,13 +210,26 @@ def main():
                   and headers.get("X-Content-Type-Options") == "nosniff", dict(headers))
             status, _, body = app.raw("GET", "/actuator/health")
             check("健康检查端点不对外", b'"UP"' not in body, status)
-            if api:
+            # 小程序域名和用户端是同一个地址时（ip 模式直连端口）没有站点隔离可查
+            if api and (api.base, api.host) != (app.base, app.host):
                 check("小程序域名只开放 /api/app", api.raw("GET", "/")[0] == 404 and api.call("GET", "/api/app/home")["code"] == 0)
 
-        print("== 用户注册与首页")
-        phone = "199" + "".join(random.choice("0123456789") for _ in range(8))
-        r = app.call("POST", "/api/app/auth/register", {"phone": phone, "password": "e2e-pass", "nickname": "回归测试"})
-        app.token = ok(r, "注册")["token"]
+        print("== 测试用户与首页")
+        users = ok(admin.call("GET", "/api/admin/app-users?keyword=" + urllib.parse.quote(args.user)), "查找测试用户")["list"]
+        matched = [u for u in users if args.user in (u.get("phone"), u.get("username"))] or (users if len(users) == 1 else [])
+        if not matched:
+            raise SystemExit(f"准备数据失败：找不到测试用户 {args.user}，先在用户端注册一个回归测试专用账号")
+        user_id = matched[0]["id"]
+        ok(admin.call("PUT", f"/api/admin/app-users/{user_id}/status", {"status": 1}), "启用测试用户")
+        temp_pwd = ok(admin.call("POST", f"/api/admin/app-users/{user_id}/reset-password"), "重置测试用户密码")["password"]
+        app.token = ok(app.call("POST", "/api/app/auth/login", {"account": args.user, "password": temp_pwd}), "测试用户登录")["token"]
+        # 考试等需要模块已激活：给测试用户开通测试题库所在模块 1 天，结束时取消
+        ok(admin.call("POST", f"/api/admin/app-users/{user_id}/access/grant",
+                      {"moduleId": module_id, "days": 1, "remark": f"{tag} 回归测试"}), "开通模块")
+        granted = True
+        # 账号会反复使用：统计、错题、收藏按运行前后的差值检查
+        stats0 = ok(app.call("GET", "/api/app/user/stats"), "读取统计")
+        wrong0 = sum(g["count"] for g in ok(app.call("GET", "/api/app/wrongs/groups"), "读取错题集"))
         home = app.call("GET", "/api/app/home")["data"]
         check("首页模块", any(m["id"] == module_id for m in home["modules"]))
         chapters = app.call("GET", f"/api/app/banks/{bank}/chapters?courseId={course}")["data"]
@@ -229,16 +252,17 @@ def main():
 
         print("== 考试模式")
         e = app.call("POST", "/api/app/sessions", {"chapterId": paper, "mode": 3})["data"]
-        check("开考计时", e["timeLimit"] == 60 and e["remainingSeconds"] > 3500, e)
+        check("开考计时", e.get("timeLimit") == 60 and (e.get("remainingSeconds") or 0) > 3500, e)
         r = app.call("POST", f"/api/app/sessions/{e['id']}/answers", {"questionId": p_single, "answer": "A"})["data"]
         check("考试作答不公布对错", r.get("correct") is None, r)
         app.call("POST", f"/api/app/sessions/{e['id']}/answers", {"questionId": p_multi, "answer": "B"})
         res = app.call("POST", f"/api/app/sessions/{e['id']}/submit")["data"]
-        check("交卷得 4 分", res["score"] == 4 and res["totalScore"] == 10 and res["subjectiveCount"] == 1, res)
+        # 分值由模块的计分规则决定（不同环境可能改过），只检查单选对、多选错时得部分分
+        check("交卷判分", res["correct"] == 1 and res["answered"] == 2 and 0 < res["score"] < res["totalScore"], res)
 
         print("== 错题集 / 收藏集")
         groups = app.call("GET", "/api/app/wrongs/groups")["data"]
-        check("错题集 2 题", sum(g["count"] for g in groups) == 2, groups)
+        check("错题集新增 2 题", sum(g["count"] for g in groups) - wrong0 == 2, groups)
         w = app.call("POST", "/api/app/wrongs/practice", {"bankId": bank})["data"]
         check("错题重练", w["mode"] == 4 and w["questionIds"] == [q_single], w)
         app.call("POST", f"/api/app/sessions/{w['id']}/answers", {"questionId": q_single, "answer": "B"})
@@ -250,7 +274,8 @@ def main():
 
         print("== 统计与反馈")
         st = app.call("GET", "/api/app/user/stats")["data"]
-        check("统计", st["answerTotal"] == 6 and st["favoriteCount"] == 1 and st["wrongCount"] == 1 and st["streakDays"] == 1, st)
+        check("统计", st["answerTotal"] - stats0["answerTotal"] == 6 and st["favoriteCount"] - stats0["favoriteCount"] == 1
+              and st["wrongCount"] - stats0["wrongCount"] == 1 and st["streakDays"] >= 1, {"before": stats0, "after": st})
         fid = app.call("POST", "/api/app/feedback", {"type": 1, "questionId": q_single, "content": f"{tag} 纠错"})["data"]
         check("提交纠错", isinstance(fid, int))
         check("管理端回复", admin.call("PUT", f"/api/admin/feedback/{fid}", {"reply": "已处理", "status": 1})["code"] == 0)
@@ -261,7 +286,6 @@ def main():
         saved, admin.token = admin.token, app.token
         check("用户 token 访问管理接口 → 401", admin.call("GET", "/api/admin/questions")["code"] == 401)
         admin.token = saved
-        user_id = admin.call("GET", f"/api/admin/app-users?keyword={phone}")["data"]["list"][0]["id"]
     finally:
         print("== 清理测试数据")
         if created["questions"]:
@@ -274,6 +298,9 @@ def main():
             admin.call("DELETE", f"/api/admin/banks/{b}")
         left = [b for b in admin.call("GET", "/api/admin/banks?keyword=" + urllib.parse.quote(tag))["data"]["list"]]
         check("测试题库已删除", not left, left)
+        if granted:
+            check("取消测试用户的模块权限", admin.call("POST", f"/api/admin/app-users/{user_id}/access/revoke",
+                                                {"moduleId": module_id, "remark": f"{tag} 回归测试结束"})["code"] == 0)
         if user_id:
             check("测试用户已禁用", admin.call("PUT", f"/api/admin/app-users/{user_id}/status", {"status": 0})["code"] == 0)
 

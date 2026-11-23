@@ -1,8 +1,11 @@
-# 生产部署：在 deploy/ 目录下执行
-#   cp .env.example .env && vi .env      # 填写域名、密码
-#   docker compose up -d --build
+# 生产部署：同一套代码可以部署多个品牌（考研、考公……），每个品牌一份 env 文件、一组独立的容器和数据卷
+#   cp .env.example brands/kaogong.env && vi brands/kaogong.env   # 填写品牌、域名、端口、密码
+#   ./release.sh kaogong                                           # 构建并启动这个品牌
+# 只有一个品牌时也可以照旧：cp .env.example .env && docker compose up -d --build
 # 详见 docs/部署指南.md
-name: lemon
+#
+# 项目名决定容器名和数据卷名（<项目名>_mysql-data 等）：考研沿用原来的 lemon，新品牌默认 lemon-<品牌>
+name: ${PROJECT_NAME:-lemon}
 
 x-logging: &logging
   driver: json-file
@@ -28,6 +31,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+    mem_limit: ${MYSQL_MEM_LIMIT:-1g}
     logging: *logging
 
   redis:
@@ -43,6 +47,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+    mem_limit: ${REDIS_MEM_LIMIT:-256m}
     logging: *logging
 
   server:
@@ -58,12 +63,14 @@ services:
       REDIS_PASSWORD: ${REDIS_PASSWORD}
       ADMIN_INIT_USERNAME: ${ADMIN_INIT_USERNAME:-admin}
       ADMIN_INIT_PASSWORD: ${ADMIN_INIT_PASSWORD:?请在 .env 设置 ADMIN_INIT_PASSWORD}
-      CORS_ALLOWED_ORIGINS: https://www.${DOMAIN},https://admin.${DOMAIN}
+      BRAND_NAME: ${BRAND_NAME:-柠檬题海}
+      CORS_ALLOWED_ORIGINS: https://${APP_HOST:-www.${DOMAIN}},https://${ADMIN_HOST:-admin.${DOMAIN}}
       UPLOAD_DIR: /data/uploads
       SMS_SPUG_URL: ${SMS_SPUG_URL:-}
       SMS_SPUG_MINUTES: ${SMS_SPUG_MINUTES:-}
       WX_APPID: ${WX_APPID:-}
       WX_SECRET: ${WX_SECRET:-}
+      # 堆内存按容器内存上限（SERVER_MEM_LIMIT）的 75% 计算；不设上限时会按整台机器算，多个品牌会把内存吃满
       JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError}
     volumes:
       - uploads:/data/uploads
@@ -72,16 +79,24 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    mem_limit: ${SERVER_MEM_LIMIT:-1g}
     logging: *logging
 
   web:
     build:
       context: ..
       dockerfile: deploy/web.Dockerfile
-    image: lemon-web:latest
+      args:
+        # 构建哪个品牌的用户端 H5 和管理系统（brands/<BRAND>/）
+        BRAND: ${BRAND:-kaoyan}
+    image: lemon-web-${BRAND:-kaoyan}:latest
     restart: unless-stopped
     environment:
       DOMAIN: ${DOMAIN:?请在 .env 设置 DOMAIN}
+      # 三个站点的完整域名（https / http 模式用；ip 模式不看域名）。不填时用 www / admin / api.${DOMAIN}
+      APP_HOST: ${APP_HOST:-www.${DOMAIN}}
+      ADMIN_HOST: ${ADMIN_HOST:-admin.${DOMAIN}}
+      API_HOST: ${API_HOST:-api.${DOMAIN}}
     ports:
       - "${HTTP_PORT:-80}:80"
       - "${HTTPS_PORT:-443}:443"
@@ -94,6 +109,7 @@ services:
     depends_on:
       server:
         condition: service_healthy
+    mem_limit: ${WEB_MEM_LIMIT:-128m}
     logging: *logging
 
 volumes:
