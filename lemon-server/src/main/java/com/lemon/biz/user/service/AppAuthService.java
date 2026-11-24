@@ -73,7 +73,8 @@ public class AppAuthService {
         user.setPhoneVerified(1);
         user.setPassword(passwordEncoder.encode(password));
         user.setNickname(nickname != null && !nickname.isBlank() ? nickname.trim() : defaultNickname(phone));
-        user.setRegisterFrom(FROM_WEB);
+        // 小程序登录页注册会带 wxCode（H5 不带），据此区分注册来源
+        user.setRegisterFrom(wxCode != null && !wxCode.isBlank() ? FROM_MINI : FROM_WEB);
         user.setStatus(Status.ON);
         user.setLastLoginAt(LocalDateTime.now());
         insertWithUsername(user);
