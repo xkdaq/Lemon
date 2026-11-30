@@ -8,5 +8,7 @@ declare module 'vue-router' {
     public?: boolean
     group?: string
     roles?: string[]
+    /** 菜单角标：refunds = 待审核退款数 */
+    badge?: 'refunds'
   }
 }

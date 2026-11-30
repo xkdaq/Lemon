@@ -8,6 +8,8 @@ export interface ModuleAccess {
   active: boolean
   /** 免费模块，不需要激活 */
   free: boolean
+  /** 小程序内可购买（后台开了购买且有在售套餐） */
+  buyable: boolean
 }
 
 export interface AccessInfo {

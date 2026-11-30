@@ -30,6 +30,9 @@ public class ExamModule extends BaseEntity {
     /** 1 免费（不需要激活） 0 收费（激活码激活） */
     private Integer free;
 
+    /** 1 小程序内可购买（还要求非免费、有上架套餐） */
+    private Integer payEnabled;
+
     /** 单选题 / 判断题每题分值 */
     private java.math.BigDecimal singleScore;
 

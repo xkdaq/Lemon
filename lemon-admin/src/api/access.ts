@@ -62,9 +62,11 @@ export interface ModuleAccess {
 export interface AccessLog {
   id: number
   moduleName: string | null
-  /** 1 激活码 2 后台开通 / 延长 3 后台取消 4 恢复老系统错题赠送 5 新用户注册赠送 */
+  /** 1 激活码 2 后台开通 / 延长 3 后台取消 4 恢复老系统错题赠送 5 新用户注册赠送 6 购买 7 退款收回 */
   source: number
   code: string | null
+  /** 购买 / 退款收回对应的订单号 */
+  orderNo: string | null
   adminName: string | null
   beforeExpire: string | null
   afterExpire: string | null
@@ -92,7 +94,7 @@ export interface ModuleUser {
   nickname: string | null
   moduleId: number
   moduleName: string | null
-  /** 最近一次开通方式：1 激活码 2 后台开通 / 延长 4 恢复老系统错题赠送 5 新用户注册赠送 */
+  /** 最近一次开通方式：1 激活码 2 后台开通 / 延长 4 恢复老系统错题赠送 5 新用户注册赠送 6 购买 */
   source: number | null
   code: string | null
   adminName: string | null

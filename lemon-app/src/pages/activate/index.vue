@@ -4,15 +4,16 @@ import { onLoad, onShow } from '@dcloudio/uni-app'
 import { activate, type AccessInfo } from '@/api/access'
 import { clearAccessCache, loadAccess } from '@/utils/access'
 import { isLoggedIn } from '@/utils/auth'
-import { showActivation } from '@/utils/features'
+import { showActivation, showPay } from '@/utils/features'
+import { goBuy } from '@/utils/pay'
 import { usePageTheme } from '@/utils/settings'
 
 /** 小程序：页面配色（深浅色 / 后台配色），见 utils/settings.ts */
 const themeStyle = usePageTheme()
 
 /**
- * 我的模块：各模块的激活状态；激活码输入默认收起，点「输入激活码」展开。
- * 从「需要激活」进来（带 moduleId）时直接展开。同一模块没到期再激活会顺延。
+ * 我的模块：各模块的激活状态；能买的模块显示「购买 / 续费」（小程序）；激活码输入默认收起，点「输入激活码」展开。
+ * 从「需要激活」进来（带 moduleId）时直接展开。同一模块没到期再激活 / 续费会顺延。
  */
 const info = ref<AccessInfo | null>(null)
 const code = ref('')
@@ -35,6 +36,7 @@ onShow(async () => {
 })
 
 const day = (t: string | null) => (t ? t.slice(0, 10) : '')
+const goOrders = () => uni.navigateTo({ url: '/pages/order/list' })
 
 async function submit() {
   const c = code.value.trim()
@@ -73,11 +75,15 @@ async function submit() {
         <text v-else-if="m.active" class="state on">已激活 · 至 {{ day(m.expireAt) }}</text>
         <text v-else-if="m.expireAt" class="state">已过期（{{ day(m.expireAt) }}）</text>
         <text v-else class="state">{{ showActivation ? '未激活' : '未开通' }}</text>
+        <view v-if="showPay && m.buyable && !m.free" class="btn btn-small" :class="m.active ? 'btn-ghost' : 'btn-primary'" @click="goBuy(m.moduleId)">
+          {{ m.active ? '续费' : '购买' }}
+        </view>
       </view>
     </view>
     <view v-if="info && info.trialQuestions > 0" class="muted foot">
       未激活的模块可以浏览全部题库，每个章节免费试做前 {{ info.trialQuestions }} 题。
     </view>
+    <view class="code-link" @click="goOrders">我的订单 ›</view>
 
     <!-- 小程序可由后台开关隐藏激活码入口 -->
     <view v-if="showActivation && showCode" class="card">

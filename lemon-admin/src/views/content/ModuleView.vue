@@ -5,11 +5,13 @@ import * as api from '@/api/content'
 import type { ExamModule } from '@/types/content'
 import { useUserStore } from '@/stores/user'
 import CategoryDrawer from './CategoryDrawer.vue'
+import ModulePlanDrawer from './ModulePlanDrawer.vue'
 
 const userStore = useUserStore()
 
 const list = ref<ExamModule[]>([])
 const categoryDrawer = ref<InstanceType<typeof CategoryDrawer>>()
+const planDrawer = ref<InstanceType<typeof ModulePlanDrawer>>()
 const loading = ref(false)
 
 async function load() {
@@ -79,10 +81,17 @@ async function remove(row: ExamModule) {
           <el-tag :type="row.free === 1 ? 'success' : 'warning'">{{ row.free === 1 ? '免费' : '激活码激活' }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="200">
+      <el-table-column label="小程序购买" width="110">
+        <template #default="{ row }">
+          <span v-if="row.free === 1" class="form-hint">—</span>
+          <el-tag v-else :type="row.payEnabled === 1 ? 'success' : 'info'">{{ row.payEnabled === 1 ? '已开启' : '未开启' }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="270">
         <template #default="{ row }">
           <el-button link type="primary" @click="categoryDrawer?.open(row as ExamModule)">分类</el-button>
           <template v-if="userStore.isSuperAdmin">
+          <el-button v-if="row.free !== 1" link type="primary" @click="planDrawer?.open(row as ExamModule)">购买设置</el-button>
           <el-button link type="primary" @click="openDialog(row as ExamModule)">编辑</el-button>
           <el-button link type="danger" @click="remove(row as ExamModule)">删除</el-button>
           </template>
@@ -116,7 +125,7 @@ async function remove(row: ExamModule) {
             <el-radio :value="0">收费（激活码激活）</el-radio>
             <el-radio :value="1">免费</el-radio>
           </el-radio-group>
-          <div class="form-hint">免费模块所有用户都能直接刷；收费模块没激活时每章只能试做几题。</div>
+          <div class="form-hint">免费模块所有用户都能直接刷；收费模块没激活时每章只能试做几题。收费模块可以在「购买设置」里开启小程序内购买。</div>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -126,6 +135,7 @@ async function remove(row: ExamModule) {
     </el-dialog>
 
     <CategoryDrawer ref="categoryDrawer" />
+    <ModulePlanDrawer ref="planDrawer" @changed="load" />
   </div>
 </template>
 

@@ -51,14 +51,14 @@ public interface UserModuleAccessMapper extends BaseMapper<UserModuleAccess> {
             JOIN app_user u ON u.id = a.user_id AND u.deleted = 0
             LEFT JOIN module_access_log l ON l.id = (
                 SELECT MAX(x.id) FROM module_access_log x
-                WHERE x.user_id = a.user_id AND x.module_id = a.module_id AND x.source IN (1, 2, 4, 5))
+                WHERE x.user_id = a.user_id AND x.module_id = a.module_id AND x.source IN (1, 2, 4, 5, 6))
             """;
 
     String ROW_SELECT = """
             SELECT a.id, a.user_id, a.module_id, a.expire_at, a.created_at,
                    l.source AS last_source, l.code_id AS last_code_id, l.admin_id AS last_admin_id, l.created_at AS last_at,
                    (SELECT COUNT(*) FROM module_access_log c
-                    WHERE c.user_id = a.user_id AND c.module_id = a.module_id AND c.source IN (1, 2, 4, 5)) AS grant_count,
+                    WHERE c.user_id = a.user_id AND c.module_id = a.module_id AND c.source IN (1, 2, 4, 5, 6)) AS grant_count,
                    u.username, u.phone, u.nickname
             """;
 

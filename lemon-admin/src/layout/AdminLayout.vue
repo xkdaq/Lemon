@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import brand from '@/brand.json'
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter, type RouteRecordRaw } from 'vue-router'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { menuRoutes } from '@/router'
 import { useUserStore } from '@/stores/user'
 import { changePassword } from '@/api/auth'
+import { pendingRefunds, refreshPendingRefunds } from '@/utils/pendingRefunds'
 
 const route = useRoute()
 const router = useRouter()
@@ -27,6 +28,12 @@ const activeMenu = computed(() =>
   route.name === 'bankDetail' ? '/content/banks' : route.name === 'punchDetail' ? '/operation/punch' : route.path,
 )
 const roleText = computed(() => (userStore.isSuperAdmin ? '超级管理员' : '录题员'))
+
+// 待审核退款角标：超级管理员才看得到退款菜单；切页面时最多每分钟查一次
+watch(() => route.path, () => {
+  if (userStore.isSuperAdmin) refreshPendingRefunds(false)
+}, { immediate: true })
+const badgeOf = (r: RouteRecordRaw) => (r.meta?.badge === 'refunds' ? pendingRefunds.value : 0)
 
 async function handleLogout() {
   await ElMessageBox.confirm('确定退出登录吗？', '提示', { type: 'warning' })
@@ -69,6 +76,7 @@ async function savePwd() {
           <el-menu-item v-for="m in g.items" :key="m.path" :index="`/${m.path}`">
             <el-icon><component :is="m.meta?.icon" /></el-icon>
             <span>{{ m.meta?.title }}</span>
+            <el-badge v-if="badgeOf(m) > 0" :value="badgeOf(m)" :max="99" class="menu-badge" />
           </el-menu-item>
         </template>
       </el-menu>
@@ -133,6 +141,13 @@ async function savePwd() {
   color: #fff;
   font-size: 18px;
   font-weight: 600;
+}
+.menu-badge {
+  margin-left: 8px;
+  line-height: 1;
+}
+.menu-badge :deep(.el-badge__content) {
+  border: none;
 }
 .menu-group {
   padding: 14px 20px 6px;

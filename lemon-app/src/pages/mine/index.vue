@@ -74,6 +74,9 @@ const go = (url: string) => (user.value ? uni.navigateTo({ url }) : goLogin())
       <view class="list-row" @click="go('/pages/activate/index')">
         <text class="menu-text">我的模块</text><text class="row-arrow">›</text>
       </view>
+      <view class="list-row" @click="go('/pages/order/list')">
+        <text class="menu-text">我的订单</text><text class="row-arrow">›</text>
+      </view>
       <view class="list-row" @click="go('/pages/note/list')">
         <text class="menu-text">我的笔记</text><text class="row-arrow">›</text>
       </view>

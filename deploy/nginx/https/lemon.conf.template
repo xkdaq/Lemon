@@ -99,6 +99,10 @@ server {
     location /api/app/ {
         include /etc/nginx/snippets/proxy.conf;
     }
+    # 小程序消息推送（虚拟支付发货 / 退款通知），微信服务器回调
+    location /api/wx/ {
+        include /etc/nginx/snippets/proxy.conf;
+    }
     include /etc/nginx/snippets/uploads.conf;
     location / {
         return 404;

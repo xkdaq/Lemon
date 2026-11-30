@@ -3,9 +3,10 @@ import { ref, watch } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import type { ModuleAccess } from '@/api/access'
 import { goActivate, loadAccess } from '@/utils/access'
-import { showActivation } from '@/utils/features'
+import { showActivation, showPay } from '@/utils/features'
+import { goBuy } from '@/utils/pay'
 
-/** 模块没激活时的提示条：可以试做每章前几题，引导去激活 */
+/** 模块没激活时的提示条：可以试做每章前几题，引导去购买（小程序能买时）或激活 */
 const props = defineProps<{ moduleId?: number }>()
 const info = ref<ModuleAccess | null>(null)
 const trial = ref(0)
@@ -22,7 +23,14 @@ onShow(refresh)
 </script>
 
 <template>
-  <view v-if="info && !info.active && showActivation" class="access-banner" @click="goActivate(info.moduleId)">
+  <view v-if="info && !info.active && showPay && info.buyable" class="access-banner" @click="goBuy(info.moduleId)">
+    <view class="text">
+      <view class="title">「{{ info.name }}」未开通</view>
+      <view class="sub">{{ trial > 0 ? `每个章节可以免费试做前 ${trial} 题，开通后可刷全部题目` : '开通后才能刷题' }}</view>
+    </view>
+    <text class="btn">去开通</text>
+  </view>
+  <view v-else-if="info && !info.active && showActivation" class="access-banner" @click="goActivate(info.moduleId)">
     <view class="text">
       <view class="title">「{{ info.name }}」未激活</view>
       <view class="sub">{{ trial > 0 ? `每个章节可以免费试做前 ${trial} 题，激活后可刷全部题目` : '激活后才能刷题' }}</view>

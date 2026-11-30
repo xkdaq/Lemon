@@ -49,7 +49,7 @@ public class WxMiniClient {
         this.configService = configService;
     }
 
-    private String appid() {
+    public String appid() {
         return configService.getString(SysConfigService.WX_APPID, envAppid).trim();
     }
 
@@ -57,8 +57,8 @@ public class WxMiniClient {
         return configService.getString(SysConfigService.WX_SECRET, envSecret).trim();
     }
 
-    /** mock 只在开了 mock 且后台、环境变量都没配 AppID 时生效 */
-    private boolean mock() {
+    /** mock 只在开了 mock 且后台、环境变量都没配 AppID 时生效（虚拟支付也跟着 mock） */
+    public boolean mock() {
         return mockEnabled && appid().isEmpty();
     }
 
@@ -93,8 +93,8 @@ public class WxMiniClient {
         }
     }
 
-    /** code2session 结果；unionid 只有小程序绑定了开放平台才有 */
-    public record Session(String openid, String unionid) {
+    /** code2session 结果；unionid 只有小程序绑定了开放平台才有；sessionKey 用于虚拟支付的用户态签名，不落库 */
+    public record Session(String openid, String unionid, String sessionKey) {
     }
 
     /** wx.login 拿到的 code 换 openid（code 只能用一次，5 分钟有效） */
@@ -102,7 +102,7 @@ public class WxMiniClient {
         if (mock()) {
             // 开发者工具每次 wx.login 的 code 都不同，而真实 openid 对同一个微信是固定的：
             // 默认当成同一个微信用户；接口测试要模拟不同微信时传 code = "mock:<任意标识>"
-            return new Session(code.startsWith("mock:") ? "mock-" + code.substring(5) : "mock-devtools", null);
+            return new Session(code.startsWith("mock:") ? "mock-" + code.substring(5) : "mock-devtools", null, "mock-session-key");
         }
         checkConfigured();
         Map<?, ?> resp = parse(client.get()
@@ -115,7 +115,9 @@ public class WxMiniClient {
             throw new BizException("微信登录失败，请重试");
         }
         Object unionid = resp.get("unionid");
-        return new Session(String.valueOf(openid), unionid == null ? null : String.valueOf(unionid));
+        Object sessionKey = resp.get("session_key");
+        return new Session(String.valueOf(openid), unionid == null ? null : String.valueOf(unionid),
+                sessionKey == null ? null : String.valueOf(sessionKey));
     }
 
     /** 手机号快速验证：button open-type=getPhoneNumber 拿到的 code 换手机号（不带区号） */
@@ -144,7 +146,8 @@ public class WxMiniClient {
                 .retrieve().body(String.class));
     }
 
-    private String accessToken(boolean forceRefresh) {
+    /** 稳定版 access_token（Redis 缓存）；forceRefresh 在微信返回 token 失效时用 */
+    public String accessToken(boolean forceRefresh) {
         String appid = appid();
         String tokenKey = TOKEN_KEY + appid;
         if (!forceRefresh) {

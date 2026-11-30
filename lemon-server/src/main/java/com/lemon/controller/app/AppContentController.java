@@ -54,11 +54,12 @@ public class AppContentController {
     /**
      * 用户端全局配置：theme 为主题配色（预设名或自定义主色 #RRGGBB）；
      * mpActivation / mpRestore：小程序是否显示激活码入口、「恢复老系统错题」入口（网页端忽略，始终显示）；
+     * mpPay：小程序是否显示购买入口（网页端不能购买）；
      * restoreEnabled：是否导入过老系统数据，没导入过（新品牌）的网页端和小程序都不显示恢复入口；
      * homeSlogan / shareTitle：首页标语、分享标题，空字符串表示用品牌配置包里的默认值
      */
     public record AppConfigResp(String theme, boolean mpActivation, boolean mpRestore, boolean restoreEnabled,
-                                String homeSlogan, String shareTitle) {
+                                String homeSlogan, String shareTitle, boolean mpPay) {
     }
 
     @Operation(summary = "用户端全局配置（主题配色、小程序功能开关），启动时读取，无需登录")
@@ -69,7 +70,8 @@ public class AppContentController {
                 "1".equals(configService.getString(SysConfigService.MP_RESTORE, "0")),
                 legacyMapper.hasData(),
                 configService.getString(SysConfigService.HOME_SLOGAN, "").trim(),
-                configService.getString(SysConfigService.SHARE_TITLE, "").trim()));
+                configService.getString(SysConfigService.SHARE_TITLE, "").trim(),
+                "1".equals(configService.getString(SysConfigService.MP_PAY, "0"))));
     }
 
     public record DocumentResp(String title, String content,

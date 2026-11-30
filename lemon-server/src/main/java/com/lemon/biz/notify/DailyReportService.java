@@ -32,6 +32,7 @@ public class DailyReportService {
     private final FeishuNotifier notifier;
     private final StringRedisTemplate redis;
     private final com.lemon.config.BrandProperties brand;
+    private final com.lemon.biz.pay.service.PayAdminService payAdminService;
 
     @Scheduled(cron = "0 0 9 * * *", zone = "Asia/Shanghai")
     public void scheduled() {
@@ -76,8 +77,19 @@ public class DailyReportService {
         if (d.correctRate() != null) {
             sb.append("\n**正确率**：").append(d.correctRate()).append("%");
         }
-        sb.append("\n**激活码激活**：").append(d.activations())
-                .append("\n**新增笔记**：").append(d.newNotes());
+        sb.append("\n**激活码激活**：").append(d.activations());
+        long[] paid = payAdminService.paidSum(day.atStartOfDay(), day.plusDays(1).atStartOfDay());
+        long refunded = payAdminService.refundSum(day.atStartOfDay(), day.plusDays(1).atStartOfDay());
+        sb.append("\n**购买**：").append(paid[1]).append(" 笔 · ")
+                .append(com.lemon.biz.pay.service.RefundService.yuan((int) paid[0])).append(" 元");
+        if (refunded > 0) {
+            sb.append("（退款 ").append(com.lemon.biz.pay.service.RefundService.yuan((int) refunded)).append(" 元）");
+        }
+        long pendingRefunds = payAdminService.pendingRefunds();
+        if (pendingRefunds > 0) {
+            sb.append("\n**待审核退款**：").append(pendingRefunds).append("（请到后台处理）");
+        }
+        sb.append("\n**新增笔记**：").append(d.newNotes());
 
         // 留存：day 前一天注册的次日留存、day 前 7 天注册的 7 日留存
         List<Retention> retention = statsService.retention(back + 8);

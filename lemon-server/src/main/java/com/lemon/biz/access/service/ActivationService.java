@@ -86,9 +86,7 @@ public class ActivationService {
         LocalDateTime now = LocalDateTime.now().withNano(0);
         LocalDateTime current = access == null ? null : access.getExpireAt();
         boolean active = current != null && current.isAfter(now);
-        LocalDateTime newExpire = c.getValidityType() == ActivationCode.TYPE_DAYS
-                ? (active ? current : now).plusDays(c.getValidDays())
-                : (active && current.isAfter(c.getExpireAt()) ? current : c.getExpireAt());
+        LocalDateTime newExpire = extendExpire(current, now, c.getValidityType(), c.getValidDays(), c.getExpireAt());
         saveAccess(access, userId, c.getModuleId(), newExpire);
 
         c.setStatus(ActivationCode.USED);
@@ -98,6 +96,64 @@ public class ActivationService {
         codeMapper.updateById(c);
         log(userId, c.getModuleId(), ModuleAccessLog.SOURCE_CODE, c.getId(), null, current, newExpire, null);
         return new Activated(module.getId(), module.getName(), newExpire, active);
+    }
+
+    /**
+     * 激活码和购买共用的到期规则：按天数从「现在」和「当前到期时间」较晚的那个往后加（没到期就是顺延）；
+     * 按固定日期取「该日期」和「当前到期时间」里较晚的那个。
+     *
+     * @param validityType 1 天数 2 固定日期
+     * @param dateEnd      validityType=2 时的到期时间（某天 23:59:59）
+     */
+    public static LocalDateTime extendExpire(LocalDateTime current, LocalDateTime now, int validityType, Integer days,
+                                             LocalDateTime dateEnd) {
+        boolean active = current != null && current.isAfter(now);
+        if (validityType == ActivationCode.TYPE_DAYS) {
+            return (active ? current : now).plusDays(days);
+        }
+        return active && current.isAfter(dateEnd) ? current : dateEnd;
+    }
+
+    // ==================== 购买 / 退款 ====================
+
+    /** 购买开通的结果：开通前后的到期时间（开通前可能为空） */
+    public record Granted(LocalDateTime before, LocalDateTime after) {
+    }
+
+    /** 订单支付成功后开通模块（规则同激活码，见 extendExpire），写权限变更记录 */
+    @Transactional(rollbackFor = Exception.class)
+    public Granted grantPurchase(Long userId, Long moduleId, Long orderId, int validityType, Integer days,
+                                 LocalDate expireDate, String remark) {
+        UserModuleAccess access = lockAccess(userId, moduleId);
+        LocalDateTime now = LocalDateTime.now().withNano(0);
+        LocalDateTime current = access == null ? null : access.getExpireAt();
+        LocalDateTime dateEnd = expireDate == null ? null : expireDate.atTime(LocalTime.of(23, 59, 59));
+        LocalDateTime newExpire = extendExpire(current, now, validityType, days, dateEnd);
+        if (!newExpire.equals(current)) {
+            saveAccess(access, userId, moduleId, newExpire);
+        }
+        log(userId, moduleId, ModuleAccessLog.SOURCE_PURCHASE, null, orderId, null, current, newExpire, remark);
+        return new Granted(current, newExpire);
+    }
+
+    /**
+     * 退款成功后收回这笔订单开通的时长：从当前到期时间里减去 granted，不早于现在（已经到期的不再变）。
+     *
+     * @return 收回后的到期时间
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public LocalDateTime revokeRefund(Long userId, Long moduleId, Long orderId, Duration granted, String remark) {
+        UserModuleAccess access = lockAccess(userId, moduleId);
+        LocalDateTime now = LocalDateTime.now().withNano(0);
+        LocalDateTime current = access == null ? null : access.getExpireAt();
+        LocalDateTime newExpire = current;
+        if (current != null && current.isAfter(now) && granted != null && !granted.isNegative() && !granted.isZero()) {
+            LocalDateTime reduced = current.minus(granted);
+            newExpire = reduced.isAfter(now) ? reduced : now;
+            saveAccess(access, userId, moduleId, newExpire);
+        }
+        log(userId, moduleId, ModuleAccessLog.SOURCE_REFUND, null, orderId, null, current, newExpire, remark);
+        return newExpire;
     }
 
     // ==================== 后台：生成 / 作废激活码 ====================
@@ -305,11 +361,17 @@ public class ActivationService {
 
     private void log(Long userId, Long moduleId, int source, Long codeId, Long adminId,
                      LocalDateTime before, LocalDateTime after, String remark) {
+        log(userId, moduleId, source, codeId, null, adminId, before, after, remark);
+    }
+
+    private void log(Long userId, Long moduleId, int source, Long codeId, Long orderId, Long adminId,
+                     LocalDateTime before, LocalDateTime after, String remark) {
         ModuleAccessLog l = new ModuleAccessLog();
         l.setUserId(userId);
         l.setModuleId(moduleId);
         l.setSource(source);
         l.setCodeId(codeId);
+        l.setOrderId(orderId);
         l.setAdminId(adminId);
         l.setBeforeExpire(before);
         l.setAfterExpire(after);

@@ -152,6 +152,9 @@ def main():
     created = {"banks": [], "courses": [], "chapters": [], "questions": []}
     user_id = None
     granted = False
+    # 购买流程（只在后端 mock 模式跑）：建的套餐、模块原来的购买开关
+    pay_plan = None
+    pay_enabled_before = None
     try:
         print("== 准备测试数据（管理端接口）")
         module_id = ok(admin.call("GET", "/api/admin/modules"), "模块")[0]["id"]
@@ -286,6 +289,39 @@ def main():
         saved, admin.token = admin.token, app.token
         check("用户 token 访问管理接口 → 401", admin.call("GET", "/api/admin/questions")["code"] == 401)
         admin.token = saved
+
+        print("== 小程序消息推送入口")
+        # 微信推送（虚拟支付发货 / 退款）走小程序接口域名的 /api/wx/message：没签名应是 403，404 说明 Nginx 没放行
+        push_site = api or app
+        status, _, _ = push_site.raw("GET", "/api/wx/message?signature=x&timestamp=1&nonce=1&echostr=e2e")
+        check("消息推送地址可达且校验签名（403）", status == 403, status)
+
+        # 购买：只有后端是 mock 模式（开发环境、没配小程序 AppID）才跑，线上不会创建套餐、不会动购买开关
+        probe = app.call("POST", "/api/app/auth/wx-silent-login", {"code": "mock:e2e-probe"})
+        if probe.get("code") == 0:
+            print("== 购买与退款（mock 模式）")
+            pay_enabled_before = ok(admin.call("GET", f"/api/admin/modules/{module_id}/plans"), "购买设置")["payEnabled"]
+            pay_plan = ok(admin.call("POST", f"/api/admin/modules/{module_id}/plans",
+                                     {"name": f"{tag} 7 天", "price": 100, "validityType": 1, "validDays": 7,
+                                      "wxProductId": "e2e_7d", "status": 1}), "新建套餐")
+            ok(admin.call("PUT", f"/api/admin/modules/{module_id}/pay-enabled", {"enabled": True}), "开启购买")
+            plans = ok(app.call("GET", f"/api/app/modules/{module_id}/plans"), "用户端套餐")
+            check("用户端看到套餐", any(p["id"] == pay_plan for p in plans["plans"]), plans)
+            before = plans["currentExpire"]
+            order = ok(app.call("POST", "/api/app/orders", {"planId": pay_plan, "wxCode": "mock:e2e", "platform": "android"}), "下单")
+            check("下单返回支付参数（mock）", order["payParams"]["mock"] is True and json.loads(order["payParams"]["signData"])["goodsPrice"] == 100, order)
+            no = order["orderNo"]
+            ok(app.call("POST", f"/api/app/orders/{no}/mock-pay"), "模拟支付")
+            o = ok(app.call("GET", f"/api/app/orders/{no}"), "订单详情")
+            check("支付后开通并顺延", o["status"] == 1 and o["accessAfter"] and (before is None or o["accessAfter"] > before), o)
+            ok(app.call("POST", f"/api/app/orders/{no}/refund", {"reason": f"{tag} 回归测试"}), "申请退款")
+            rid = ok(admin.call("GET", f"/api/admin/refunds?status=0&keyword={no}"), "退款申请列表")["list"][0]["id"]
+            ok(admin.call("POST", f"/api/admin/refunds/{rid}/approve", {}), "同意退款")
+            o = ok(app.call("GET", f"/api/app/orders/{no}"), "退款后订单")
+            after = ok(app.call("GET", f"/api/app/modules/{module_id}/plans"), "退款后套餐")["currentExpire"]
+            check("退款完成并收回时长", o["status"] == 4 and o["refundAmount"] == 100 and after == before, {"order": o, "before": before, "after": after})
+        else:
+            print("== 购买与退款：后端不是 mock 模式，跳过")
     finally:
         print("== 清理测试数据")
         if created["questions"]:
@@ -298,6 +334,9 @@ def main():
             admin.call("DELETE", f"/api/admin/banks/{b}")
         left = [b for b in admin.call("GET", "/api/admin/banks?keyword=" + urllib.parse.quote(tag))["data"]["list"]]
         check("测试题库已删除", not left, left)
+        if pay_plan:
+            admin.call("DELETE", f"/api/admin/plans/{pay_plan}")
+            admin.call("PUT", f"/api/admin/modules/{module_id}/pay-enabled", {"enabled": bool(pay_enabled_before)})
         if granted:
             check("取消测试用户的模块权限", admin.call("POST", f"/api/admin/app-users/{user_id}/access/revoke",
                                                 {"moduleId": module_id, "remark": f"{tag} 回归测试结束"})["code"] == 0)
