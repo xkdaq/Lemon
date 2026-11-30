@@ -5,7 +5,8 @@ import type { AppUser } from './types'
 export const sendCode = (phone: string, purpose: 'register' | 'reset') => http.post<void>('/auth/sms-code', { phone, purpose })
 
 /** 注册：手机号 + 验证码 + 密码，注册后自动登录 */
-export const register = (data: { phone: string; code: string; password: string; nickname?: string; wxCode?: string }) =>
+/** inviterCode：分销邀请码（见 utils/inviter.ts），新用户注册时绑定邀请人 */
+export const register = (data: { phone: string; code: string; password: string; nickname?: string; wxCode?: string; inviterCode?: string }) =>
   http.post<{ token: string }>('/auth/register', data)
 
 /** 找回密码：手机号 + 验证码 + 新密码，重置后自动登录 */

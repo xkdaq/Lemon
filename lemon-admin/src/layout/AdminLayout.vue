@@ -6,7 +6,7 @@ import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'elem
 import { menuRoutes } from '@/router'
 import { useUserStore } from '@/stores/user'
 import { changePassword } from '@/api/auth'
-import { pendingRefunds, refreshPendingRefunds } from '@/utils/pendingRefunds'
+import { badges, refreshBadges } from '@/utils/menuBadges'
 
 const route = useRoute()
 const router = useRouter()
@@ -29,11 +29,11 @@ const activeMenu = computed(() =>
 )
 const roleText = computed(() => (userStore.isSuperAdmin ? '超级管理员' : '录题员'))
 
-// 待审核退款角标：超级管理员才看得到退款菜单；切页面时最多每分钟查一次
+// 待审核退款 / 提现角标：超级管理员才看得到这些菜单；切页面时最多每分钟查一次
 watch(() => route.path, () => {
-  if (userStore.isSuperAdmin) refreshPendingRefunds(false)
+  if (userStore.isSuperAdmin) refreshBadges(false)
 }, { immediate: true })
-const badgeOf = (r: RouteRecordRaw) => (r.meta?.badge === 'refunds' ? pendingRefunds.value : 0)
+const badgeOf = (r: RouteRecordRaw) => (r.meta?.badge ? badges[r.meta.badge] : 0)
 
 async function handleLogout() {
   await ElMessageBox.confirm('确定退出登录吗？', '提示', { type: 'warning' })

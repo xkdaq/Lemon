@@ -39,7 +39,9 @@ public class AppAuthController {
             @NotBlank @Size(min = 6, max = 32, message = "长度需为 6-32 位") String password,
             @Size(max = 32) String nickname,
             /** 小程序里调用时带上 wx.login 的 code，注册成功后绑定微信 */
-            @Size(max = 128) String wxCode) {
+            @Size(max = 128) String wxCode,
+            /** 分销邀请码（从分享卡片 / 小程序码 / 邀请链接带进来），有效就绑定邀请人 */
+            @Size(max = 16) String inviterCode) {
     }
 
     public record ResetReq(
@@ -76,7 +78,9 @@ public class AppAuthController {
             /** wx.login 拿到的 code */
             @NotBlank @Size(max = 128) String code,
             /** 手机号快速验证（button open-type=getPhoneNumber）拿到的 code */
-            @NotBlank @Size(max = 128) String phoneCode) {
+            @NotBlank @Size(max = 128) String phoneCode,
+            /** 分销邀请码，新建账号时有效就绑定邀请人 */
+            @Size(max = 16) String inviterCode) {
     }
 
     @Operation(summary = "发送短信验证码（注册 / 找回密码）")
@@ -89,7 +93,7 @@ public class AppAuthController {
     @Operation(summary = "注册：手机号 + 验证码 + 密码（注册后自动登录）")
     @PostMapping("/api/app/auth/register")
     public R<TokenResp> register(@Valid @RequestBody RegisterReq req) {
-        return R.ok(new TokenResp(appAuthService.register(req.phone(), req.code(), req.password(), req.nickname(), req.wxCode())));
+        return R.ok(new TokenResp(appAuthService.register(req.phone(), req.code(), req.password(), req.nickname(), req.wxCode(), req.inviterCode())));
     }
 
     @Operation(summary = "找回密码：手机号 + 验证码 + 新密码（重置后自动登录，其他设备下线）")
@@ -113,7 +117,7 @@ public class AppAuthController {
     @Operation(summary = "小程序授权手机号登录：按手机号并入已有账号，没有就新建")
     @PostMapping("/api/app/auth/wx-login")
     public R<TokenResp> wxLogin(@Valid @RequestBody WxLoginReq req) {
-        return R.ok(new TokenResp(appAuthService.wxLogin(req.code(), req.phoneCode())));
+        return R.ok(new TokenResp(appAuthService.wxLogin(req.code(), req.phoneCode(), req.inviterCode())));
     }
 
     @Operation(summary = "退出登录")

@@ -51,6 +51,7 @@ public class PayAdminService {
     private final ExamModuleMapper moduleMapper;
     private final AppUserMapper userMapper;
     private final SysAdminMapper adminMapper;
+    private final com.lemon.biz.dist.service.DistAdminService distAdminService;
 
     @Data
     @EqualsAndHashCode(callSuper = true)
@@ -103,7 +104,8 @@ public class PayAdminService {
                            @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime refundedAt) {
     }
 
-    public record OrderDetail(OrderVO order, List<RefundVO> refunds) {
+    /** commission：这笔订单给邀请人的分成，没有为 null */
+    public record OrderDetail(OrderVO order, List<RefundVO> refunds, com.lemon.biz.dist.service.DistAdminService.OrderCommission commission) {
     }
 
     /** 金额都是分；monthLimit 为个人主体月收款限额 */
@@ -125,7 +127,8 @@ public class PayAdminService {
         List<PayRefund> refunds = refundMapper.selectList(Wrappers.<PayRefund>lambdaQuery()
                 .eq(PayRefund::getOrderId, id).orderByDesc(PayRefund::getId));
         Map<Long, String> admins = adminNames(refunds.stream().map(PayRefund::getAdminId).collect(Collectors.toSet()));
-        return new OrderDetail(c.order(o), refunds.stream().map(r -> refundVO(r, o, c, admins)).toList());
+        return new OrderDetail(c.order(o), refunds.stream().map(r -> refundVO(r, o, c, admins)).toList(),
+                distAdminService.ofOrder(o.getId()));
     }
 
     public Summary summary() {

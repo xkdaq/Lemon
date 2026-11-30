@@ -161,6 +161,65 @@ public class WxMiniClient {
                 .retrieve().body(String.class);
     }
 
+    /**
+     * 不限数量的小程序码（getwxacodeunlimit），返回图片字节。scene 最多 32 个字符；envVersion：release / trial / develop。
+     * mock 模式返回一张占位图。
+     */
+    public byte[] wxacode(String scene, String page, String envVersion) {
+        if (mock()) {
+            return placeholderCode();
+        }
+        checkConfigured();
+        Map<String, Object> body = Map.of("scene", scene, "page", page, "check_path", false,
+                "env_version", envVersion, "width", 430);
+        for (int attempt = 0; attempt < 2; attempt++) {
+            org.springframework.http.ResponseEntity<byte[]> resp;
+            try {
+                byte[] payload = JSON.writeValueAsBytes(body);
+                resp = client.post().uri(java.net.URI.create(API + "/wxa/getwxacodeunlimit?access_token=" + accessToken(attempt > 0)))
+                        .contentType(MediaType.APPLICATION_JSON).contentLength(payload.length).body(payload)
+                        .retrieve().toEntity(byte[].class);
+            } catch (BizException e) {
+                throw e;
+            } catch (Exception e) {
+                log.warn("生成小程序码失败", e);
+                throw new BizException("生成小程序码失败，请稍后再试");
+            }
+            byte[] bytes = resp.getBody() == null ? new byte[0] : resp.getBody();
+            MediaType type = resp.getHeaders().getContentType();
+            if (type != null && type.getType().equals("image")) {
+                return bytes;
+            }
+            Map<?, ?> err = parse(new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
+            String code = err == null ? "" : String.valueOf(err.get("errcode"));
+            if (attempt == 0 && ("40001".equals(code) || "42001".equals(code))) {
+                continue;
+            }
+            log.warn("生成小程序码失败 resp={}", err);
+            throw new BizException("生成小程序码失败：" + (err == null ? "微信无响应" : err.get("errmsg")));
+        }
+        throw new BizException("生成小程序码失败，请稍后再试");
+    }
+
+    /** mock 模式的占位「小程序码」：灰色圆底 + 中心方块，只用于本地联调 */
+    private static byte[] placeholderCode() {
+        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(430, 430, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        java.awt.Graphics2D g = img.createGraphics();
+        g.setColor(java.awt.Color.WHITE);
+        g.fillRect(0, 0, 430, 430);
+        g.setColor(new java.awt.Color(60, 60, 60));
+        g.fillOval(15, 15, 400, 400);
+        g.setColor(java.awt.Color.WHITE);
+        g.fillRect(165, 165, 100, 100);
+        g.dispose();
+        try (java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
+            javax.imageio.ImageIO.write(img, "png", out);
+            return out.toByteArray();
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     /** 稳定版 access_token（Redis 缓存）；forceRefresh 在微信返回 token 失效时用 */
     public String accessToken(boolean forceRefresh) {
         String appid = appid();

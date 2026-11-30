@@ -52,6 +52,7 @@ public class RefundService {
     private final SysConfigService configService;
     private final FeishuNotifier notifier;
     private final TransactionTemplate tx;
+    private final com.lemon.biz.dist.service.DistService distService;
 
     public int refundDays() {
         return Math.max(0, configService.getInt(SysConfigService.REFUND_DAYS, DEFAULT_REFUND_DAYS));
@@ -327,6 +328,8 @@ public class RefundService {
                     .set(PayOrder::getRefundedAt, now)
                     .set(PayOrder::getStatus, full ? PayOrder.REFUNDED : PayOrder.PAID)
                     .eq(PayOrder::getId, o.getId()));
+            // 分销：按累计退款扣回邀请人的分成
+            distService.onRefund(o.getId(), total, paid(o));
             if (full) {
                 activationService.revokeRefund(o.getUserId(), o.getModuleId(), o.getId(), grantedDuration(o),
                         "退款收回「" + o.getPlanName() + "」");

@@ -57,7 +57,8 @@ public class WebConfig implements WebMvcConfigurer {
                             "/api/admin/app-users/**", "/api/admin/notices/**", "/api/admin/configs/**",
                             "/api/admin/banners/**", "/api/admin/sms-logs/**",
                             "/api/admin/activation-codes/**", "/api/admin/module-users/**", "/api/admin/documents/**", "/api/admin/risk-alerts/**", "/api/admin/stats/**", "/api/admin/notify/**",
-                            "/api/admin/orders/**", "/api/admin/refunds/**", "/api/admin/plans/**", "/api/admin/modules/*/plans")
+                            "/api/admin/orders/**", "/api/admin/refunds/**", "/api/admin/plans/**", "/api/admin/modules/*/plans",
+                            "/api/admin/distributors/**", "/api/admin/withdrawals/**")
                     .check(r -> StpAdminUtil.LOGIC.checkRole(AdminRole.SUPER_ADMIN));
             SaRouter.match(SaHttpMethod.POST, SaHttpMethod.PUT, SaHttpMethod.DELETE)
                     .match("/api/admin/modules/**")

@@ -3,8 +3,11 @@ import { onLaunch, onShow } from '@dcloudio/uni-app'
 import { applyTheme, watchSystemTheme } from '@/utils/settings'
 import { syncAppTheme } from '@/utils/theme'
 import { silentLogin } from '@/utils/wxAuth'
+import { captureInviter } from '@/utils/inviter'
 
-onLaunch(() => {
+onLaunch((options) => {
+  // 分销邀请码（分享卡片 / 小程序码 / 邀请链接），注册时带上
+  captureInviter(options?.query as Record<string, unknown> | undefined)
   // #ifdef H5
   // 微信内置浏览器自带标题栏：隐藏页面自己的标题栏（见样式 html.in-wechat），并固定字号不随微信字体设置放大
   if (/MicroMessenger/i.test(navigator.userAgent)) {
@@ -24,7 +27,11 @@ onLaunch(() => {
 })
 
 // 底部 Tab 在启动时可能还没渲染，回到前台时再设置一次颜色
-onShow(() => applyTheme())
+onShow((options) => {
+  applyTheme()
+  // 小程序在后台时点了别人的分享卡片 / 扫了码，也要记下邀请码
+  captureInviter(options?.query as Record<string, unknown> | undefined)
+})
 </script>
 
 <style lang="scss">

@@ -2,7 +2,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as api from '@/api/pay'
-import { refreshPendingRefunds } from '@/utils/pendingRefunds'
+import { refreshBadges } from '@/utils/menuBadges'
 
 /**
  * 退款申请：用户在「我的订单」里申请（支付后 N 天内，系统参数 app.refund_days）。
@@ -28,7 +28,7 @@ async function load() {
   } finally {
     loading.value = false
   }
-  refreshPendingRefunds()
+  refreshBadges()
 }
 
 function search() {

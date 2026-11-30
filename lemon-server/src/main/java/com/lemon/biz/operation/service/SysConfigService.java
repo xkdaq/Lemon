@@ -78,6 +78,7 @@ public class SysConfigService {
             Map.entry(XPAY_APP_KEY, new Rule(v -> v.matches("^[0-9A-Za-z]{16,64}$"), "AppKey 是字母和数字，在虚拟支付 → 基本配置里复制")),
             Map.entry(XPAY_SANDBOX_APP_KEY, new Rule(v -> v.matches("^[0-9A-Za-z]{16,64}$"), "AppKey 是字母和数字，在虚拟支付 → 基本配置里复制")),
             Map.entry(XPAY_ENV, new Rule(v -> v.matches("^[01]$"), "请填 0（现网）或 1（沙箱）")),
+            Map.entry("dist.min_withdraw", new Rule(v -> v.matches("^[1-9][0-9]{0,4}$"), "请输入 1~99999 的整数（元）")),
             Map.entry(WX_MSG_TOKEN, new Rule(v -> v.matches("^([0-9A-Za-z]{3,32})?$"), "Token 是 3~32 位字母和数字")),
             Map.entry(WX_MSG_AES_KEY, new Rule(v -> v.matches("^[0-9A-Za-z]{43}$"), "EncodingAESKey 是 43 位字母和数字")));
 

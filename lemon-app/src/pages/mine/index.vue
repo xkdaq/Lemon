@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import * as authApi from '@/api/auth'
 import { getStats, type Stats } from '@/api/mine'
+import { getDistMe } from '@/api/dist'
 import type { AppUser } from '@/api/types'
 import { isLoggedIn } from '@/utils/auth'
 import { showRestore } from '@/utils/features'
@@ -13,16 +14,20 @@ const themeStyle = usePageTheme()
 
 const user = ref<AppUser | null>(null)
 const stats = ref<Stats | null>(null)
+/** 后台设成分销用户（且启用）才显示「分销中心」 */
+const isDistributor = ref(false)
 
 onShow(async () => {
   if (!isLoggedIn()) {
     user.value = null
     stats.value = null
+    isDistributor.value = false
     return
   }
-  const [u, s] = await Promise.all([authApi.getMe().catch(() => null), getStats().catch(() => null)])
+  const [u, s, d] = await Promise.all([authApi.getMe().catch(() => null), getStats().catch(() => null), getDistMe().catch(() => null)])
   user.value = u
   stats.value = s
+  isDistributor.value = !!d
 })
 
 const goLogin = () => uni.navigateTo({ url: '/pages/login/index' })
@@ -73,6 +78,9 @@ const go = (url: string) => (user.value ? uni.navigateTo({ url }) : goLogin())
     <view class="card list-card">
       <view class="list-row" @click="go('/pages/activate/index')">
         <text class="menu-text">我的模块</text><text class="row-arrow">›</text>
+      </view>
+      <view v-if="isDistributor" class="list-row" @click="go('/pages/dist/index')">
+        <text class="menu-text">分销中心</text><text class="row-arrow">›</text>
       </view>
       <view class="list-row" @click="go('/pages/order/list')">
         <text class="menu-text">我的订单</text><text class="row-arrow">›</text>

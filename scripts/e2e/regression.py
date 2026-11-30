@@ -155,6 +155,8 @@ def main():
     # 购买流程（只在后端 mock 模式跑）：建的套餐、模块原来的购买开关
     pay_plan = None
     pay_enabled_before = None
+    # 分销流程临时改的最低提现金额（结束时还原）
+    min_withdraw_before = None
     try:
         print("== 准备测试数据（管理端接口）")
         module_id = ok(admin.call("GET", "/api/admin/modules"), "模块")[0]["id"]
@@ -321,6 +323,45 @@ def main():
             o = ok(app.call("GET", f"/api/app/orders/{no}"), "退款后订单")
             after = ok(app.call("GET", f"/api/app/modules/{module_id}/plans"), "退款后套餐")["currentExpire"]
             check("退款完成并收回时长", o["status"] == 4 and o["refundAmount"] == 100 and after == before, {"order": o, "before": before, "after": after})
+
+            print("== 分销（mock 模式）")
+            # 测试账号设为分销用户（已经是就临时改成 100% 并启用，结束后还原），新用户带邀请码注册 → 购买 → 分成 → 提现 → 标记已打款
+            ds = [d for d in ok(admin.call("GET", "/api/admin/distributors?keyword=" + urllib.parse.quote(args.user)), "分销用户")["list"]
+                  if d["user"] and d["user"]["id"] == user_id]
+            if ds:
+                dist_id = ds[0]["id"]
+                dist_restore = {"ratio": ds[0]["ratio"], "status": ds[0]["status"], "remark": ds[0]["remark"]}
+                ok(admin.call("PUT", f"/api/admin/distributors/{dist_id}", {"ratio": 100, "status": 1, "remark": ds[0]["remark"]}), "启用分销")
+            else:
+                dist_id = ok(admin.call("POST", "/api/admin/distributors", {"userId": user_id, "ratio": 100, "remark": "回归测试"}), "设为分销用户")
+                dist_restore = {"status": 0, "remark": "回归测试"}
+            dist_before = ok(app.call("GET", "/api/app/dist/me"), "分销中心")
+            check("分销中心可见", dist_before is not None and len(dist_before["inviteCode"]) == 6, dist_before)
+            buyer = Site(app.base, app.host)
+            buyer.token = ok(buyer.call("POST", "/api/app/auth/wx-login", {"code": f"mock:e2e-buyer-{uuid.uuid4().hex[:8]}",
+                                                                         "phoneCode": "19" + str(int(time.time() * 1000))[-9:],
+                                                                         "inviterCode": dist_before["inviteCode"]}), "被邀请人注册")["token"]
+            check("被邀请人绑定邀请人", ok(buyer.call("GET", "/api/app/user/me"), "被邀请人")["inviterId"] == user_id)
+            bo = ok(buyer.call("POST", "/api/app/orders", {"planId": pay_plan, "wxCode": "mock:e2e-buyer", "platform": "android"}), "被邀请人下单")
+            ok(buyer.call("POST", f"/api/app/orders/{bo['orderNo']}/mock-pay"), "被邀请人支付")
+            dist_after = ok(app.call("GET", "/api/app/dist/me"), "分销中心")
+            check("分成 = 实付 × 100%（1 元）", dist_after["totals"]["commission"] - dist_before["totals"]["commission"] == 100, dist_after["totals"])
+            # 最低提现临时调到 1 元，提这 1 元：先拒绝一次（金额回到余额），再申请并标记已打款
+            min_withdraw_before = next(c["configValue"] for c in ok(admin.call("GET", "/api/admin/configs"), "系统参数")
+                                       if c["configKey"] == "dist.min_withdraw")
+            ok(admin.call("PUT", "/api/admin/configs/dist.min_withdraw", {"value": "1"}), "最低提现改为 1 元")
+            if dist_after["totals"]["balance"] >= 100:
+                wid = ok(app.call("POST", "/api/app/dist/withdrawals", {"amount": 100, "method": 2, "account": "e2e@example.com", "realName": "回归测试"}), "申请提现")
+                check("提现审核中扣余额", ok(app.call("GET", "/api/app/dist/me"), "分销中心")["totals"]["balance"] == dist_after["totals"]["balance"] - 100)
+                check("同时只能有一笔在审核", "审核中" in (app.call("POST", "/api/app/dist/withdrawals", {"amount": 100, "method": 1, "account": "e2e"}).get("msg") or ""))
+                ok(admin.call("POST", f"/api/admin/withdrawals/{wid}/reject", {"reason": f"{tag} 回归测试"}), "拒绝提现")
+                check("拒绝后金额回到余额", ok(app.call("GET", "/api/app/dist/me"), "分销中心")["totals"]["balance"] == dist_after["totals"]["balance"])
+                wid = ok(app.call("POST", "/api/app/dist/withdrawals", {"amount": 100, "method": 1, "account": "e2e"}), "再次申请提现")
+                ok(admin.call("POST", f"/api/admin/withdrawals/{wid}/paid", {"note": f"{tag} 回归测试"}), "标记已打款")
+                check("提现已打款", ok(app.call("GET", "/api/app/dist/me"), "分销中心")["totals"]["withdrawn"] - dist_after["totals"]["withdrawn"] == 100)
+            else:
+                check("余额够提现（之前的退款扣回可能让余额为负）", False, dist_after["totals"])
+            ok(admin.call("PUT", f"/api/admin/distributors/{dist_id}", dist_restore), "还原分销设置")
         else:
             print("== 购买与退款：后端不是 mock 模式，跳过")
     finally:
@@ -335,6 +376,8 @@ def main():
             admin.call("DELETE", f"/api/admin/banks/{b}")
         left = [b for b in admin.call("GET", "/api/admin/banks?keyword=" + urllib.parse.quote(tag))["data"]["list"]]
         check("测试题库已删除", not left, left)
+        if min_withdraw_before is not None:
+            admin.call("PUT", "/api/admin/configs/dist.min_withdraw", {"value": min_withdraw_before})
         if pay_plan:
             admin.call("DELETE", f"/api/admin/plans/{pay_plan}")
             admin.call("PUT", f"/api/admin/modules/{module_id}/pay-enabled", {"enabled": bool(pay_enabled_before)})

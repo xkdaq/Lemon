@@ -272,6 +272,14 @@ const platformText = (p: string | null) =>
             <el-descriptions-item label="微信单号" :span="2"><span class="mono">{{ detail.order.wxOrderNo ?? '—' }}</span></el-descriptions-item>
             <el-descriptions-item label="交易单号" :span="2"><span class="mono">{{ detail.order.wxTransactionId ?? '—' }}</span></el-descriptions-item>
             <el-descriptions-item v-if="detail.order.closedAt" label="关闭" :span="2">{{ detail.order.closedAt }} {{ detail.order.closeReason }}</el-descriptions-item>
+            <el-descriptions-item label="分销分成" :span="2">
+              <template v-if="detail.commission">
+                {{ detail.commission.distributorName }}（邀请码 {{ detail.commission.inviteCode }}）· {{ Number(detail.commission.ratio) }}% ·
+                ¥{{ api.yuan(detail.commission.amount) }}
+                <span v-if="detail.commission.reversedAmount > 0" class="sub danger">（退款扣回 ¥{{ api.yuan(detail.commission.reversedAmount) }}）</span>
+              </template>
+              <span v-else class="sub">无（不是分销用户邀请来的）</span>
+            </el-descriptions-item>
             <el-descriptions-item label="openid" :span="2"><span class="mono sub">{{ detail.order.openid }}</span></el-descriptions-item>
           </el-descriptions>
 

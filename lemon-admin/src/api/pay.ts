@@ -116,9 +116,19 @@ export interface Refund {
   reviewedAt: string | null
   refundedAt: string | null
 }
+export interface OrderCommission {
+  distributorUserId: number
+  distributorName: string
+  inviteCode: string | null
+  ratio: number
+  amount: number
+  reversedAmount: number
+}
 export interface OrderDetail {
   order: Order
   refunds: Refund[]
+  /** 这笔订单给邀请人的分成，没有为 null */
+  commission: OrderCommission | null
 }
 export interface Summary {
   todayAmount: number
