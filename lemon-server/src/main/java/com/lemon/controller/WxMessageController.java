@@ -27,7 +27,9 @@ import org.springframework.web.bind.annotation.RestController;
  * GET：保存配置时微信校验 URL，验签通过原样返回 echostr。
  * POST：支持明文和安全模式（推荐安全模式 + JSON），验签后按 Event 分发：
  * xpay_goods_deliver_notify 发货、xpay_refund_notify 退款结果、xpay_subscribe_ios_refund_query_notify 苹果退款问询。
- * 处理成功回 ErrCode=0；处理出错回 ErrCode=1 让微信重推（最多 15 次）。不需要登录（不在 /api/app、/api/admin 下）。
+ * 回包：处理成功时，安全模式回纯文本 success（微信规定安全模式下只有空串和 success 可以不加密），明文模式回 ErrCode=0；
+ * 处理出错时回 ErrCode=1 让微信重推（最多 15 次）。苹果退款问询的应答在安全模式下加密后回给微信。
+ * 不需要登录（不在 /api/app、/api/admin 下）。
  */
 @Hidden
 @Slf4j
@@ -67,6 +69,9 @@ public class WxMessageController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("invalid signature");
         }
         boolean json = WxMsg.isJson(body);
+        // 安全模式（推送是密文）：成功回包只能是 success，其他回包要加密
+        boolean secure = false;
+        String aesKey = null;
         Map<String, Object> msg;
         try {
             Map<String, Object> outer = WxMsg.parse(body);
@@ -77,13 +82,13 @@ public class WxMessageController {
                     log.warn("消息推送 msg_signature 校验失败");
                     return ResponseEntity.status(HttpStatus.FORBIDDEN).body("invalid signature");
                 }
-                String aesKey = configService.getString(SysConfigService.WX_MSG_AES_KEY, "").trim();
+                aesKey = configService.getString(SysConfigService.WX_MSG_AES_KEY, "").trim();
                 if (aesKey.isEmpty()) {
                     log.error("收到加密的消息推送，但后台没有配置 EncodingAESKey（系统参数 wx.msg_aes_key）");
                     return reply(json, 1, "aes key not configured");
                 }
                 String plain = WxMsgCrypto.decrypt(aesKey, encrypted, wxMiniClient.appid());
-                json = WxMsg.isJson(plain);
+                secure = true;
                 msg = WxMsg.parse(plain);
             } else {
                 if (!WxMsgCrypto.verify(signature, token, timestamp, nonce)) {
@@ -106,8 +111,8 @@ public class WxMessageController {
                 log.info("收到退款推送 {}", msg);
                 refundService.onRefundNotify(msg);
             } else if ("xpay_subscribe_ios_refund_query_notify".equals(event)) {
-                return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON)
-                        .body(JSON.writeValueAsString(refundService.iosRefundQuery(msg)));
+                Map<String, Object> answer = refundService.iosRefundQuery(msg);
+                return secure ? encryptedReply(json, answer, token, aesKey) : plainReply(json, answer);
             } else if (event != null && event.startsWith("xpay_")) {
                 log.info("收到虚拟支付推送 {}：{}", event, msg);
             }
@@ -115,7 +120,53 @@ public class WxMessageController {
             log.error("处理消息推送失败 event={} msg={}", event, msg, e);
             return reply(json, 1, "internal error");
         }
-        return reply(json, 0, "success");
+        return secure ? ResponseEntity.ok().contentType(MediaType.TEXT_PLAIN).body("success") : reply(json, 0, "success");
+    }
+
+    /** 明文模式的业务应答：按配置的数据格式回 JSON 或 XML */
+    private static ResponseEntity<String> plainReply(boolean json, Map<String, Object> answer) throws Exception {
+        return json
+                ? ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(JSON.writeValueAsString(answer))
+                : ResponseEntity.ok().contentType(MediaType.APPLICATION_XML).body(toXml(answer));
+    }
+
+    /** 安全模式的业务应答：明文加密后回 Encrypt + MsgSignature + TimeStamp + Nonce */
+    private ResponseEntity<String> encryptedReply(boolean json, Map<String, Object> answer, String token, String aesKey)
+            throws Exception {
+        String plain = json ? JSON.writeValueAsString(answer) : toXml(answer);
+        String encrypt = WxMsgCrypto.encrypt(aesKey, randomStr(16), plain, wxMiniClient.appid());
+        String ts = String.valueOf(System.currentTimeMillis() / 1000);
+        String nonce = randomStr(10);
+        String sig = WxMsgCrypto.sha1Sign(token, ts, nonce, encrypt);
+        if (json) {
+            Map<String, Object> body = new java.util.LinkedHashMap<>();
+            body.put("Encrypt", encrypt);
+            body.put("MsgSignature", sig);
+            body.put("TimeStamp", Long.parseLong(ts));
+            body.put("Nonce", nonce);
+            return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(JSON.writeValueAsString(body));
+        }
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_XML).body("<xml><Encrypt><![CDATA[" + encrypt
+                + "]]></Encrypt><MsgSignature><![CDATA[" + sig + "]]></MsgSignature><TimeStamp>" + ts
+                + "</TimeStamp><Nonce><![CDATA[" + nonce + "]]></Nonce></xml>");
+    }
+
+    private static String toXml(Map<String, Object> m) {
+        StringBuilder sb = new StringBuilder("<xml>");
+        m.forEach((k, v) -> sb.append('<').append(k).append('>')
+                .append(v instanceof Number ? v : "<![CDATA[" + v + "]]>").append("</").append(k).append('>'));
+        return sb.append("</xml>").toString();
+    }
+
+    private static final String RANDOM_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    private static final java.security.SecureRandom RANDOM = new java.security.SecureRandom();
+
+    private static String randomStr(int n) {
+        StringBuilder sb = new StringBuilder(n);
+        for (int i = 0; i < n; i++) {
+            sb.append(RANDOM_CHARS.charAt(RANDOM.nextInt(RANDOM_CHARS.length())));
+        }
+        return sb.toString();
     }
 
     private String token() {

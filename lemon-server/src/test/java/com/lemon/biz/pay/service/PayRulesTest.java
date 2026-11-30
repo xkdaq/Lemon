@@ -68,6 +68,31 @@ class PayRulesTest {
     }
 
     @Test
+    void datePlanNeedsSevenMoreDaysWhenActive() {
+        LocalDateTime giftEnd = LocalDateTime.of(2027, 1, 1, 0, 0, 0);
+        LocalDateTime planEnd = LocalDateTime.of(2027, 1, 1, 23, 59, 59);
+        // 注册赠送到 1 月 1 日 0 点，套餐到当天 23:59:59：只多一天，不能买
+        assertThat(ModulePlanService.unavailableReason(2, giftEnd, NOW, planEnd)).contains("不到 7 天");
+        // 已晚于到期日
+        assertThat(ModulePlanService.unavailableReason(2, planEnd, NOW, planEnd)).contains("已晚于");
+        // 能多 7 天以上：可以买
+        assertThat(ModulePlanService.unavailableReason(2, NOW.plusDays(3), NOW, NOW.plusDays(30))).isNull();
+        // 恰好 7 天：可以买；差一秒：不能买
+        assertThat(ModulePlanService.unavailableReason(2, NOW.plusDays(3), NOW, NOW.plusDays(10))).isNull();
+        assertThat(ModulePlanService.unavailableReason(2, NOW.plusDays(3), NOW, NOW.plusDays(10).minusSeconds(1))).isNotNull();
+    }
+
+    @Test
+    void plansAlwaysBuyableWhenNotActiveOrDaysPlan() {
+        LocalDateTime planEnd = NOW.plusDays(2);
+        // 没开通 / 已过期：到某日套餐即使只剩两天也能买
+        assertThat(ModulePlanService.unavailableReason(2, null, NOW, planEnd)).isNull();
+        assertThat(ModulePlanService.unavailableReason(2, NOW.minusDays(1), NOW, planEnd)).isNull();
+        // N 天套餐：买多少加多少，总能买（包括 1 天的测试套餐）
+        assertThat(ModulePlanService.unavailableReason(1, NOW.plusDays(100), NOW, NOW.plusDays(101))).isNull();
+    }
+
+    @Test
     void orderNoFormat() {
         String no = PayOrderService.newNo("LM");
         assertThat(no).hasSize(20).startsWith("LM").matches("^[A-Z]{2}[0-9]{18}$");

@@ -32,7 +32,7 @@ import org.springframework.stereotype.Service;
  * 模块套餐：后台配置每个模块能不能买、卖哪些套餐；用户端展示可买的套餐。
  * <p>
  * 能买 = 模块上架、非免费、开了购买（module.pay_enabled）、至少一个上架套餐。
- * 每个套餐对应微信后台「道具管理」里的一个道具，价格必须和道具一致（微信下单时会校验）。
+ * 每个套餐对应微信后台「道具配置」里的一个道具，价格必须和道具一致（微信下单时会校验）。
  */
 @Service
 @RequiredArgsConstructor
@@ -41,6 +41,8 @@ public class ModulePlanService {
     /** iOS（苹果支付）最低 1 元，统一要求所有套餐不低于 1 元 */
     public static final int MIN_PRICE = 100;
     public static final int MAX_PRICE = 100_000;
+    /** 「到某日」套餐在用户现有有效期上至少要延长这么多天才显示（避免花钱只多一两天） */
+    public static final int MIN_EXTEND_DAYS = 7;
 
     private final ModulePlanMapper planMapper;
     private final ExamModuleMapper moduleMapper;
@@ -212,9 +214,29 @@ public class ModulePlanService {
         LocalDateTime dateEnd = p.getExpireDate() == null ? null : p.getExpireDate().atTime(LocalTime.of(23, 59, 59));
         LocalDateTime after = com.lemon.biz.access.service.ActivationService.extendExpire(current, now, p.getValidityType(),
                 p.getValidDays(), dateEnd);
-        boolean useless = p.getValidityType() == ModulePlan.TYPE_DATE && current != null && !current.isBefore(dateEnd);
+        String reason = unavailableReason(p.getValidityType(), current, now, after);
         return new AppPlanVO(p.getId(), p.getName(), p.getPrice(), p.getValidityType(), p.getValidDays(), p.getExpireDate(),
-                after, !useless, useless ? "你的有效期到 " + current.toLocalDate() + "，已晚于该套餐的到期日，无需购买" : null);
+                after, reason == null, reason);
+    }
+
+    /**
+     * 套餐对这个用户能不能买：「到某日」套餐在用户还有效时，买了要能延长至少 MIN_EXTEND_DAYS 天
+     * （到期日不晚于现有有效期 = 白买；只多几天 = 不值得，比如注册赠送到 1 月 1 日 0 点、套餐到 1 月 1 日 23:59:59）。
+     * 「N 天」套餐买多少天就加多少天，总是能买；没开通 / 已过期的用户也总是能买。
+     *
+     * @return 不能买的原因，能买返回 null
+     */
+    static String unavailableReason(int validityType, LocalDateTime current, LocalDateTime now, LocalDateTime after) {
+        if (validityType != ModulePlan.TYPE_DATE || current == null || !current.isAfter(now)) {
+            return null;
+        }
+        if (!after.isAfter(current)) {
+            return "你的有效期到 " + current.toLocalDate() + "，已晚于该套餐的到期日，无需购买";
+        }
+        if (after.isBefore(current.plusDays(MIN_EXTEND_DAYS))) {
+            return "你的有效期到 " + current.toLocalDate() + "，买这个套餐只能延长不到 " + MIN_EXTEND_DAYS + " 天，无需购买";
+        }
+        return null;
     }
 
     private LocalDateTime currentExpire(Long userId, Long moduleId) {
