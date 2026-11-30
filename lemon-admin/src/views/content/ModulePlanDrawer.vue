@@ -6,7 +6,7 @@ import type { ExamModule } from '@/types/content'
 
 /**
  * 购买设置：模块能不能在小程序里买、卖哪些套餐。
- * 每个套餐要先在微信小程序后台「虚拟支付 → 道具管理」建一个价格相同的道具，把道具 ID 填到这里。
+ * 每个套餐要先在微信小程序后台「虚拟支付 → 基本配置 → 道具配置」建一个价格相同的道具，把道具 ID 填到这里。
  */
 const emit = defineEmits<{ changed: [] }>()
 
@@ -134,7 +134,7 @@ async function remove(p: api.Plan) {
           </div>
           <el-alert type="warning" :closable="false" class="tip">
             <template #title>
-              每个套餐要先在微信小程序后台「虚拟支付 → 道具管理」建一个<b>价格相同</b>的道具并发布，再把道具 ID 填到这里；价格不一致用户会下单失败。
+              每个套餐要先在微信小程序后台「虚拟支付 → 基本配置 → 道具配置」建一个<b>价格相同</b>的道具并发布，再把道具 ID 填到这里；价格不一致用户会下单失败。
               小程序端是否显示购买入口还受系统参数 <code>app.mp_pay</code> 控制。
             </template>
           </el-alert>
@@ -170,7 +170,7 @@ async function remove(p: api.Plan) {
               </template>
             </el-table-column>
           </el-table>
-          <div class="sub hint">「N 天」从购买时起算，没到期续费会顺延；「到某日」在该日 23:59:59 到期，用户已有的有效期晚于这一天时不能买。排序数字越小越靠前。</div>
+          <div class="sub hint">「N 天」从购买时起算，没到期续费会顺延；「到某日」在该日 23:59:59 到期，用户还有效时买了要能延长至少 7 天才显示。排序数字越小越靠前。</div>
         </template>
       </template>
     </div>
@@ -197,7 +197,7 @@ async function remove(p: api.Plan) {
           <el-date-picker v-model="form.expireDate" type="date" value-format="YYYY-MM-DD" :disabled-date="disabledPast" placeholder="当天 23:59:59 到期" />
         </el-form-item>
         <el-form-item label="微信道具 ID" prop="wxProductId">
-          <el-input v-model="form.wxProductId" maxlength="64" placeholder="道具管理里的道具 ID" />
+          <el-input v-model="form.wxProductId" maxlength="64" placeholder="道具配置里的道具 ID" />
         </el-form-item>
         <el-form-item label="状态">
           <el-switch v-model="form.status" :active-value="1" :inactive-value="0" active-text="上架" inactive-text="下架" />

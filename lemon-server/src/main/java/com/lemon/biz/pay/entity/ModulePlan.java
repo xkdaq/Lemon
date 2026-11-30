@@ -12,7 +12,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 /**
- * 模块套餐：一个价格 + 一个有效期，对应微信后台「道具管理」里的一个道具（价格必须一致）
+ * 模块套餐：一个价格 + 一个有效期，对应微信后台「道具配置」里的一个道具（价格必须一致）
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
