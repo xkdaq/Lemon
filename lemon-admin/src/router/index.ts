@@ -103,6 +103,18 @@ export const menuRoutes: RouteRecordRaw[] = [
     meta: { title: '退款申请', icon: 'RefreshLeft', group: '运营', roles: SUPER, badge: 'refunds' },
   },
   {
+    path: 'operation/distributors',
+    name: 'distributors',
+    component: () => import('@/views/operation/DistributorView.vue'),
+    meta: { title: '分销管理', icon: 'Share', group: '运营', roles: SUPER },
+  },
+  {
+    path: 'operation/withdrawals',
+    name: 'withdrawals',
+    component: () => import('@/views/operation/WithdrawalView.vue'),
+    meta: { title: '提现审核', icon: 'Wallet', group: '运营', roles: SUPER, badge: 'withdrawals' },
+  },
+  {
     path: 'operation/sms-logs',
     name: 'smsLogs',
     component: () => import('@/views/operation/SmsLogView.vue'),

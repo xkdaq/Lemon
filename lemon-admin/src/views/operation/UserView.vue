@@ -1,8 +1,14 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as api from '@/api/operation'
 import UserAccessDrawer from './UserAccessDrawer.vue'
+
+const router = useRouter()
+/** 设为分销用户：跳到分销管理并带上这个用户 */
+const toDistributor = (u: api.AppUser) =>
+  router.push({ path: '/operation/distributors', query: { add: u.id, kw: u.phone ?? u.username ?? '' } })
 
 const query = reactive({ pageNum: 1, pageSize: 20, keyword: '', status: undefined as number | undefined })
 const list = ref<api.AppUser[]>([])
@@ -94,10 +100,11 @@ async function toggle(u: api.AppUser) {
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="210">
+      <el-table-column label="操作" width="280">
         <template #default="{ row }">
           <el-button link type="primary" @click="accessUserId = (row as api.AppUser).id">模块权限</el-button>
           <el-button link type="primary" @click="resetPassword(row as api.AppUser)">重置密码</el-button>
+          <el-button link type="primary" @click="toDistributor(row as api.AppUser)">设为分销</el-button>
           <el-button link :type="(row as api.AppUser).status === 1 ? 'danger' : 'primary'" @click="toggle(row as api.AppUser)">
             {{ (row as api.AppUser).status === 1 ? '禁用' : '启用' }}
           </el-button>

@@ -53,6 +53,7 @@ public class PayOrderService {
     private final FeishuNotifier notifier;
     private final StringRedisTemplate redis;
     private final TransactionTemplate tx;
+    private final com.lemon.biz.dist.service.DistService distService;
 
     public record CreateResp(String orderNo, XpayClient.PayParams payParams) {
     }
@@ -165,10 +166,11 @@ public class PayOrderService {
             }
             ActivationService.Granted g = activationService.grantPurchase(o.getUserId(), o.getModuleId(), o.getId(),
                     o.getValidityType(), o.getValidDays(), o.getExpireDate(), "购买「" + o.getPlanName() + "」");
+            int paid = info.paidAmount() != null ? info.paidAmount() : o.getAmount();
             orderMapper.update(null, Wrappers.<PayOrder>lambdaUpdate()
                     .set(PayOrder::getStatus, PayOrder.PAID)
                     .set(PayOrder::getPaidAt, info.paidAt() != null ? info.paidAt() : LocalDateTime.now().withNano(0))
-                    .set(PayOrder::getPaidAmount, info.paidAmount() != null ? info.paidAmount() : o.getAmount())
+                    .set(PayOrder::getPaidAmount, paid)
                     .set(info.wxOrderNo() != null, PayOrder::getWxOrderNo, info.wxOrderNo())
                     .set(info.transactionId() != null, PayOrder::getWxTransactionId, info.transactionId())
                     .set(PayOrder::getPayChannel, info.channel() != null ? info.channel()
@@ -178,6 +180,8 @@ public class PayOrderService {
                     .set(PayOrder::getClosedAt, null)
                     .set(PayOrder::getCloseReason, null)
                     .eq(PayOrder::getId, o.getId()));
+            // 分销：买家是分销用户邀请来的，给邀请人记分成（同一事务，订单只记一次）
+            distService.onOrderPaid(o.getId(), o.getUserId(), paid);
             done[0] = o;
             granted[0] = g;
             return FulfillResult.FULFILLED;

@@ -33,6 +33,7 @@ public class DailyReportService {
     private final StringRedisTemplate redis;
     private final com.lemon.config.BrandProperties brand;
     private final com.lemon.biz.pay.service.PayAdminService payAdminService;
+    private final com.lemon.biz.dist.service.DistAdminService distStats;
 
     @Scheduled(cron = "0 0 9 * * *", zone = "Asia/Shanghai")
     public void scheduled() {
@@ -84,6 +85,14 @@ public class DailyReportService {
                 .append(com.lemon.biz.pay.service.RefundService.yuan((int) paid[0])).append(" 元");
         if (refunded > 0) {
             sb.append("（退款 ").append(com.lemon.biz.pay.service.RefundService.yuan((int) refunded)).append(" 元）");
+        }
+        long commission = distStats.commissionSum(day.atStartOfDay(), day.plusDays(1).atStartOfDay());
+        if (commission > 0) {
+            sb.append("\n**分销分成**：").append(com.lemon.biz.pay.service.RefundService.yuan((int) commission)).append(" 元");
+        }
+        long pendingWithdrawals = distStats.pendingWithdrawals();
+        if (pendingWithdrawals > 0) {
+            sb.append("\n**待审核提现**：").append(pendingWithdrawals).append("（请到后台处理）");
         }
         long pendingRefunds = payAdminService.pendingRefunds();
         if (pendingRefunds > 0) {

@@ -52,6 +52,13 @@ public class AppUser extends BaseEntity {
     /** 1 Web 2 小程序 */
     private Integer registerFrom;
 
+    /** 注册时绑定的邀请人（分销用户的 user_id），绑定后不变 */
+    private Long inviterId;
+
+    /** 绑定邀请人的时间 */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private LocalDateTime invitedAt;
+
     /** 1 正常 0 禁用 */
     private Integer status;
 

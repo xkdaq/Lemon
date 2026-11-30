@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { clearInviter, getInviter } from '@/utils/inviter'
 import { computed, reactive, ref } from 'vue'
 import * as authApi from '@/api/auth'
 import { setToken } from '@/utils/auth'
@@ -101,9 +102,10 @@ async function submit() {
       mode.value === 'login'
         ? await authApi.login({ account: form.account.trim(), password: form.password, wxCode })
         : mode.value === 'register'
-          ? await authApi.register({ phone: form.phone, code: form.code, password: form.password, nickname: form.nickname.trim() || undefined, wxCode })
+          ? await authApi.register({ phone: form.phone, code: form.code, password: form.password, nickname: form.nickname.trim() || undefined, wxCode, inviterCode: getInviter() })
           : await authApi.resetPassword({ phone: form.phone, code: form.code, password: form.password, wxCode })
     setToken(res.token)
+    if (mode.value === 'register') clearInviter()
     markLoggedIn()
     clearAccessCache()
     await afterLogin()

@@ -50,6 +50,7 @@ public class AppAuthService {
     private final SmsCodeService smsCodeService;
     private final ActivationService activationService;
     private final WxMiniClient wxMiniClient;
+    private final com.lemon.biz.dist.service.DistService distService;
 
     /** 发验证码。register：注册（手机号不能已注册）；reset：找回密码（手机号必须已注册） */
     public void sendCode(String phone, String purpose, String ip) {
@@ -66,6 +67,12 @@ public class AppAuthService {
     /** 注册：手机号 + 验证码 + 密码，注册后自动登录；按系统参数赠送模块（app.register_gift_modules 到 app.register_gift_until） */
     @Transactional(rollbackFor = Exception.class)
     public String register(String phone, String code, String password, String nickname, String wxCode) {
+        return register(phone, code, password, nickname, wxCode, null);
+    }
+
+    /** inviterCode：分销用户的邀请码（从分享卡片 / 小程序码 / 邀请链接带进来），有效就绑定邀请人，绑定后不变 */
+    @Transactional(rollbackFor = Exception.class)
+    public String register(String phone, String code, String password, String nickname, String wxCode, String inviterCode) {
         BizException.throwIf(findByPhone(phone) != null, "该手机号已注册，请直接登录");
         smsCodeService.verify(phone, code);
         AppUser user = new AppUser();
@@ -75,6 +82,7 @@ public class AppAuthService {
         user.setNickname(nickname != null && !nickname.isBlank() ? nickname.trim() : defaultNickname(phone));
         // 小程序登录页注册会带 wxCode（H5 不带），据此区分注册来源
         user.setRegisterFrom(wxCode != null && !wxCode.isBlank() ? FROM_MINI : FROM_WEB);
+        bindInviter(user, inviterCode);
         user.setStatus(Status.ON);
         user.setLastLoginAt(LocalDateTime.now());
         insertWithUsername(user);
@@ -171,6 +179,11 @@ public class AppAuthService {
      */
     @Transactional(rollbackFor = Exception.class)
     public String wxLogin(String code, String phoneCode) {
+        return wxLogin(code, phoneCode, null);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public String wxLogin(String code, String phoneCode, String inviterCode) {
         WxMiniClient.Session session = wxMiniClient.code2Session(code);
         String phone = wxMiniClient.phoneNumber(phoneCode);
         BizException.throwIf(!phone.matches(PHONE_REGEX), "暂不支持该手机号，请使用中国大陆手机号");
@@ -189,6 +202,7 @@ public class AppAuthService {
             user.setUnionid(session.unionid());
             user.setNickname(defaultNickname(phone));
             user.setRegisterFrom(FROM_MINI);
+            bindInviter(user, inviterCode);
             user.setStatus(Status.ON);
             user.setLastLoginAt(LocalDateTime.now());
             insertWithUsername(user);
@@ -253,6 +267,15 @@ public class AppAuthService {
      * 插入新用户并分配用户名（lemon + 6 位随机数字，不会和补发的 lemon0000xx 撞），撞号就换一个重试。
      * 小程序首次授权登录建账号时也用这个方法。
      */
+    /** 新用户注册时绑定邀请人（只对新用户，邀请码对应启用中的分销用户才绑定） */
+    private void bindInviter(AppUser user, String inviterCode) {
+        Long inviter = distService.resolveInviter(inviterCode);
+        if (inviter != null) {
+            user.setInviterId(inviter);
+            user.setInvitedAt(LocalDateTime.now().withNano(0));
+        }
+    }
+
     void insertWithUsername(AppUser user) {
         for (int i = 0; ; i++) {
             user.setUsername("lemon" + (100000 + RANDOM.nextInt(900000)));

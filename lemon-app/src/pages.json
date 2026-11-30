@@ -20,6 +20,8 @@
     { "path": "pages/buy/index", "style": { "navigationBarTitleText": "开通模块" } },
     { "path": "pages/order/list", "style": { "navigationBarTitleText": "我的订单", "enablePullDownRefresh": true } },
     { "path": "pages/order/detail", "style": { "navigationBarTitleText": "订单详情" } },
+    { "path": "pages/dist/index", "style": { "navigationBarTitleText": "分销中心", "enablePullDownRefresh": true } },
+    { "path": "pages/dist/withdraw", "style": { "navigationBarTitleText": "申请提现" } },
     { "path": "pages/note/list", "style": { "navigationBarTitleText": "我的笔记" } },
     { "path": "pages/note/detail", "style": { "navigationBarTitleText": "笔记" } },
     { "path": "pages/doc/index", "style": { "navigationBarTitleText": "" } },
