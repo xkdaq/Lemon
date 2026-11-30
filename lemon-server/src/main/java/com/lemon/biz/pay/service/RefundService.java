@@ -25,7 +25,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * 退款。
  * <ul>
- *   <li>用户申请：已支付、非苹果支付、支付后 N 天内（系统参数 app.refund_days），同一订单同时只能有一个进行中的申请，可撤销</li>
+ *   <li>用户申请：默认不开放（系统参数 app.refund_days = 0，虚拟商品购买后不支持退款，有问题找客服、由后台退款）；
+ *       设为 N 天时，已支付、非苹果支付、支付后 N 天内可以申请，同一订单同时只能有一个进行中的申请，可撤销</li>
  *   <li>后台同意（金额默认全额，可改小）→ 调微信 refund_order 启动退款 → 退款推送 / 查单得到结果；后台也可直接对订单发起退款</li>
  *   <li>苹果支付的订单只能用户向 Apple 申请；Apple 退款成功后微信同样推送 xpay_refund_notify，这里补一条「苹果退款」记录</li>
  *   <li>全额退完后收回该订单开通的时长；部分退款（补偿）不收回</li>
@@ -37,7 +38,10 @@ import org.springframework.transaction.support.TransactionTemplate;
 @RequiredArgsConstructor
 public class RefundService {
 
-    private static final int DEFAULT_REFUND_DAYS = 7;
+    /** 默认不开放用户申请退款（2026-11-30 起：虚拟商品购买后不支持退款，确需退款联系客服由后台处理） */
+    private static final int DEFAULT_REFUND_DAYS = 0;
+    /** 不开放用户申请时，订单详情里的提示 */
+    public static final String NO_REFUND_HINT = "虚拟商品购买后不支持退款，如有问题请联系客服";
 
     private final PayOrderMapper orderMapper;
     private final PayRefundMapper refundMapper;
@@ -71,6 +75,9 @@ public class RefundService {
         if (o.getStatus() != PayOrder.PAID) {
             return o.getStatus() == PayOrder.REFUNDING ? "退款处理中" : o.getStatus() == PayOrder.REFUNDED ? "已退款" : "订单未支付";
         }
+        if (refundDays() == 0) {
+            return NO_REFUND_HINT;
+        }
         if (o.isApple()) {
             return "iPhone 购买的订单通过 Apple 支付，请向 Apple 申请退款";
         }
@@ -79,7 +86,7 @@ public class RefundService {
         }
         LocalDateTime deadline = deadline(o);
         if (deadline == null) {
-            return "暂不支持在线申请退款，请联系客服";
+            return NO_REFUND_HINT;
         }
         if (LocalDateTime.now().isAfter(deadline)) {
             return "已超过 " + refundDays() + " 天的退款申请期限，如有问题请联系客服";
@@ -373,7 +380,7 @@ public class RefundService {
 
     /**
      * 苹果退款问询（xpay_subscribe_ios_refund_query_notify，3 秒内应答）：
-     * 在退款期限内建议退款（0），否则拒绝（1）。最终由 Apple 决定，退款成功会再收到退款推送。
+     * 开放了用户退款（app.refund_days > 0）且在期限内建议退款（0），否则拒绝（1）。最终由 Apple 决定，退款成功会再收到退款推送。
      */
     public Map<String, Object> iosRefundQuery(Map<String, Object> msg) {
         String payOrderId = WxMsg.str(msg.get("pay_order_id"));
@@ -388,9 +395,10 @@ public class RefundService {
         return inWindow
                 ? Map.of("result_code", 0, "result_info", "在退款期限内", "evidence",
                 "订单 " + o.getOrderNo() + " 支付于 " + o.getPaidAt() + "，在 " + days + " 天退款期限内，同意退款")
-                : Map.of("result_code", 1, "result_info", "超过退款期限", "evidence",
-                "订单 " + o.getOrderNo() + " 支付于 " + o.getPaidAt() + "，购买的题库模块已开通可用，超过 " + days
-                        + " 天退款期限（见小程序内《购买须知》）");
+                : Map.of("result_code", 1, "result_info", days == 0 ? "虚拟商品不支持退款" : "超过退款期限", "evidence",
+                "订单 " + o.getOrderNo() + " 支付于 " + o.getPaidAt() + "，购买的题库模块为虚拟商品，支付后已立即开通可用；"
+                        + (days == 0 ? "用户购买前已勾选同意小程序内《购买须知》（虚拟商品购买后不支持退款）"
+                        : "已超过 " + days + " 天退款期限（见小程序内《购买须知》）"));
     }
 
     // ==================== 工具 ====================

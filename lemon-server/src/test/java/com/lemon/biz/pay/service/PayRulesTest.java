@@ -70,11 +70,10 @@ class PayRulesTest {
     @Test
     void datePlanNeedsSevenMoreDaysWhenActive() {
         LocalDateTime giftEnd = LocalDateTime.of(2027, 1, 1, 0, 0, 0);
-        LocalDateTime planEnd = LocalDateTime.of(2027, 1, 1, 23, 59, 59);
-        // 注册赠送到 1 月 1 日 0 点，套餐到当天 23:59:59：只多一天，不能买
-        assertThat(ModulePlanService.unavailableReason(2, giftEnd, NOW, planEnd)).contains("不到 7 天");
-        // 已晚于到期日
-        assertThat(ModulePlanService.unavailableReason(2, planEnd, NOW, planEnd)).contains("已晚于");
+        // 套餐「至 2027-01-01」= 2027-01-01 0 点到期，和注册赠送同一时刻：白买，不能买
+        assertThat(ModulePlanService.unavailableReason(2, giftEnd, NOW, giftEnd)).contains("已晚于");
+        // 只多一天，不能买
+        assertThat(ModulePlanService.unavailableReason(2, giftEnd, NOW, giftEnd.plusDays(1))).contains("不到 7 天");
         // 能多 7 天以上：可以买
         assertThat(ModulePlanService.unavailableReason(2, NOW.plusDays(3), NOW, NOW.plusDays(30))).isNull();
         // 恰好 7 天：可以买；差一秒：不能买

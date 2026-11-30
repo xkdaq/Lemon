@@ -103,7 +103,7 @@ public class ActivationService {
      * 按固定日期取「该日期」和「当前到期时间」里较晚的那个。
      *
      * @param validityType 1 天数 2 固定日期
-     * @param dateEnd      validityType=2 时的到期时间（某天 23:59:59）
+     * @param dateEnd      validityType=2 时的到期时间（激活码 / 后台开通是某天 23:59:59，购买套餐是某天 0 点）
      */
     public static LocalDateTime extendExpire(LocalDateTime current, LocalDateTime now, int validityType, Integer days,
                                              LocalDateTime dateEnd) {
@@ -127,7 +127,8 @@ public class ActivationService {
         UserModuleAccess access = lockAccess(userId, moduleId);
         LocalDateTime now = LocalDateTime.now().withNano(0);
         LocalDateTime current = access == null ? null : access.getExpireAt();
-        LocalDateTime dateEnd = expireDate == null ? null : expireDate.atTime(LocalTime.of(23, 59, 59));
+        // 购买的「到某日」套餐在这一天 0 点到期（和注册赠送一致）
+        LocalDateTime dateEnd = expireDate == null ? null : expireDate.atStartOfDay();
         LocalDateTime newExpire = extendExpire(current, now, validityType, days, dateEnd);
         if (!newExpire.equals(current)) {
             saveAccess(access, userId, moduleId, newExpire);

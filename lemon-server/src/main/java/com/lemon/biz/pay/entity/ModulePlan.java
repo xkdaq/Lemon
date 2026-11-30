@@ -35,7 +35,7 @@ public class ModulePlan extends BaseEntity {
     @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private Integer validDays;
 
-    /** 到这一天 23:59:59 */
+    /** 在这一天 0 点到期 */
     @TableField(updateStrategy = FieldStrategy.ALWAYS)
     @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDate expireDate;

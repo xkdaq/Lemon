@@ -141,9 +141,24 @@ public class WxMiniClient {
     }
 
     private Map<?, ?> callPhone(String phoneCode, String token) {
-        return parse(client.post().uri(API + "/wxa/business/getuserphonenumber?access_token={t}", token)
-                .contentType(MediaType.APPLICATION_JSON).body(Map.of("code", phoneCode))
-                .retrieve().body(String.class));
+        return parse(postJson(client, API + "/wxa/business/getuserphonenumber?access_token=" + token, Map.of("code", phoneCode)));
+    }
+
+    /**
+     * POST JSON 到微信接口，返回响应原文。请求体先序列化成字节再发，保证带 Content-Length：
+     * 直接把 Map 交给 RestClient 时 Jackson 边写边发，会走分块传输（Transfer-Encoding: chunked），
+     * 微信接口对分块请求返回 HTTP 412（2026-11-30 线上获取 access_token 因此失败）。
+     */
+    public static String postJson(RestClient client, String url, Object body) {
+        byte[] bytes;
+        try {
+            bytes = body instanceof String str ? str.getBytes(java.nio.charset.StandardCharsets.UTF_8) : JSON.writeValueAsBytes(body);
+        } catch (Exception e) {
+            throw new IllegalStateException("序列化请求失败", e);
+        }
+        return client.post().uri(java.net.URI.create(url))
+                .contentType(MediaType.APPLICATION_JSON).contentLength(bytes.length).body(bytes)
+                .retrieve().body(String.class);
     }
 
     /** 稳定版 access_token（Redis 缓存）；forceRefresh 在微信返回 token 失效时用 */
@@ -156,11 +171,14 @@ public class WxMiniClient {
                 return cached;
             }
         }
-        Map<?, ?> resp = parse(client.post().uri(API + "/cgi-bin/stable_token")
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("grant_type", "client_credential", "appid", appid, "secret", secret(),
-                        "force_refresh", forceRefresh))
-                .retrieve().body(String.class));
+        Map<?, ?> resp;
+        try {
+            resp = parse(postJson(client, API + "/cgi-bin/stable_token", Map.of("grant_type", "client_credential",
+                    "appid", appid, "secret", secret(), "force_refresh", forceRefresh)));
+        } catch (org.springframework.web.client.RestClientException e) {
+            log.error("获取小程序 access_token 请求失败：{}", e.getMessage());
+            throw new BizException("微信服务暂时不可用，请稍后再试");
+        }
         Object token = resp == null ? null : resp.get("access_token");
         if (token == null) {
             log.error("获取小程序 access_token 失败 resp={}", resp);
