@@ -314,9 +314,10 @@ def main():
             ok(app.call("POST", f"/api/app/orders/{no}/mock-pay"), "模拟支付")
             o = ok(app.call("GET", f"/api/app/orders/{no}"), "订单详情")
             check("支付后开通并顺延", o["status"] == 1 and o["accessAfter"] and (before is None or o["accessAfter"] > before), o)
-            ok(app.call("POST", f"/api/app/orders/{no}/refund", {"reason": f"{tag} 回归测试"}), "申请退款")
-            rid = ok(admin.call("GET", f"/api/admin/refunds?status=0&keyword={no}"), "退款申请列表")["list"][0]["id"]
-            ok(admin.call("POST", f"/api/admin/refunds/{rid}/approve", {}), "同意退款")
+            # 默认不开放用户申请退款（app.refund_days = 0），客服在后台订单详情里退
+            check("用户不能自助申请退款", o["canRefund"] is False and "联系客服" in (o["refundHint"] or ""), o)
+            oid = ok(admin.call("GET", f"/api/admin/orders?keyword={no}"), "后台订单列表")["list"][0]["id"]
+            ok(admin.call("POST", f"/api/admin/orders/{oid}/refund", {"remark": f"{tag} 回归测试"}), "后台退款")
             o = ok(app.call("GET", f"/api/app/orders/{no}"), "退款后订单")
             after = ok(app.call("GET", f"/api/app/modules/{module_id}/plans"), "退款后套餐")["currentExpire"]
             check("退款完成并收回时长", o["status"] == 4 and o["refundAmount"] == 100 and after == before, {"order": o, "before": before, "after": after})

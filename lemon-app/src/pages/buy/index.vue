@@ -7,7 +7,7 @@ import { openDocument } from '@/api/site'
 import { loadAccess } from '@/utils/access'
 import { isLoggedIn } from '@/utils/auth'
 import { showActivation, showPay } from '@/utils/features'
-import { isIos, payUnsupportedReason, purchase } from '@/utils/pay'
+import { payUnsupportedReason, purchase } from '@/utils/pay'
 import { usePageTheme } from '@/utils/settings'
 
 /** 小程序：页面配色（深浅色 / 后台配色），见 utils/settings.ts */
@@ -25,7 +25,6 @@ const agreed = ref(false)
 const paying = ref(false)
 const loaded = ref(false)
 const unsupported = payUnsupportedReason()
-const ios = isIos()
 
 onLoad((query) => {
   moduleId.value = Number(query?.moduleId) || 0
@@ -159,9 +158,9 @@ const goActivate = () => uni.redirectTo({ url: `/pages/activate/index${moduleId.
           <text class="doc-link" @click.stop="openDocument('purchase')">《购买须知》</text>
         </view>
         <view class="muted notes">
-          <view>· 虚拟商品，支付成功后立即开通。</view>
-          <view v-if="ios">· iPhone 通过 Apple 支付，退款需向 Apple 申请。</view>
-          <view v-else>· 支付后可在「我的订单」申请退款，期限和规则见《购买须知》。</view>
+          <view>· 虚拟商品，支付成功后立即开通，购买后不支持退款。</view>
+          <view>· 建议先免费试做章节前几题，确认适合再购买。</view>
+          <view>· 遇到问题请在「设置 → 联系客服」联系我们。</view>
         </view>
         <view v-if="unsupported" class="warn">{{ unsupported }}</view>
         <view class="bar">

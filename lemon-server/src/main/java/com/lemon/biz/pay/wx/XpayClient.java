@@ -8,7 +8,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -179,9 +178,8 @@ public class XpayClient {
     private Map<?, ?> call(String uri, String payload, String sig, String token) {
         String text;
         try {
-            text = client.post().uri(API + uri + "?access_token={t}&pay_sig={s}", token, sig)
-                    .contentType(MediaType.APPLICATION_JSON).body(payload)
-                    .retrieve().body(String.class);
+            // 带 Content-Length 发送（分块传输会被微信拒绝，见 WxMiniClient.postJson）；token、签名都是字母数字，不用编码
+            text = WxMiniClient.postJson(client, API + uri + "?access_token=" + token + "&pay_sig=" + sig, payload);
         } catch (Exception e) {
             log.warn("调用虚拟支付接口 {} 失败", uri, e);
             throw new BizException("连不上微信服务器，请稍后再试");
