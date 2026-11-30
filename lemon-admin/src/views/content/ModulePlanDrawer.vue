@@ -77,7 +77,8 @@ function openDialog(p?: api.Plan) {
   dialogVisible.value = true
 }
 
-const disabledPast = (d: Date) => d.getTime() < new Date(new Date().toDateString()).getTime()
+/** 「到某日」在这一天 0 点到期，所以今天和以前的日期都不能选 */
+const disabledPast = (d: Date) => d.getTime() <= new Date(new Date().toDateString()).getTime()
 
 async function save() {
   await formRef.value?.validate()
@@ -170,7 +171,7 @@ async function remove(p: api.Plan) {
               </template>
             </el-table-column>
           </el-table>
-          <div class="sub hint">「N 天」从购买时起算，没到期续费会顺延；「到某日」在该日 23:59:59 到期，用户还有效时买了要能延长至少 7 天才显示。排序数字越小越靠前。</div>
+          <div class="sub hint">「N 天」从购买时起算，没到期续费会顺延；「到某日」在该日 0 点到期（和注册赠送一致），用户还有效时买了要能延长至少 7 天才显示。排序数字越小越靠前。</div>
         </template>
       </template>
     </div>
@@ -194,7 +195,7 @@ async function remove(p: api.Plan) {
           <el-input-number v-model="form.validDays" :min="1" :max="3650" />
         </el-form-item>
         <el-form-item v-else label="到期日期">
-          <el-date-picker v-model="form.expireDate" type="date" value-format="YYYY-MM-DD" :disabled-date="disabledPast" placeholder="当天 23:59:59 到期" />
+          <el-date-picker v-model="form.expireDate" type="date" value-format="YYYY-MM-DD" :disabled-date="disabledPast" placeholder="这一天 0 点到期" />
         </el-form-item>
         <el-form-item label="微信道具 ID" prop="wxProductId">
           <el-input v-model="form.wxProductId" maxlength="64" placeholder="道具配置里的道具 ID" />

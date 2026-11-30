@@ -157,11 +157,6 @@ const goActivate = () => uni.redirectTo({ url: `/pages/activate/index${moduleId.
           <text class="muted">我已阅读并同意</text>
           <text class="doc-link" @click.stop="openDocument('purchase')">《购买须知》</text>
         </view>
-        <view class="muted notes">
-          <view>· 虚拟商品，支付成功后立即开通，购买后不支持退款。</view>
-          <view>· 建议先免费试做章节前几题，确认适合再购买。</view>
-          <view>· 遇到问题请在「设置 → 联系客服」联系我们。</view>
-        </view>
         <view v-if="unsupported" class="warn">{{ unsupported }}</view>
         <view class="bar">
           <button class="btn btn-primary btn-block" :loading="paying" :disabled="!plan || paying" @click="buy">
@@ -259,11 +254,6 @@ const goActivate = () => uni.redirectTo({ url: `/pages/activate/index${moduleId.
 .doc-link {
   color: $lemon-primary;
   font-size: 26rpx;
-}
-.notes {
-  padding: 8rpx 32rpx;
-  font-size: 24rpx;
-  line-height: 1.7;
 }
 .warn {
   margin: 8rpx 32rpx;

@@ -19,7 +19,6 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -99,7 +98,7 @@ public class ModulePlanService {
                 plans.stream().map(p -> new AdminPlanVO(p.getId(), p.getModuleId(), p.getName(), p.getPrice(),
                         p.getValidityType(), p.getValidDays(), p.getExpireDate(), p.getWxProductId(), p.getStatus(),
                         p.getSort(), sold.getOrDefault(p.getId(), 0L),
-                        p.getValidityType() == ModulePlan.TYPE_DATE && p.getExpireDate().isBefore(today))).toList());
+                        p.getValidityType() == ModulePlan.TYPE_DATE && !p.getExpireDate().isAfter(today))).toList());
     }
 
     public Long create(Long moduleId, PlanSave req) {
@@ -150,7 +149,7 @@ public class ModulePlanService {
             p.setValidDays(req.validDays());
             p.setExpireDate(null);
         } else if (req.validityType() == ModulePlan.TYPE_DATE) {
-            BizException.throwIf(req.expireDate() == null || req.expireDate().isBefore(LocalDate.now()), "到期日期不能早于今天");
+            BizException.throwIf(req.expireDate() == null || !req.expireDate().isAfter(LocalDate.now()), "到期日期要晚于今天（在这一天 0 点到期）");
             p.setExpireDate(req.expireDate());
             p.setValidDays(null);
         } else {
@@ -211,7 +210,8 @@ public class ModulePlanService {
     }
 
     private AppPlanVO toApp(ModulePlan p, LocalDateTime current, LocalDateTime now) {
-        LocalDateTime dateEnd = p.getExpireDate() == null ? null : p.getExpireDate().atTime(LocalTime.of(23, 59, 59));
+        // 「到某日」在这一天 0 点到期（和注册赠送一致）
+        LocalDateTime dateEnd = p.getExpireDate() == null ? null : p.getExpireDate().atStartOfDay();
         LocalDateTime after = com.lemon.biz.access.service.ActivationService.extendExpire(current, now, p.getValidityType(),
                 p.getValidDays(), dateEnd);
         String reason = unavailableReason(p.getValidityType(), current, now, after);
@@ -221,7 +221,7 @@ public class ModulePlanService {
 
     /**
      * 套餐对这个用户能不能买：「到某日」套餐在用户还有效时，买了要能延长至少 MIN_EXTEND_DAYS 天
-     * （到期日不晚于现有有效期 = 白买；只多几天 = 不值得，比如注册赠送到 1 月 1 日 0 点、套餐到 1 月 1 日 23:59:59）。
+     * （到期日不晚于现有有效期 = 白买，比如注册赠送和套餐都到 1 月 1 日 0 点；只多几天 = 不值得）。
      * 「N 天」套餐买多少天就加多少天，总是能买；没开通 / 已过期的用户也总是能买。
      *
      * @return 不能买的原因，能买返回 null
@@ -253,7 +253,8 @@ public class ModulePlanService {
     }
 
     private static boolean expired(ModulePlan p, LocalDate today) {
-        return p.getValidityType() == ModulePlan.TYPE_DATE && p.getExpireDate() != null && p.getExpireDate().isBefore(today);
+        // 0 点到期：到期日当天起就不能再买
+        return p.getValidityType() == ModulePlan.TYPE_DATE && p.getExpireDate() != null && !p.getExpireDate().isAfter(today);
     }
 
     private static boolean isFree(ExamModule m) {
