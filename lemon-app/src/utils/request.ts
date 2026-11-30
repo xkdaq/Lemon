@@ -1,6 +1,6 @@
 import { getToken, removeToken } from './auth'
 import { silentLogin } from './wxAuth'
-import { showActivation } from './features'
+import { showActivation, showPay } from './features'
 
 /** 接口错误，code 为后端业务码（401 未登录等），网络错误为 -1 */
 export class ApiError extends Error {
@@ -96,6 +96,12 @@ export function request<T>(method: Method, url: string, data?: object, opts: Req
         } else if (body?.code === NEED_ACTIVATION) {
           // 模块未激活：引导去激活（没登录先登录）
           const moduleId = (body.data as { moduleId?: number } | null)?.moduleId
+          if (showPay.value && getToken()) {
+            // 小程序能买：模块有在售套餐就引导去购买，否则按下面的激活码 / 只提示处理
+            needActivationBuy(body.msg, moduleId)
+            reject(new ApiError(body.code, body.msg))
+            return
+          }
           if (!showActivation.value) {
             // 小程序隐藏了激活码入口：只提示，不引导去激活
             uni.showModal({ title: '暂未开通', content: body.msg, showCancel: false, confirmText: '知道了' })
@@ -130,4 +136,34 @@ export const http = {
   post: <T>(url: string, data?: object) => request<T>('POST', url, data),
   put: <T>(url: string, data?: object) => request<T>('PUT', url, data),
   delete: <T>(url: string) => request<T>('DELETE', url),
+}
+
+/** 「需要激活」时能买的模块引导去购买页；不能买的退回激活码 / 只提示 */
+function needActivationBuy(msg: string, moduleId?: number) {
+  request<{ modules: { moduleId: number; buyable: boolean }[] }>('GET', '/access', undefined, { quiet: true })
+    .then((a) => a.modules.find((m) => m.moduleId === moduleId)?.buyable === true)
+    .catch(() => false)
+    .then((buyable) => {
+      if (buyable) {
+        uni.showModal({
+          title: '需要开通',
+          content: `${msg.replace('需要激活后才能使用', '需要开通后才能使用')}。开通后可以刷该模块下的全部题目。`,
+          confirmText: '去开通',
+          success: (r) => {
+            if (r.confirm) uni.navigateTo({ url: `/pages/buy/index${moduleId ? `?moduleId=${moduleId}` : ''}` })
+          },
+        })
+      } else if (showActivation.value) {
+        uni.showModal({
+          title: '需要激活',
+          content: `${msg}。可以在「我的 → 我的模块」里输入激活码。`,
+          confirmText: '去激活',
+          success: (r) => {
+            if (r.confirm) uni.navigateTo({ url: `/pages/activate/index${moduleId ? `?moduleId=${moduleId}` : ''}` })
+          },
+        })
+      } else {
+        uni.showModal({ title: '暂未开通', content: msg, showCancel: false, confirmText: '知道了' })
+      }
+    })
 }

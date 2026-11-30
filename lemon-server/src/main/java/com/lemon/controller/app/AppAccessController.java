@@ -6,6 +6,7 @@ import com.lemon.biz.access.service.AccessService;
 import com.lemon.biz.access.service.ActivationService;
 import com.lemon.biz.content.entity.ExamModule;
 import com.lemon.biz.content.mapper.ExamModuleMapper;
+import com.lemon.biz.pay.service.ModulePlanService;
 import com.lemon.common.R;
 import com.lemon.common.Status;
 import com.lemon.security.StpAppUtil;
@@ -33,11 +34,12 @@ public class AppAccessController {
     private final AccessService accessService;
     private final ActivationService activationService;
     private final ExamModuleMapper moduleMapper;
+    private final ModulePlanService planService;
 
-    /** free：免费模块，不需要激活（active 恒为 true，expireAt 为空） */
+    /** free：免费模块，不需要激活（active 恒为 true，expireAt 为空）；buyable：小程序内可购买（有上架套餐） */
     public record ModuleAccess(Long moduleId, String name,
                                @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime expireAt, boolean active,
-                               boolean free) {
+                               boolean free, boolean buyable) {
     }
 
     /** trialQuestions：未激活模块每章可试做的题数；没登录时 modules 全部未激活 */
@@ -52,12 +54,13 @@ public class AppAccessController {
     public R<AccessResp> access() {
         Long userId = StpAppUtil.userIdOrNull();
         Map<Long, LocalDateTime> active = userId == null ? Map.of() : accessService.activeModules(userId);
+        java.util.Set<Long> buyable = planService.buyableModuleIds();
         List<ModuleAccess> modules = moduleMapper.selectList(Wrappers.<ExamModule>lambdaQuery()
                         .eq(ExamModule::getStatus, Status.ON).orderByAsc(ExamModule::getSort).orderByAsc(ExamModule::getId))
                 .stream().map(m -> {
                     boolean free = m.getFree() != null && m.getFree() == 1;
                     return new ModuleAccess(m.getId(), m.getName(), free ? null : active.get(m.getId()),
-                            free || active.containsKey(m.getId()), free);
+                            free || active.containsKey(m.getId()), free, !free && buyable.contains(m.getId()));
                 })
                 .toList();
         return R.ok(new AccessResp(accessService.trialQuestions(), modules));

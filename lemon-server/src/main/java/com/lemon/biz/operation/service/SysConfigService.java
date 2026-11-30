@@ -34,8 +34,21 @@ public class SysConfigService {
     /** 微信小程序 AppID / AppSecret：留空时用服务器环境变量（见 WxMiniClient） */
     public static final String WX_APPID = "wx.appid";
     public static final String WX_SECRET = "wx.secret";
+    /** 小程序是否显示购买入口：1 显示 / 0 隐藏（网页端不能购买） */
+    public static final String MP_PAY = "app.mp_pay";
+    /** 支付后多少天内可以申请退款（0 = 不开放用户申请） */
+    public static final String REFUND_DAYS = "app.refund_days";
+    /** 虚拟支付：OfferID、现网 / 沙箱 AppKey、当前环境（0 现网 1 沙箱） */
+    public static final String XPAY_OFFER_ID = "wx.xpay_offer_id";
+    public static final String XPAY_APP_KEY = "wx.xpay_app_key";
+    public static final String XPAY_SANDBOX_APP_KEY = "wx.xpay_sandbox_app_key";
+    public static final String XPAY_ENV = "wx.xpay_env";
+    /** 小程序消息推送的 Token、EncodingAESKey（安全模式解密用） */
+    public static final String WX_MSG_TOKEN = "wx.msg_token";
+    public static final String WX_MSG_AES_KEY = "wx.msg_aes_key";
     /** 密钥类参数：列表里只返回后 4 位，管理端只能覆盖、不能读出原值 */
-    private static final java.util.Set<String> SECRET_KEYS = java.util.Set.of(WX_SECRET);
+    private static final java.util.Set<String> SECRET_KEYS = java.util.Set.of(WX_SECRET, XPAY_APP_KEY, XPAY_SANDBOX_APP_KEY,
+            WX_MSG_AES_KEY);
 
     private record Rule(Predicate<String> check, String hint) {
     }
@@ -57,7 +70,16 @@ public class SysConfigService {
             Map.entry(APP_THEME, new Rule(v -> v.matches("^(paper|indigo|teal|amber|rose|violet|coffee|graphite)$|^#[0-9a-fA-F]{6}$"),
                     "请选择预设主题，或填写 #RRGGBB 格式的主色")),
             Map.entry(WX_APPID, new Rule(v -> v.matches("^(wx[0-9a-z]{16})?$"), "AppID 是 wx 开头的 18 位字符")),
-            Map.entry(WX_SECRET, new Rule(v -> v.matches("^[0-9A-Za-z]{32}$"), "AppSecret 是 32 位字母和数字")));
+            Map.entry(WX_SECRET, new Rule(v -> v.matches("^[0-9A-Za-z]{32}$"), "AppSecret 是 32 位字母和数字")),
+            Map.entry(MP_PAY, new Rule(v -> v.matches("^[01]$"), "请填 1（显示）或 0（隐藏）")),
+            Map.entry(REFUND_DAYS, new Rule(v -> v.matches("^([0-9]|[1-9][0-9]|[12][0-9]{2}|3[0-5][0-9]|36[0-5])$"),
+                    "请输入 0~365 的整数（微信只能退 365 天内的订单）")),
+            Map.entry(XPAY_OFFER_ID, new Rule(v -> v.matches("^[0-9A-Za-z]{0,32}$"), "OfferID 是一串数字，在虚拟支付 → 基本配置里复制")),
+            Map.entry(XPAY_APP_KEY, new Rule(v -> v.matches("^[0-9A-Za-z]{16,64}$"), "AppKey 是字母和数字，在虚拟支付 → 基本配置里复制")),
+            Map.entry(XPAY_SANDBOX_APP_KEY, new Rule(v -> v.matches("^[0-9A-Za-z]{16,64}$"), "AppKey 是字母和数字，在虚拟支付 → 基本配置里复制")),
+            Map.entry(XPAY_ENV, new Rule(v -> v.matches("^[01]$"), "请填 0（现网）或 1（沙箱）")),
+            Map.entry(WX_MSG_TOKEN, new Rule(v -> v.matches("^([0-9A-Za-z]{3,32})?$"), "Token 是 3~32 位字母和数字")),
+            Map.entry(WX_MSG_AES_KEY, new Rule(v -> v.matches("^[0-9A-Za-z]{43}$"), "EncodingAESKey 是 43 位字母和数字")));
 
     private final SysConfigMapper mapper;
 

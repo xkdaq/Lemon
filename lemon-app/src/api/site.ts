@@ -1,7 +1,7 @@
 import { http } from '@/utils/request'
 
 /** 协议文档：agreement 用户协议 / privacy 隐私政策 */
-export type DocKey = 'agreement' | 'privacy'
+export type DocKey = 'agreement' | 'privacy' | 'purchase'
 export const getDocument = (key: DocKey) => http.get<{ title: string; content: string; updatedAt: string }>(`/documents/${key}`)
 
 /** 联系客服 */

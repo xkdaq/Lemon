@@ -20,15 +20,20 @@ public class ModuleAccessLog extends BaseEntity {
     public static final int SOURCE_ADMIN_REVOKE = 3;
     public static final int SOURCE_LEGACY = 4;
     public static final int SOURCE_REGISTER = 5;
+    public static final int SOURCE_PURCHASE = 6;
+    public static final int SOURCE_REFUND = 7;
 
     private Long userId;
 
     private Long moduleId;
 
-    /** 1 激活码 2 后台开通 / 延长 3 后台取消 4 恢复老系统错题赠送 5 新用户注册赠送 */
+    /** 1 激活码 2 后台开通 / 延长 3 后台取消 4 恢复老系统错题赠送 5 新用户注册赠送 6 购买 7 退款收回 */
     private Integer source;
 
     private Long codeId;
+
+    /** source=6/7：对应的订单 */
+    private Long orderId;
 
     private Long adminId;
 

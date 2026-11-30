@@ -49,6 +49,7 @@ public class AccessAdminService {
     private final ExamModuleMapper moduleMapper;
     private final AppUserMapper userMapper;
     private final SysAdminMapper adminMapper;
+    private final com.lemon.biz.pay.mapper.PayOrderMapper orderMapper;
 
     @Data
     @EqualsAndHashCode(callSuper = true)
@@ -79,7 +80,8 @@ public class AccessAdminService {
                                  boolean free) {
     }
 
-    public record LogVO(Long id, String moduleName, Integer source, String code, String adminName,
+    /** orderNo：购买 / 退款收回对应的订单号 */
+    public record LogVO(Long id, String moduleName, Integer source, String code, String orderNo, String adminName,
                         @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime beforeExpire,
                         @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime afterExpire,
                         String remark,
@@ -147,12 +149,16 @@ public class AccessAdminService {
         Set<Long> codeIds = logs.stream().map(ModuleAccessLog::getCodeId).filter(java.util.Objects::nonNull).collect(Collectors.toSet());
         Map<Long, String> codes = codeIds.isEmpty() ? Map.of() : codeMapper.selectByIds(codeIds).stream()
                 .collect(Collectors.toMap(ActivationCode::getId, c -> ActivationService.format(c.getCode())));
+        Set<Long> orderIds = logs.stream().map(ModuleAccessLog::getOrderId).filter(java.util.Objects::nonNull).collect(Collectors.toSet());
+        Map<Long, String> orderNos = orderIds.isEmpty() ? Map.of() : orderMapper.selectByIds(orderIds).stream()
+                .collect(Collectors.toMap(com.lemon.biz.pay.entity.PayOrder::getId, com.lemon.biz.pay.entity.PayOrder::getOrderNo));
         Set<Long> adminIds = logs.stream().map(ModuleAccessLog::getAdminId).filter(java.util.Objects::nonNull).collect(Collectors.toSet());
         Map<Long, String> admins = adminIds.isEmpty() ? Map.of() : adminMapper.selectByIds(adminIds).stream()
                 .collect(Collectors.toMap(SysAdmin::getId, a -> a.getNickname() != null ? a.getNickname() : a.getUsername()));
         List<LogVO> logVOs = logs.stream().map(l -> new LogVO(l.getId(), names.get(l.getModuleId()), l.getSource(),
                 // Map.of().get(null) 会抛 NPE：赠送 / 后台记录没有激活码，激活码记录没有管理员
                 l.getCodeId() == null ? null : codes.get(l.getCodeId()),
+                l.getOrderId() == null ? null : orderNos.get(l.getOrderId()),
                 l.getAdminId() == null ? null : admins.get(l.getAdminId()), l.getBeforeExpire(), l.getAfterExpire(),
                 l.getRemark(), l.getCreatedAt())).toList();
         return new UserAccess(brief(u), modules, logVOs);
