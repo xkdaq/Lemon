@@ -42,6 +42,15 @@ function goLogin() {
 }
 
 /**
+ * GET 参数去掉 undefined / null：小程序会把它们拼成字符串 "undefined" / "null"
+ * （如 `moduleId=undefined`），后端按数字解析时报参数错误。
+ */
+function cleanParams(data?: object): object | undefined {
+  if (!data) return data
+  return Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined && v !== null))
+}
+
+/**
  * uni.request 封装：H5 / 小程序通用。
  * code=401 时清 token：小程序先静默登录（微信绑过账号）再重发一次，不行再跳登录页；
  * 其它非 0 code 弹 toast 并 reject。
@@ -52,7 +61,7 @@ export function request<T>(method: Method, url: string, data?: object, opts: Req
     uni.request({
       url: BASE + url,
       method,
-      data: data as UniApp.RequestOptions['data'],
+      data: (method === 'GET' ? cleanParams(data) : data) as UniApp.RequestOptions['data'],
       header: token ? { Authorization: `Bearer ${token}` } : {},
       success: (res) => {
         if (res.statusCode === 429) {
