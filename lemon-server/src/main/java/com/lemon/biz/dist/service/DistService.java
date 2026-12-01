@@ -87,20 +87,24 @@ public class DistService {
         return BigDecimal.valueOf(paid).multiply(ratio).divide(BigDecimal.valueOf(100), 0, RoundingMode.DOWN).intValue();
     }
 
-    /** 订单支付成功：买家有启用中的邀请人就记一笔分成（同一订单只记一次） */
-    public void onOrderPaid(Long orderId, Long buyerId, int paid) {
+    /**
+     * 订单支付成功：买家有启用中的邀请人就记一笔分成（同一订单只记一次）
+     *
+     * @return 这次记的分成；没有分成或已经记过时为 null
+     */
+    public Commission onOrderPaid(Long orderId, Long buyerId, int paid) {
         AppUser buyer = userMapper.selectById(buyerId);
         if (buyer == null || buyer.getInviterId() == null) {
-            return;
+            return null;
         }
         Distributor d = distributorMapper.selectOne(Wrappers.<Distributor>lambdaQuery()
                 .eq(Distributor::getUserId, buyer.getInviterId()));
         if (d == null || !d.active()) {
-            return;
+            return null;
         }
         int amount = commissionOf(paid, d.getRatio());
         if (amount <= 0) {
-            return;
+            return null;
         }
         Commission c = new Commission();
         c.setDistributorUserId(d.getUserId());
@@ -114,8 +118,10 @@ public class DistService {
         try {
             commissionMapper.insert(c);
             log.info("分销分成 order={} distributor={} amount={}", orderId, d.getUserId(), amount);
+            return c;
         } catch (DuplicateKeyException e) {
             log.info("订单 {} 已经记过分成", orderId);
+            return null;
         }
     }
 
@@ -302,14 +308,14 @@ public class DistService {
         return moduleMapper.selectList(null).stream().collect(Collectors.toMap(ExamModule::getId, ExamModule::getName));
     }
 
-    static String displayName(AppUser u) {
+    public static String displayName(AppUser u) {
         if (u == null) {
             return "";
         }
         return u.getNickname() != null && !u.getNickname().isBlank() ? u.getNickname() : u.getUsername();
     }
 
-    static String maskPhone(String phone) {
+    public static String maskPhone(String phone) {
         return phone == null || phone.length() < 7 ? phone : phone.substring(0, 3) + "****" + phone.substring(phone.length() - 4);
     }
 

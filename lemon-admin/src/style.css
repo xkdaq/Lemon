@@ -1,3 +1,15 @@
+:root {
+  /* 后台外框配色 */
+  --admin-page-bg: #f5f6f8;
+  --admin-sidebar-bg: #fbfbfc;
+  --admin-border: #eceef2;
+  --admin-hover: #f0f2f5;
+  /* Element Plus：圆角和表格头稍微柔和一点 */
+  --el-border-radius-base: 6px;
+  --el-table-header-bg-color: #f7f8fa;
+  --el-table-header-text-color: #4b5565;
+}
+
 html,
 body,
 #app {
@@ -7,22 +19,56 @@ body,
 
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  background: #f5f7fa;
+  background: var(--admin-page-bg);
+  color: var(--el-text-color-primary);
+  -webkit-font-smoothing: antialiased;
 }
 
 .page-card {
   background: #fff;
-  border-radius: 8px;
+  border: 1px solid var(--admin-border);
+  border-radius: 12px;
   padding: 20px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
 }
 
 .toolbar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 16px;
 }
 
 .toolbar .spacer {
   flex: 1;
+}
+
+/* 表格：表头加粗、行悬停更明显 */
+.el-table th.el-table__cell {
+  font-weight: 600;
+}
+.el-table {
+  --el-table-row-hover-bg-color: #f5f8ff;
+}
+
+/* 按钮按下有反馈 */
+.el-button:not(.is-disabled):active {
+  transform: translateY(1px);
+}
+
+/* 细滚动条 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: #d5d9e0;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #b8bec8;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
 }
