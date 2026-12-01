@@ -11,9 +11,13 @@ const THEME_KEY = 'app.theme'
 type Row = api.SysConfig & { draft: string }
 const list = ref<Row[]>([])
 const loading = ref(false)
-/** 取值只有 1 / 0 的开关参数：显示成开关，切换即保存 */
-const SWITCH_KEYS = ['app.mp_activation', 'app.mp_restore']
-const isSwitch = (key: string) => SWITCH_KEYS.includes(key)
+/** 取值只有 1 / 0 的开关参数：显示成开关，切换即保存；值是开关两边的文字 */
+const SWITCHES: Record<string, [string, string]> = {
+  'app.mp_activation': ['显示', '隐藏'],
+  'app.mp_restore': ['显示', '隐藏'],
+  'notify.pay_order': ['推送', '不推送'],
+}
+const isSwitch = (key: string) => key in SWITCHES
 /** 密钥参数：后端只返回后 4 位，输入框留空，填新值覆盖 */
 const SECRET_KEYS = ['wx.secret']
 const isSecret = (key: string) => SECRET_KEYS.includes(key)
@@ -70,8 +74,8 @@ async function save(row: Row) {
           <el-switch
             v-if="isSwitch(row.configKey)"
             :model-value="row.configValue === '1'"
-            active-text="显示"
-            inactive-text="隐藏"
+            :active-text="SWITCHES[row.configKey][0]"
+            :inactive-text="SWITCHES[row.configKey][1]"
             @change="(v: boolean | string | number) => toggle(row as Row, v ? '1' : '0')"
           />
           <el-input

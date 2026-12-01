@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.lemon.biz.access.service.ActivationService;
 import com.lemon.biz.content.entity.ExamModule;
 import com.lemon.biz.content.mapper.ExamModuleMapper;
+import com.lemon.biz.dist.entity.Commission;
 import com.lemon.biz.notify.FeishuNotifier;
 import com.lemon.biz.pay.entity.ModulePlan;
 import com.lemon.biz.pay.entity.PayOrder;
@@ -54,6 +55,7 @@ public class PayOrderService {
     private final StringRedisTemplate redis;
     private final TransactionTemplate tx;
     private final com.lemon.biz.dist.service.DistService distService;
+    private final PayNotifyService payNotifyService;
 
     public record CreateResp(String orderNo, XpayClient.PayParams payParams) {
     }
@@ -148,6 +150,7 @@ public class PayOrderService {
         }
         PayOrder[] done = new PayOrder[1];
         ActivationService.Granted[] granted = new ActivationService.Granted[1];
+        Commission[] commission = new Commission[1];
         FulfillResult r = tx.execute(s -> {
             PayOrder o = orderMapper.selectOne(Wrappers.<PayOrder>lambdaQuery()
                     .eq(PayOrder::getOrderNo, orderNo).last("FOR UPDATE"));
@@ -181,7 +184,7 @@ public class PayOrderService {
                     .set(PayOrder::getCloseReason, null)
                     .eq(PayOrder::getId, o.getId()));
             // 分销：买家是分销用户邀请来的，给邀请人记分成（同一事务，订单只记一次）
-            distService.onOrderPaid(o.getId(), o.getUserId(), paid);
+            commission[0] = distService.onOrderPaid(o.getId(), o.getUserId(), paid);
             done[0] = o;
             granted[0] = g;
             return FulfillResult.FULFILLED;
@@ -194,6 +197,7 @@ public class PayOrderService {
                 notifier.send(FeishuNotifier.Level.WARN, "订单支付成功但没有延长有效期",
                         "订单号：" + o.getOrderNo() + "\n用户原有效期已晚于套餐到期日，建议联系用户或退款");
             }
+            payNotifyService.onPaid(o.getId(), granted[0], commission[0]);
         }
         return r;
     }

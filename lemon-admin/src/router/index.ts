@@ -2,14 +2,28 @@ import brand from '@/brand.json'
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { getToken } from '@/utils/auth'
 import { useUserStore } from '@/stores/user'
+import { doneProgress, startProgress } from '@/utils/progress'
 import AdminLayout from '@/layout/AdminLayout.vue'
 
 /**
  * meta.title 菜单与标题；meta.icon Element Plus 图标名；meta.group 菜单分组；
- * meta.hidden 不出现在菜单；meta.roles 允许访问的角色（不填表示所有管理员）。
+ * meta.hidden 不出现在菜单（详情页用 meta.activeMenu 指定高亮哪个菜单）；meta.roles 允许访问的角色（不填表示所有管理员）。
  * 角色只控制前端显示，真正的权限由后端按路由校验。
  */
 const SUPER = ['super_admin']
+
+/**
+ * 菜单分组（侧边栏里的可折叠分组），按这里的顺序显示；没有 group 的菜单排在最上面。
+ * 分组下没有当前管理员能看的菜单时整组隐藏。
+ */
+export const MENU_GROUPS: { title: string; icon: string }[] = [
+  { title: '内容', icon: 'Files' },
+  { title: '用户', icon: 'User' },
+  { title: '订单', icon: 'ShoppingCart' },
+  { title: '分销', icon: 'Coin' },
+  { title: '运营', icon: 'Promotion' },
+  { title: '系统', icon: 'Tools' },
+]
 
 export const menuRoutes: RouteRecordRaw[] = [
   {
@@ -40,7 +54,7 @@ export const menuRoutes: RouteRecordRaw[] = [
     path: 'content/banks/:id',
     name: 'bankDetail',
     component: () => import('@/views/content/BankDetailView.vue'),
-    meta: { title: '题库', hidden: true },
+    meta: { title: '题库', hidden: true, group: '内容', activeMenu: '/content/banks' },
   },
   {
     path: 'content/paper-rules',
@@ -61,6 +75,54 @@ export const menuRoutes: RouteRecordRaw[] = [
     meta: { title: '背诵资料', icon: 'Reading', group: '内容' },
   },
   {
+    path: 'operation/users',
+    name: 'appUsers',
+    component: () => import('@/views/operation/UserView.vue'),
+    meta: { title: '用户管理', icon: 'Postcard', group: '用户', roles: SUPER },
+  },
+  {
+    path: 'operation/module-users',
+    name: 'moduleUsers',
+    component: () => import('@/views/operation/ModuleUserView.vue'),
+    meta: { title: '模块用户', icon: 'UserFilled', group: '用户', roles: SUPER },
+  },
+  {
+    path: 'operation/activation-codes',
+    name: 'activationCodes',
+    component: () => import('@/views/operation/ActivationCodeView.vue'),
+    meta: { title: '激活码', icon: 'Key', group: '用户', roles: SUPER },
+  },
+  {
+    path: 'operation/risk-alerts',
+    name: 'riskAlerts',
+    component: () => import('@/views/operation/RiskAlertView.vue'),
+    meta: { title: '风险告警', icon: 'Warning', group: '用户', roles: SUPER },
+  },
+  {
+    path: 'operation/orders',
+    name: 'orders',
+    component: () => import('@/views/operation/OrderView.vue'),
+    meta: { title: '订单管理', icon: 'Document', group: '订单', roles: SUPER },
+  },
+  {
+    path: 'operation/refunds',
+    name: 'refunds',
+    component: () => import('@/views/operation/RefundView.vue'),
+    meta: { title: '退款申请', icon: 'RefreshLeft', group: '订单', roles: SUPER, badge: 'refunds' },
+  },
+  {
+    path: 'operation/distributors',
+    name: 'distributors',
+    component: () => import('@/views/operation/DistributorView.vue'),
+    meta: { title: '分销管理', icon: 'Share', group: '分销', roles: SUPER },
+  },
+  {
+    path: 'operation/withdrawals',
+    name: 'withdrawals',
+    component: () => import('@/views/operation/WithdrawalView.vue'),
+    meta: { title: '提现审核', icon: 'Wallet', group: '分销', roles: SUPER, badge: 'withdrawals' },
+  },
+  {
     path: 'operation/punch',
     name: 'punch',
     component: () => import('@/views/operation/PunchView.vue'),
@@ -70,73 +132,7 @@ export const menuRoutes: RouteRecordRaw[] = [
     path: 'operation/punch/:id',
     name: 'punchDetail',
     component: () => import('@/views/operation/PunchDetailView.vue'),
-    meta: { title: '打卡活动', hidden: true },
-  },
-  {
-    path: 'operation/users',
-    name: 'appUsers',
-    component: () => import('@/views/operation/UserView.vue'),
-    meta: { title: '用户管理', icon: 'User', group: '运营', roles: SUPER },
-  },
-  {
-    path: 'operation/module-users',
-    name: 'moduleUsers',
-    component: () => import('@/views/operation/ModuleUserView.vue'),
-    meta: { title: '模块用户', icon: 'UserFilled', group: '运营', roles: SUPER },
-  },
-  {
-    path: 'operation/activation-codes',
-    name: 'activationCodes',
-    component: () => import('@/views/operation/ActivationCodeView.vue'),
-    meta: { title: '激活码', icon: 'Key', group: '运营', roles: SUPER },
-  },
-  {
-    path: 'operation/orders',
-    name: 'orders',
-    component: () => import('@/views/operation/OrderView.vue'),
-    meta: { title: '订单管理', icon: 'Tickets', group: '运营', roles: SUPER },
-  },
-  {
-    path: 'operation/refunds',
-    name: 'refunds',
-    component: () => import('@/views/operation/RefundView.vue'),
-    meta: { title: '退款申请', icon: 'RefreshLeft', group: '运营', roles: SUPER, badge: 'refunds' },
-  },
-  {
-    path: 'operation/distributors',
-    name: 'distributors',
-    component: () => import('@/views/operation/DistributorView.vue'),
-    meta: { title: '分销管理', icon: 'Share', group: '运营', roles: SUPER },
-  },
-  {
-    path: 'operation/withdrawals',
-    name: 'withdrawals',
-    component: () => import('@/views/operation/WithdrawalView.vue'),
-    meta: { title: '提现审核', icon: 'Wallet', group: '运营', roles: SUPER, badge: 'withdrawals' },
-  },
-  {
-    path: 'operation/sms-logs',
-    name: 'smsLogs',
-    component: () => import('@/views/operation/SmsLogView.vue'),
-    meta: { title: '短信记录', icon: 'Message', group: '运营', roles: SUPER },
-  },
-  {
-    path: 'operation/feedback',
-    name: 'feedback',
-    component: () => import('@/views/operation/FeedbackView.vue'),
-    meta: { title: '反馈处理', icon: 'ChatLineSquare', group: '运营' },
-  },
-  {
-    path: 'operation/banners',
-    name: 'banners',
-    component: () => import('@/views/operation/BannerView.vue'),
-    meta: { title: 'Banner', icon: 'Picture', group: '运营', roles: SUPER },
-  },
-  {
-    path: 'operation/risk-alerts',
-    name: 'riskAlerts',
-    component: () => import('@/views/operation/RiskAlertView.vue'),
-    meta: { title: '风险告警', icon: 'Warning', group: '运营', roles: SUPER },
+    meta: { title: '活动详情', hidden: true, group: '运营', activeMenu: '/operation/punch' },
   },
   {
     path: 'operation/notices',
@@ -145,10 +141,28 @@ export const menuRoutes: RouteRecordRaw[] = [
     meta: { title: '公告管理', icon: 'Bell', group: '运营', roles: SUPER },
   },
   {
+    path: 'operation/banners',
+    name: 'banners',
+    component: () => import('@/views/operation/BannerView.vue'),
+    meta: { title: 'Banner', icon: 'Picture', group: '运营', roles: SUPER },
+  },
+  {
+    path: 'operation/feedback',
+    name: 'feedback',
+    component: () => import('@/views/operation/FeedbackView.vue'),
+    meta: { title: '反馈处理', icon: 'ChatLineSquare', group: '运营' },
+  },
+  {
     path: 'operation/configs',
     name: 'configs',
     component: () => import('@/views/operation/ConfigView.vue'),
-    meta: { title: '系统参数', icon: 'Setting', group: '运营', roles: SUPER },
+    meta: { title: '系统参数', icon: 'Setting', group: '系统', roles: SUPER },
+  },
+  {
+    path: 'operation/sms-logs',
+    name: 'smsLogs',
+    component: () => import('@/views/operation/SmsLogView.vue'),
+    meta: { title: '短信记录', icon: 'Message', group: '系统', roles: SUPER },
   },
   {
     path: 'system/admins',
@@ -179,7 +193,22 @@ const router = createRouter({
   routes,
 })
 
+// 切换页面时显示顶部进度条（守卫里重定向会重新进入 beforeEach，所以用标记而不是计数）
+let navigating = false
+function navDone() {
+  if (navigating) {
+    navigating = false
+    doneProgress()
+  }
+}
+router.afterEach(navDone)
+router.onError(navDone)
+
 router.beforeEach(async (to) => {
+  if (!navigating) {
+    navigating = true
+    startProgress()
+  }
   document.title = `${to.meta.title ?? ''} - ${brand.adminName}`
   if (to.meta.public) {
     return

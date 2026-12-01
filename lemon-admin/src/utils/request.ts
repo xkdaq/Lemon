@@ -2,6 +2,7 @@ import axios, { type AxiosRequestConfig } from 'axios'
 import { ElMessage } from 'element-plus'
 import router from '@/router'
 import { getToken, removeToken } from './auth'
+import { doneProgress, startProgress } from './progress'
 
 /** 后端统一响应体 */
 export interface R<T> {
@@ -23,6 +24,7 @@ const instance = axios.create({
 })
 
 instance.interceptors.request.use((config) => {
+  startProgress()
   const token = getToken()
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
@@ -32,6 +34,7 @@ instance.interceptors.request.use((config) => {
 
 instance.interceptors.response.use(
   (resp) => {
+    doneProgress()
     const body = resp.data as R<unknown>
     if (body.code === 0) {
       return resp
@@ -48,6 +51,7 @@ instance.interceptors.response.use(
     return Promise.reject(new Error(body.msg))
   },
   (err) => {
+    doneProgress()
     ElMessage.error(err?.response?.status === 429 ? '操作太频繁，请稍后再试' : '网络异常，请稍后再试')
     return Promise.reject(err)
   },

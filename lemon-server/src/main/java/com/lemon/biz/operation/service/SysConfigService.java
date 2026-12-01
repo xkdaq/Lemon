@@ -63,6 +63,7 @@ public class SysConfigService {
             Map.entry("notify.feishu_webhook", new Rule(v -> v.isEmpty() || v.matches("^https://open\\.(feishu\\.cn|larksuite\\.com)/open-apis/bot/v2/hook/[A-Za-z0-9-]+$"),
                     "请填写飞书群机器人的 webhook 地址（https://open.feishu.cn/open-apis/bot/v2/hook/...）")),
             Map.entry("notify.feishu_secret", new Rule(v -> v.length() <= 100, "最多 100 字")),
+            Map.entry("notify.pay_order", new Rule(v -> v.matches("^[01]$"), "请填 1（推送）或 0（不推送）")),
             Map.entry("app.register_gift_until", new Rule(SysConfigService::isDateOrEmpty, "请填写日期，格式 2027-01-01；留空表示不赠送")),
             Map.entry("app.register_gift_modules", new Rule(v -> v.length() <= 200, "最多 200 字")),
             Map.entry(HOME_SLOGAN, new Rule(v -> v.length() <= 20, "最多 20 字")),
