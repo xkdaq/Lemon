@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import org.springframework.web.util.DisconnectedClientHelper;
 
 /**
  * HTTP 状态码统一返回 200，错误通过 R.code 区分，前端拦截器按 code 处理（401 跳登录）。
@@ -80,6 +81,12 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public R<Void> handleOther(Exception e, HttpServletRequest request) {
+        // 客户端在响应写完前断开（切走页面、断网，Broken pipe / Connection reset）：用户已经看不到响应，
+        // 不是服务器故障，不打 ERROR、不推送飞书；连接已断，也不再写响应体
+        if (DisconnectedClientHelper.isClientDisconnectedException(e)) {
+            log.info("客户端已断开: {} {} - {}", request.getMethod(), request.getRequestURI(), e.getMessage());
+            return null;
+        }
         log.error("未处理异常", e);
         // 推送飞书：同一接口同一类异常 10 分钟内只推一次
         try {
