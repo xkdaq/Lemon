@@ -3,6 +3,8 @@
 运行：python3 -I import_banks.py <工作目录>   （会提示输入后台 admin 密码，输入时不显示）
 可重复运行：题库已存在且有题目就跳过，不会重复导入。
 plan.json 里带 appendTo（线上题库 id）+ appendChapter 的条目只往已有题库追加这个新章节，章节已存在就跳过。
+plan 用到线上没有的模块时，在 out/modules.json 写它的设置（name、sort、free、singleScore、multiScore、status），
+脚本先建成下架、全部导完再按设置上架；分类不存在会自动新建。
 """
 import getpass, json, os, sys, urllib.request, uuid
 
@@ -37,7 +39,19 @@ password = os.environ.get('LEMON_ADMIN_PASSWORD') or getpass.getpass('后台 adm
 token = call('POST', '/auth/login', {'username': 'admin', 'password': password})['token']
 print('登录成功')
 
-modules = {m['name']: m['id'] for m in call('GET', '/modules', token=token)}
+online_modules = call('GET', '/modules', token=token)
+modules = {m['name']: m['id'] for m in online_modules}
+# out/modules.json（可选）：plan 里用到、线上还没有的模块的设置。新模块先建成下架，全部导完再按设置上架；
+# 上次没导完、还是下架的也在这次导完后上架
+new_modules = {}
+modules_file = os.path.join(OUT, 'modules.json')
+for m in (json.load(open(modules_file)) if os.path.exists(modules_file) else []):
+    if m['name'] not in modules:
+        modules[m['name']] = call('POST', '/modules', {**m, 'status': 0}, token)
+        new_modules[m['name']] = m
+        print(f'已新建模块「{m["name"]}」（id={modules[m["name"]]}，导完前先下架）')
+    elif any(o['name'] == m['name'] and o['status'] == 0 for o in online_modules):
+        new_modules[m['name']] = m
 cat_ids, existing = {}, {}
 for mid in modules.values():
     for c in call('GET', f'/categories?moduleId={mid}', token=token):
@@ -53,6 +67,9 @@ for mid in modules.values():
 ok = True
 for b in json.load(open(os.path.join(OUT, 'plan.json'))):
     module_id = modules[b['module']]
+    if b['category'] and (module_id, b['category']) not in cat_ids:
+        cat_ids[(module_id, b['category'])] = call('POST', '/categories', {'moduleId': module_id, 'name': b['category'], 'status': 1}, token)
+        print(f'已新建分类「{b["module"]} / {b["category"]}」')
     category_id = cat_ids[(module_id, b['category'])] if b['category'] else None
     if b.get('appendTo'):
         # 老后台给已迁移的题库加了新章节：只把新章节导入线上已有的题库（导入时按章节名匹配，同名章节已存在就跳过）
@@ -81,5 +98,12 @@ for b in json.load(open(os.path.join(OUT, 'plan.json'))):
     mark = 'OK  ' if imported == b['rows'] and not errors else 'ERR '
     ok = ok and mark == 'OK  '
     print(f'{mark}{b["name"]}：{imported}/{b["rows"]} 题' + (f'  错误：{errors[:3]}' if errors else ''))
+
+for name, m in new_modules.items():
+    if ok:
+        call('PUT', f'/modules/{modules[name]}', m, token)
+        print(f'模块「{name}」已按设置' + ('上架' if m.get('status', 1) == 1 else '保存（下架）'))
+    else:
+        print(f'模块「{name}」还是下架，导完整后再运行一次就会上架')
 
 print('全部完成' if ok else '有题库没导完整，请把上面的输出发给 Claude')

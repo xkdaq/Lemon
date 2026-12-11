@@ -21,7 +21,9 @@ PAPER_RE = re.compile(r'肖[四八]|卷|套|模拟|模考|测试|真题|作业|�
 LEAD_NO = re.compile(r'^(\s*(?:<[^>]+>\s*)*)\d{1,3}\s*[.．、]\s*')
 
 meta = json.load(open(f'{RAW}/meta.json'))
-cats = {c['id']: c for c in meta['categories']}
+# 老后台已删掉、但题库上还挂着的分类
+DELETED_CATS = {4286: {'id': 4286, 'path': ['教师招聘', '教招刷题'], 'order': 0}}
+cats = {**DELETED_CATS, **{c['id']: c for c in meta['categories']}}
 
 
 def category_of(bank):
@@ -33,6 +35,8 @@ def category_of(bank):
             return '教育学', p[2], cats[cid]
         if p and p[0] == '考研教育专二':
             return '专业二', None, cats[cid]
+        if p and p[0] == '教师招聘' and len(p) >= 2:
+            return '教招', p[1], cats[cid]
     return None, None, None
 
 
@@ -152,7 +156,10 @@ for bank_order, bid in enumerate(meta['selected']):
     for cid in order + [c for c in by_chapter if c not in paths]:
         for q in sorted(by_chapter.get(cid, []), key=key):
             cn = names(cid)
-            if q['type'] == '6' or q.get('subCount'):
+            # 题型是材料题但没有小题、有解析：材料和问题都写在题干里的案例分析题，按普通主观题导入
+            standalone = q['type'] == '6' and not q.get('subCount') and q['id'] not in subs \
+                and (text_of(q.get('analysis')) or reference_html(q))
+            if (q['type'] == '6' or q.get('subCount')) and not standalone:
                 material = LEAD_NO.sub(r'\1', q.get('stem') or '')
                 kids = sorted(subs.pop(q['id'], []), key=key)
                 if not kids:
@@ -165,12 +172,22 @@ for bank_order, bid in enumerate(meta['selected']):
         for s in sorted(kids, key=key):
             emit(s, names(s['chapterId']), None, group_of(s['chapterId']) if multi_course else None)
 
-    # 按章节边界切分文件
-    files, cur, cur_ch = [], [], None
-    for ch, row in rows:
-        if len(cur) >= MAX_ROWS and ch != cur_ch:
-            files.append(cur); cur = []
-        cur.append(row); cur_ch = ch
+    # 按章节边界切分文件，每个文件不超过 MAX_ROWS 行（后台一次最多导入 2000 题）；
+    # 单个章节超过 MAX_ROWS 时才拆开，导入时同名章节会接着往里加
+    groups = []  # 连续的同一 科目 + 章节
+    for _, row in rows:
+        key = (row[0], row[1])
+        if groups and groups[-1][0] == key:
+            groups[-1][1].append(row)
+        else:
+            groups.append((key, [row]))
+    files, cur = [], []
+    for _, g in groups:
+        for i in range(0, len(g), MAX_ROWS):
+            part = g[i:i + MAX_ROWS]
+            if cur and len(cur) + len(part) > MAX_ROWS:
+                files.append(cur); cur = []
+            cur += part
     if cur:
         files.append(cur)
     names_out = []
