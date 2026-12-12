@@ -9,6 +9,9 @@ const router = useRouter()
 /** 设为分销用户：跳到分销管理并带上这个用户 */
 const toDistributor = (u: api.AppUser) =>
   router.push({ path: '/operation/distributors', query: { add: u.id, kw: u.phone ?? u.username ?? '' } })
+/** 看这个用户的题目笔记 */
+const toNotes = (u: api.AppUser) =>
+  router.push({ name: 'notes', query: { userId: u.id, name: u.nickname || u.username || '' } })
 
 const query = reactive({ pageNum: 1, pageSize: 20, keyword: '', status: undefined as number | undefined })
 const list = ref<api.AppUser[]>([])
@@ -100,10 +103,11 @@ async function toggle(u: api.AppUser) {
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="280">
+      <el-table-column label="操作" width="350">
         <template #default="{ row }">
           <el-button link type="primary" @click="accessUserId = (row as api.AppUser).id">模块权限</el-button>
           <el-button link type="primary" @click="resetPassword(row as api.AppUser)">重置密码</el-button>
+          <el-button link type="primary" @click="toNotes(row as api.AppUser)">笔记</el-button>
           <el-button link type="primary" @click="toDistributor(row as api.AppUser)">设为分销</el-button>
           <el-button link :type="(row as api.AppUser).status === 1 ? 'danger' : 'primary'" @click="toggle(row as api.AppUser)">
             {{ (row as api.AppUser).status === 1 ? '禁用' : '启用' }}

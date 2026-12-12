@@ -93,6 +93,12 @@ export const menuRoutes: RouteRecordRaw[] = [
     meta: { title: '激活码', icon: 'Key', group: '用户', roles: SUPER },
   },
   {
+    path: 'operation/notes',
+    name: 'notes',
+    component: () => import('@/views/operation/NoteView.vue'),
+    meta: { title: '题目笔记', icon: 'Notebook', group: '用户', roles: SUPER },
+  },
+  {
     path: 'operation/risk-alerts',
     name: 'riskAlerts',
     component: () => import('@/views/operation/RiskAlertView.vue'),
