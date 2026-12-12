@@ -166,3 +166,42 @@ export const handleRiskAlert = (id: number, remark: string) => http.put<void>(`/
 // ---- 飞书推送 ----
 export const sendFeishuTest = () => http.post<void>('/notify/test')
 export const sendDailyReport = (date?: string) => http.post<void>(`/notify/daily-report${date ? `?date=${date}` : ''}`)
+
+// ---- 题目笔记（用户的私密笔记） ----
+export interface NoteRow {
+  id: number
+  content: string
+  images: string[]
+  user: { id: number; username: string | null; phone: string | null; nickname: string | null; avatar: string | null; status: number | null }
+  moduleId: number
+  moduleName: string | null
+  bankId: number
+  bankName: string | null
+  chapterName: string | null
+  questionId: number
+  questionType: number | null
+  /** 题干纯文本预览 */
+  stemText: string | null
+  /** false：题目已被删除 */
+  questionExists: boolean
+  createdAt: string
+  updatedAt: string
+}
+export interface NoteQuery {
+  pageNum: number
+  pageSize: number
+  moduleId?: number
+  bankId?: number
+  /** 笔记内容 */
+  keyword?: string
+  /** 用户 ID / 手机号 / 用户名 / 昵称 */
+  user?: string
+  userId?: number
+  questionId?: number
+  hasImage?: number
+  /** created 添加时间（默认） / updated 修改时间 */
+  sort?: string
+}
+export const pageNotes = (params: NoteQuery) => http.get<PageResult<NoteRow>>('/notes', params)
+export const deleteNote = (id: number) => http.delete<void>(`/notes/${id}`)
+export const batchDeleteNotes = (ids: number[]) => http.post<void>('/notes/batch-delete', { ids })
