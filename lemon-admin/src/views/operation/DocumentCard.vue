@@ -37,6 +37,9 @@ async function save(d: Doc) {
           </el-form-item>
           <el-form-item label="内容">
             <el-input v-model="d.draft" type="textarea" :autosize="{ minRows: 12, maxRows: 30 }" maxlength="50000" show-word-limit />
+            <div class="name-hint">
+              写 <code v-text="'{{名称}}'" /> 的地方，用户看到的是当前小程序（网页端）在「小程序管理」里的显示名称；有多个小程序时，产品名请都写成它。
+            </div>
           </el-form-item>
           <el-form-item>
             <el-button type="primary" :loading="saving" :disabled="d.draft === d.content && d.draftTitle === d.title" @click="save(d)">保存</el-button>
@@ -49,6 +52,11 @@ async function save(d: Doc) {
 </template>
 
 <style scoped>
+.name-hint {
+  width: 100%;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
 .doc-card {
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 8px;

@@ -100,15 +100,19 @@ public class SysConfigService {
         }
     }
 
-    /** 已搬到「小程序管理」的老参数（wx.*） */
+    /** 已搬到「小程序管理」的小程序功能开关（每个小程序单独设置） */
+    private static final java.util.Set<String> MOVED_SWITCHES = java.util.Set.of(MP_PAY, MP_ACTIVATION, MP_RESTORE);
+
+    /** 已搬到「小程序管理」的老参数（wx.* 和小程序功能开关）：列表不显示、不能再改，留着只为回滚 */
     public static boolean movedToMiniApp(String key) {
-        return key != null && key.startsWith("wx.");
+        return key != null && (key.startsWith("wx.") || MOVED_SWITCHES.contains(key));
     }
 
     /** 管理端列表：密钥类参数只返回后 4 位（如 ****a1b2），未设置时为空；不含已搬到「小程序管理」的 wx.* */
     public List<SysConfig> list() {
         List<SysConfig> list = mapper.selectList(Wrappers.<SysConfig>lambdaQuery()
-                .notLikeRight(SysConfig::getConfigKey, "wx.").orderByAsc(SysConfig::getId));
+                .notLikeRight(SysConfig::getConfigKey, "wx.").notIn(SysConfig::getConfigKey, MOVED_SWITCHES)
+                .orderByAsc(SysConfig::getId));
         for (SysConfig c : list) {
             String v = c.getConfigValue();
             if (SECRET_KEYS.contains(c.getConfigKey()) && v != null && !v.isEmpty()) {

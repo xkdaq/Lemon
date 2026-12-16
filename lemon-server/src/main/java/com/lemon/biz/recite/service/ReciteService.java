@@ -52,11 +52,11 @@ public class ReciteService {
     private final ReciteBookMapper bookMapper;
     private final ReciteItemMapper itemMapper;
     private final ReciteTrapMarkMapper markMapper;
+    private final com.lemon.biz.miniapp.service.MiniAppService miniApps;
 
-    /** 已上架的背诵资料，带每套题数 */
+    /** 已上架、当前端能看的背诵资料（所属模块在这个端显示，或没指定模块），带每套题数 */
     public List<BookVO> books() {
-        List<ReciteBook> books = bookMapper.selectList(Wrappers.<ReciteBook>lambdaQuery()
-                .eq(ReciteBook::getStatus, Status.ON)
+        List<ReciteBook> books = bookMapper.selectList(visibleBooks()
                 .orderByAsc(ReciteBook::getSort).orderByAsc(ReciteBook::getId));
         if (books.isEmpty()) {
             return List.of();
@@ -89,10 +89,23 @@ public class ReciteService {
                 .entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse(null);
     }
 
+    /** 当前端有没有能看的背诵资料（没有时网页端隐藏「背诵」标签页，小程序显示空状态） */
+    public boolean hasBooks() {
+        return bookMapper.exists(visibleBooks());
+    }
+
+    private com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<ReciteBook> visibleBooks() {
+        java.util.Set<Long> filter = miniApps.moduleFilter();
+        return Wrappers.<ReciteBook>lambdaQuery()
+                .eq(ReciteBook::getStatus, Status.ON)
+                .and(filter != null, w -> w.isNull(ReciteBook::getModuleId).or().in(ReciteBook::getModuleId, filter));
+    }
+
     /** 某份资料的条目，setNo 为空时返回全部（按套、题号排序） */
     public List<ItemVO> items(Long bookId, Integer setNo) {
         ReciteBook book = bookMapper.selectById(bookId);
-        BizException.throwIf(book == null || book.getStatus() != Status.ON, "背诵资料不存在或已下架");
+        BizException.throwIf(book == null || book.getStatus() != Status.ON
+                || (book.getModuleId() != null && !miniApps.visible(book.getModuleId())), "背诵资料不存在或已下架");
         return itemMapper.selectList(Wrappers.<ReciteItem>lambdaQuery()
                         .eq(ReciteItem::getBookId, bookId)
                         .eq(setNo != null, ReciteItem::getSetNo, setNo))

@@ -74,9 +74,11 @@ export interface Notice {
   content: string | null
   sort: number
   status: number
+  /** 显示在哪些端（小程序管理里的 id，逗号分隔）；空 = 全部 */
+  appIds: string | null
   createdAt: string
 }
-export type NoticeSave = Pick<Notice, 'title' | 'content' | 'sort' | 'status'>
+export type NoticeSave = Pick<Notice, 'title' | 'content' | 'sort' | 'status'> & { appIds?: number[] }
 export const pageNotices = (params: { pageNum: number; pageSize: number }) => http.get<PageResult<Notice>>('/notices', params)
 export const createNotice = (data: NoticeSave) => http.post<number>('/notices', data)
 export const updateNotice = (id: number, data: NoticeSave) => http.put<void>(`/notices/${id}`, data)
@@ -130,9 +132,11 @@ export interface Banner {
   link: string | null
   sort: number
   status: number
+  /** 显示在哪些端（小程序管理里的 id，逗号分隔）；空 = 全部 */
+  appIds: string | null
   createdAt: string
 }
-export type BannerSave = Pick<Banner, 'image' | 'link' | 'sort' | 'status'>
+export type BannerSave = Pick<Banner, 'image' | 'link' | 'sort' | 'status'> & { appIds?: number[] }
 export const listBanners = () => http.get<Banner[]>('/banners')
 export const createBanner = (data: BannerSave) => http.post<number>('/banners', data)
 export const updateBanner = (id: number, data: BannerSave) => http.put<void>(`/banners/${id}`, data)

@@ -44,13 +44,16 @@ public class ReciteAdminService {
     private final ReciteItemMapper itemMapper;
     private final QuestionMapper questionMapper;
     private final QuestionBankMapper bankMapper;
+    private final com.lemon.biz.content.mapper.ExamModuleMapper moduleMapper;
 
+    /** moduleId：所属模块，只在显示这个模块的端里出现；null = 所有端 */
     public record AdminBookVO(Long id, String name, String intro, Integer sort, Integer status, Integer itemCount,
-                              Long linkBankId, String linkBankName, Integer linkedCount,
+                              Long moduleId, Long linkBankId, String linkBankName, Integer linkedCount,
                               List<com.lemon.biz.recite.dto.ReciteDtos.SetVO> sets, String updatedAt) {
     }
 
-    public record BookUpdate(String name, String intro, Integer sort, Integer status) {
+    /** 字段为 null 表示不改；moduleId 填 0 表示不限模块（所有端都显示） */
+    public record BookUpdate(String name, String intro, Integer sort, Integer status, Long moduleId) {
     }
 
     /** 导入结果：没对照上题库的题列出来，方便核对 */
@@ -73,7 +76,8 @@ public class ReciteAdminService {
         return books.stream().map(b -> {
             BookVO vo = ReciteService.toVO(b, grouped.getOrDefault(b.getId(), Map.of()));
             return new AdminBookVO(b.getId(), b.getName(), b.getIntro(), b.getSort(), b.getStatus(), b.getItemCount(),
-                    b.getLinkBankId(), bankNames.get(b.getLinkBankId()), b.getLinkedCount(), vo.sets(),
+                    b.getModuleId(), b.getLinkBankId(), b.getLinkBankId() == null ? null : bankNames.get(b.getLinkBankId()),
+                    b.getLinkedCount(), vo.sets(),
                     b.getUpdatedAt() == null ? null : b.getUpdatedAt().toString().replace('T', ' ').substring(0, 16));
         }).toList();
     }
@@ -174,6 +178,10 @@ public class ReciteAdminService {
         }
         book.setLinkBankId(linkBankId);
         book.setLinkedCount(linked);
+        if (book.getModuleId() == null && linkBankId != null) {
+            // 没指定所属模块时，默认归到对照题库所在模块
+            book.setModuleId(bankMapper.selectById(linkBankId).getModuleId());
+        }
         if (book.getId() == null) {
             bookMapper.insert(book);
         } else {
@@ -250,6 +258,10 @@ public class ReciteAdminService {
         if (req.status() != null) {
             BizException.throwIf(req.status() != Status.ON && req.status() != Status.OFF, "状态不正确");
             book.setStatus(req.status());
+        }
+        if (req.moduleId() != null) {
+            BizException.throwIf(req.moduleId() != 0 && moduleMapper.selectById(req.moduleId()) == null, "模块不存在");
+            book.setModuleId(req.moduleId() == 0 ? null : req.moduleId());
         }
         bookMapper.updateById(book);
     }

@@ -41,17 +41,26 @@ public class MiniAppAdminService {
      * @param msgPath   消息推送 URL 的路径（前面加接口域名）；网页端为空
      * @param isDefault 默认小程序：老的消息推送地址 /api/wx/message 和没记 AppID 的老订单按它处理
      * @param bindCount 绑定了微信的用户数
+     * @param brandName 用户端显示的名称；slogan / shareTitle / theme / serviceWechat / serviceNote 为空表示用系统参数
      */
     public record AppVO(Long id, String name, int type, String appid, String secret, String xpayOfferId, String xpayAppKey,
                         String xpaySandboxAppKey, int xpayEnv, String msgToken, String msgAesKey, boolean allModules,
-                        List<Long> moduleIds, String msgPath, boolean isDefault, long bindCount, int sort) {
+                        List<Long> moduleIds, String msgPath, boolean isDefault, long bindCount, int sort,
+                        String brandName, String slogan, String shareTitle, String theme, String serviceWechat,
+                        String serviceNote, boolean mpPay, boolean mpActivation, boolean mpRestore) {
     }
 
-    /** 密钥字段留空 = 不改 */
+    /** 密钥字段留空 = 不改；显示名称、标语、分享标题、主题、客服留空 = 用系统参数（品牌默认） */
     public record AppSave(@NotBlank(message = "请填写名称") @Size(max = 32, message = "名称最多 32 字") String name,
                           String appid, String secret, String xpayOfferId, String xpayAppKey, String xpaySandboxAppKey,
                           Integer xpayEnv, String msgToken, String msgAesKey, Boolean allModules, List<Long> moduleIds,
-                          Integer sort) {
+                          Integer sort,
+                          @Size(max = 32, message = "显示名称最多 32 字") String brandName,
+                          @Size(max = 20, message = "首页标语最多 20 字") String slogan,
+                          @Size(max = 30, message = "分享标题最多 30 字") String shareTitle,
+                          String theme,
+                          @Size(max = 100, message = "客服说明最多 100 字") String serviceNote,
+                          String serviceWechat, Boolean mpPay, Boolean mpActivation, Boolean mpRestore) {
     }
 
     public List<AppVO> list() {
@@ -68,7 +77,13 @@ public class MiniAppAdminService {
                 mask(a.getXpayAppKey()), mask(a.getXpaySandboxAppKey()), a.getXpayEnv() == null ? 0 : a.getXpayEnv(),
                 a.getMsgToken(), mask(a.getMsgAesKey()), a.showsAllModules(),
                 List.copyOf(miniApps.pickedModuleIds(a)), mini && a.getAppid() != null ? MSG_PATH + a.getAppid() : null,
-                mini && a.getId().equals(defaultId), binds, a.getSort() == null ? 0 : a.getSort());
+                mini && a.getId().equals(defaultId), binds, a.getSort() == null ? 0 : a.getSort(),
+                a.getBrandName(), a.getSlogan(), a.getShareTitle(), a.getTheme(), a.getServiceWechat(), a.getServiceNote(),
+                on(a.getMpPay()), on(a.getMpActivation()), on(a.getMpRestore()));
+    }
+
+    private static boolean on(Integer v) {
+        return v != null && v == 1;
     }
 
     private static String mask(String v) {
@@ -117,9 +132,24 @@ public class MiniAppAdminService {
         boolean all = req.allModules() == null || req.allModules();
         a.setAllModules(all ? 1 : 0);
         BizException.throwIf(!all && (req.moduleIds() == null || req.moduleIds().isEmpty()), "请至少勾选一个模块");
+
+        // 显示和客服：留空 = 用系统参数
+        a.setBrandName(blankToNull(req.brandName()));
+        a.setSlogan(blankToNull(req.slogan()));
+        String theme = MiniApp.trim(req.theme());
+        BizException.throwIf(!theme.isEmpty() && !theme.matches(THEME), "主题请选择预设主题，或填写 #RRGGBB 格式的主色");
+        a.setTheme(theme.isEmpty() ? null : theme);
+        String wechat = MiniApp.trim(req.serviceWechat());
+        BizException.throwIf(!wechat.matches("^[A-Za-z0-9_-]{0,40}$"), "客服微信号只能包含字母、数字、下划线和横线");
+        a.setServiceWechat(wechat.isEmpty() ? null : wechat);
+        a.setServiceNote(blankToNull(req.serviceNote()));
         if (!a.isMini()) {
             return;
         }
+        a.setShareTitle(blankToNull(req.shareTitle()));
+        a.setMpPay(Boolean.TRUE.equals(req.mpPay()) ? 1 : 0);
+        a.setMpActivation(Boolean.TRUE.equals(req.mpActivation()) ? 1 : 0);
+        a.setMpRestore(Boolean.TRUE.equals(req.mpRestore()) ? 1 : 0);
 
         String appid = MiniApp.trim(req.appid());
         BizException.throwIf(!MiniAppService.APPID.matcher(appid).matches(), "AppID 是 wx 开头的 18 位字符");
@@ -153,6 +183,14 @@ public class MiniAppAdminService {
         BizException.throwIf(!token.matches("^([0-9A-Za-z]{3,32})?$"), "消息推送 Token 是 3~32 位字母和数字");
         a.setMsgToken(token.isEmpty() ? null : token);
         a.setMsgAesKey(key(req.msgAesKey(), a.getMsgAesKey(), "^[0-9A-Za-z]{43}$", "EncodingAESKey 是 43 位字母和数字"));
+    }
+
+    /** 和系统参数 app.theme 的取值一致：预设主题名或 #RRGGBB */
+    private static final String THEME = "^(paper|indigo|teal|amber|rose|violet|coffee|graphite)$|^#[0-9a-fA-F]{6}$";
+
+    private static String blankToNull(String v) {
+        String t = MiniApp.trim(v);
+        return t.isEmpty() ? null : t;
     }
 
     /** 密钥：留空不改，填了就校验格式后覆盖 */

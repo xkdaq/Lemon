@@ -21,6 +21,30 @@ public class MiniApp extends BaseEntity {
 
     private String name;
 
+    /** 用户端显示的名称（首页、海报、协议里的 {{名称}}）；空 = 默认品牌名 */
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    private String brandName;
+
+    /** 首页标语；空 = 系统参数 */
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    private String slogan;
+
+    /** 分享标题；空 = 系统参数 */
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    private String shareTitle;
+
+    /** 主题配色；空 = 系统参数 */
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    private String theme;
+
+    /** 客服微信号；空 = 系统参数 */
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    private String serviceWechat;
+
+    /** 客服说明；空 = 系统参数 */
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    private String serviceNote;
+
     /** 1 微信小程序 2 网页端 */
     private Integer type;
 
@@ -49,6 +73,13 @@ public class MiniApp extends BaseEntity {
 
     /** 1 显示全部上架模块 0 只显示勾选的模块 */
     private Integer allModules;
+
+    /** 小程序显示购买入口 / 激活码入口 / 恢复老系统错题入口（1 显示 0 隐藏；网页端不用） */
+    private Integer mpPay;
+
+    private Integer mpActivation;
+
+    private Integer mpRestore;
 
     private Integer sort;
 

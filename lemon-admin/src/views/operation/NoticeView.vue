@@ -2,6 +2,10 @@
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance } from 'element-plus'
 import * as api from '@/api/operation'
+import { appNames, parseAppIds, useMiniApps } from '@/api/miniApp'
+import AppScopeSelect from '@/components/AppScopeSelect.vue'
+
+const apps = useMiniApps()
 
 const query = reactive({ pageNum: 1, pageSize: 20 })
 const list = ref<api.Notice[]>([])
@@ -23,11 +27,11 @@ onMounted(load)
 const dialogVisible = ref(false)
 const editingId = ref<number | null>(null)
 const formRef = ref<FormInstance>()
-const form = reactive<api.NoticeSave>({ title: '', content: '', sort: 0, status: 1 })
+const form = reactive<api.NoticeSave & { appIds: number[] }>({ title: '', content: '', sort: 0, status: 1, appIds: [] })
 
 function openDialog(row?: api.Notice) {
   editingId.value = row?.id ?? null
-  Object.assign(form, { title: row?.title ?? '', content: row?.content ?? '', sort: row?.sort ?? 0, status: row?.status ?? 1 })
+  Object.assign(form, { title: row?.title ?? '', content: row?.content ?? '', sort: row?.sort ?? 0, status: row?.status ?? 1, appIds: parseAppIds(row?.appIds) })
   dialogVisible.value = true
 }
 
@@ -68,6 +72,9 @@ async function remove(row: api.Notice) {
       <el-table-column prop="id" label="ID" width="70" />
       <el-table-column prop="title" label="标题" min-width="200" />
       <el-table-column prop="content" label="内容" min-width="240" show-overflow-tooltip />
+      <el-table-column label="显示在" min-width="140">
+        <template #default="{ row }">{{ appNames(parseAppIds((row as api.Notice).appIds), apps) }}</template>
+      </el-table-column>
       <el-table-column prop="sort" label="排序" width="80" />
       <el-table-column label="状态" width="80">
         <template #default="{ row }">
@@ -103,6 +110,10 @@ async function remove(row: api.Notice) {
         <el-form-item label="内容">
           <el-input v-model="form.content" type="textarea" :rows="5" maxlength="5000" />
         </el-form-item>
+        <el-form-item label="显示在">
+          <AppScopeSelect v-model="form.appIds" :apps="apps" />
+          <div class="hint">不选 = 所有小程序和网页端都显示</div>
+        </el-form-item>
         <el-form-item label="排序">
           <el-input-number v-model="form.sort" :min="0" />
         </el-form-item>
@@ -119,6 +130,11 @@ async function remove(row: api.Notice) {
 </template>
 
 <style scoped>
+.hint {
+  width: 100%;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
 .muted {
   color: var(--el-text-color-secondary);
   font-size: 13px;

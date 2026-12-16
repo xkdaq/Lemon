@@ -83,7 +83,7 @@ lemon:
     spug-url: ${SMS_SPUG_URL:}
     minutes: ${SMS_SPUG_MINUTES:}
     log-code: false
-  # 微信小程序：AppID / AppSecret 优先用后台「系统参数」里填的；后台留空时用这里的环境变量。AppSecret 不进代码仓库。
+  # 微信小程序：AppID / AppSecret 在管理后台「小程序管理」里配置；这里的环境变量只在第一次启动时用来自动建记录。AppSecret 不进代码仓库。
   # mock=true 时不调微信接口（开发 / 自动化测试用）：code 当作 openid，phoneCode 当作手机号
   wx:
     # 只在第一次启动、「小程序管理」里还没有小程序时用来自动建记录（MiniAppBootstrap）；之后以后台为准

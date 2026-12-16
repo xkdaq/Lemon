@@ -41,9 +41,9 @@ public class ContentQueryService {
     }
 
     public List<Notice> notices() {
-        return noticeMapper.selectList(Wrappers.<Notice>lambdaQuery()
-                .eq(Notice::getStatus, Status.ON)
-                .orderByAsc(Notice::getSort).orderByDesc(Notice::getId)
+        var w = Wrappers.<Notice>lambdaQuery().eq(Notice::getStatus, Status.ON);
+        miniApps.onlyCurrentApp(w, Notice::getAppIds);
+        return noticeMapper.selectList(w.orderByAsc(Notice::getSort).orderByDesc(Notice::getId)
                 .last("LIMIT 5"));
     }
 

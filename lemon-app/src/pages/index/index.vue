@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { getCurrentInstance, nextTick, onUnmounted, ref } from 'vue'
+import { getCurrentInstance, nextTick, onUnmounted, ref, watch } from 'vue'
 import { onPullDownRefresh, onShareAppMessage, onShareTimeline, onShow } from '@dcloudio/uni-app'
 import { getHome } from '@/api/content'
 import type { Banner, ExamModule, LastSession, Notice } from '@/api/types'
@@ -10,8 +10,7 @@ import { isLoggedIn } from '@/utils/auth'
 import { listCamps, type CampCard } from '@/api/punch'
 import { LOGIN_EVENT } from '@/utils/wxAuth'
 import { usePageTheme } from '@/utils/settings'
-import { homeSlogan, shareTitle } from '@/utils/features'
-import brand from '@/brand.json'
+import { appName, homeSlogan, shareTitle } from '@/utils/features'
 
 /** 小程序：页面配色（深浅色 / 后台配色），见 utils/settings.ts */
 const themeStyle = usePageTheme()
@@ -44,7 +43,15 @@ async function load() {
 }
 
 // 每次回到首页刷新“继续上次练习”
-onShow(load)
+onShow(() => {
+  load()
+  setTitle()
+})
+// 首页标题用这个小程序在后台填的显示名称（pages.json 里是品牌默认名；启动时配置可能晚到，到了再改一次）
+function setTitle() {
+  uni.setNavigationBarTitle({ title: appName.value, fail: () => {} })
+}
+watch(appName, setTitle)
 // 小程序启动时静默登录可能比首页加载晚，登录完成后再刷新一次
 uni.$on(LOGIN_EVENT, load)
 onUnmounted(() => uni.$off(LOGIN_EVENT, load))
@@ -145,7 +152,7 @@ function openModule(m: ExamModule) {
     </view>
     <view v-else class="hero">
       <view class="hero-label">{{ homeSlogan }}</view>
-      <view class="brand">{{ brand.name }}</view>
+      <view class="brand">{{ appName }}</view>
       <view class="hero-sub">每天刷一点，登录后记录进度</view>
     </view>
 

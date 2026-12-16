@@ -30,11 +30,12 @@ public class MiniAppBootstrap implements ApplicationRunner {
     private final PayOrderMapper orderMapper;
     private final SysConfigService configService;
     private final TransactionTemplate tx;
+    private final com.lemon.config.BrandProperties brand;
     private final String envAppid;
     private final String envSecret;
 
     public MiniAppBootstrap(MiniAppMapper appMapper, UserWxBindMapper bindMapper, PayOrderMapper orderMapper,
-                            SysConfigService configService, TransactionTemplate tx,
+                            SysConfigService configService, TransactionTemplate tx, com.lemon.config.BrandProperties brand,
                             @Value("${lemon.wx.appid:}") String envAppid,
                             @Value("${lemon.wx.secret:}") String envSecret) {
         this.appMapper = appMapper;
@@ -42,6 +43,7 @@ public class MiniAppBootstrap implements ApplicationRunner {
         this.orderMapper = orderMapper;
         this.configService = configService;
         this.tx = tx;
+        this.brand = brand;
         this.envAppid = envAppid == null ? "" : envAppid.trim();
         this.envSecret = envSecret == null ? "" : envSecret.trim();
     }
@@ -57,7 +59,7 @@ public class MiniAppBootstrap implements ApplicationRunner {
         }
         tx.executeWithoutResult(s -> {
             MiniApp m = new MiniApp();
-            m.setName("小程序");
+            m.setName(brand.getName());
             m.setType(MiniApp.TYPE_MINI);
             m.setAppid(appid);
             m.setSecret(blankToNull(config(SysConfigService.WX_SECRET, envSecret)));
@@ -68,6 +70,10 @@ public class MiniAppBootstrap implements ApplicationRunner {
             m.setMsgToken(blankToNull(config(SysConfigService.WX_MSG_TOKEN, "")));
             m.setMsgAesKey(blankToNull(config(SysConfigService.WX_MSG_AES_KEY, "")));
             m.setAllModules(1);
+            // 购买 / 激活码 / 恢复错题入口沿用原系统参数
+            m.setMpPay("1".equals(config(SysConfigService.MP_PAY, "0")) ? 1 : 0);
+            m.setMpActivation("1".equals(config(SysConfigService.MP_ACTIVATION, "0")) ? 1 : 0);
+            m.setMpRestore("1".equals(config(SysConfigService.MP_RESTORE, "0")) ? 1 : 0);
             m.setSort(1);
             appMapper.insert(m);
             int binds = bindMapper.copyFromAppUser(appid);

@@ -1,6 +1,8 @@
 package com.lemon.biz.miniapp.service;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.lemon.biz.content.entity.ExamModule;
 import com.lemon.biz.content.mapper.ExamModuleMapper;
 import com.lemon.biz.miniapp.entity.MiniApp;
@@ -9,6 +11,9 @@ import com.lemon.biz.miniapp.mapper.MiniAppMapper;
 import com.lemon.biz.miniapp.mapper.MiniAppModuleMapper;
 import com.lemon.biz.pay.entity.PayOrder;
 import com.lemon.common.Status;
+import com.lemon.config.BrandProperties;
+import java.util.Arrays;
+import java.util.Collection;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Set;
@@ -42,6 +47,7 @@ public class MiniAppService {
     private final MiniAppMapper appMapper;
     private final MiniAppModuleMapper appModuleMapper;
     private final ExamModuleMapper moduleMapper;
+    private final BrandProperties brand;
 
     // ==================== 识别 ====================
 
@@ -180,14 +186,14 @@ public class MiniAppService {
                 .stream().map(MiniAppModule::getModuleId).collect(Collectors.toSet());
     }
 
-    /** 能看到这个模块的其他端名称（当前端看不到时提示用户去哪里用） */
+    /** 能看到这个模块的其他端，给用户看的叫法（如「柠檬题海」小程序、网页版），当前端看不到时提示用户去哪里用 */
     public List<String> showingElsewhere(Long moduleId) {
         MiniApp cur = current();
         return appMapper.selectList(Wrappers.<MiniApp>lambdaQuery().orderByAsc(MiniApp::getSort).orderByAsc(MiniApp::getId))
                 .stream()
                 .filter(a -> cur == null || !a.getId().equals(cur.getId()))
                 .filter(a -> a.showsAllModules() || pickedModuleIds(a).contains(moduleId))
-                .map(MiniApp::getName).toList();
+                .map(a -> a.isMini() ? "「" + displayName(a) + "」小程序" : "网页版").distinct().toList();
     }
 
     /** 上架的模块里，当前端能看到的（排好序） */
@@ -197,5 +203,48 @@ public class MiniAppService {
                 .eq(ExamModule::getStatus, Status.ON)
                 .in(filter != null, ExamModule::getId, filter)
                 .orderByAsc(ExamModule::getSort).orderByAsc(ExamModule::getId));
+    }
+
+    // ==================== 端的设置 ====================
+
+    /** 端在用户端显示的名称：填了「显示名称」用它，否则用品牌名（环境变量 BRAND_NAME） */
+    public String displayName(MiniApp app) {
+        String n = app == null ? "" : MiniApp.trim(app.getBrandName());
+        return n.isEmpty() ? brand.getName() : n;
+    }
+
+    /**
+     * 公告、轮播图这类「显示在哪些端」的内容，只取当前端能看到的（app_ids 为空 = 所有端）。
+     * 不是用户端请求时不过滤。
+     */
+    public <T> void onlyCurrentApp(LambdaQueryWrapper<T> w, SFunction<T, String> appIds) {
+        MiniApp app = current();
+        if (app == null) {
+            return;
+        }
+        Long id = app.getId();
+        w.and(x -> {
+            x.isNull(appIds).or().eq(appIds, "");
+            if (id != null) {
+                x.or().apply("FIND_IN_SET({0}, app_ids)", id);
+            }
+        });
+    }
+
+    /** 端 id 列表存成逗号分隔；空列表存 null（= 所有端） */
+    public static String joinAppIds(Collection<Long> ids) {
+        if (ids == null) {
+            return null;
+        }
+        String s = ids.stream().filter(java.util.Objects::nonNull).distinct().sorted()
+                .map(String::valueOf).collect(Collectors.joining(","));
+        return s.isEmpty() ? null : s;
+    }
+
+    public static List<Long> parseAppIds(String s) {
+        if (s == null || s.isBlank()) {
+            return List.of();
+        }
+        return Arrays.stream(s.split(",")).map(String::trim).filter(v -> v.matches("\\d+")).map(Long::valueOf).toList();
     }
 }

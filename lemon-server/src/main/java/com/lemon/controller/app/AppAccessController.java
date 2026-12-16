@@ -71,7 +71,7 @@ public class AppAccessController {
         if (!miniApps.visible(a.moduleId())) {
             List<String> where = miniApps.showingElsewhere(a.moduleId());
             a = a.withNotice(where.isEmpty() ? "这里暂时看不到「" + a.moduleName() + "」，请联系客服"
-                    : "「" + a.moduleName() + "」请在「" + String.join("」「", where) + "」里使用");
+                    : "「" + a.moduleName() + "」请在" + String.join("或", where) + "里使用");
         }
         return R.ok(a);
     }

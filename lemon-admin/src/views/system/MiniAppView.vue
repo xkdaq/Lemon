@@ -4,6 +4,8 @@ import { ElMessage, ElMessageBox, type FormInstance } from 'element-plus'
 import * as api from '@/api/miniApp'
 import { listModules } from '@/api/content'
 import type { ExamModule } from '@/types/content'
+import { THEME_PRESETS } from '@/utils/appTheme'
+import brand from '@/brand.json'
 
 const list = ref<api.MiniApp[]>([])
 const modules = ref<ExamModule[]>([])
@@ -24,6 +26,12 @@ function moduleText(row: api.MiniApp) {
   if (row.allModules) return '全部上架模块'
   return row.moduleIds.length ? row.moduleIds.map(moduleName).join('、') : '（一个都没勾）'
 }
+/** 小程序打开了哪些入口 */
+function switchText(row: api.MiniApp) {
+  const on = [row.mpPay && '购买', row.mpActivation && '激活码', row.mpRestore && '恢复错题'].filter(Boolean)
+  return on.length ? on.join('、') : '都关闭'
+}
+const themeName = (t: string | null) => (t ? (THEME_PRESETS.find((p) => p.key === t)?.name ?? t) : '')
 const payReady = (row: api.MiniApp) => !!row.xpayOfferId && !!(row.xpayEnv === 1 ? row.xpaySandboxAppKey : row.xpayAppKey)
 
 async function copy(text: string) {
@@ -52,6 +60,15 @@ const emptyForm = (): Required<api.MiniAppSave> => ({
   allModules: true,
   moduleIds: [],
   sort: 0,
+  brandName: '',
+  slogan: '',
+  shareTitle: '',
+  theme: '',
+  serviceWechat: '',
+  serviceNote: '',
+  mpPay: false,
+  mpActivation: false,
+  mpRestore: false,
 })
 const form = reactive(emptyForm())
 const isWeb = computed(() => editing.value?.type === 2)
@@ -72,6 +89,15 @@ function openDialog(row?: api.MiniApp) {
           allModules: row.allModules,
           moduleIds: [...row.moduleIds],
           sort: row.sort,
+          brandName: row.brandName ?? '',
+          slogan: row.slogan ?? '',
+          shareTitle: row.shareTitle ?? '',
+          theme: row.theme ?? '',
+          serviceWechat: row.serviceWechat ?? '',
+          serviceNote: row.serviceNote ?? '',
+          mpPay: row.mpPay,
+          mpActivation: row.mpActivation,
+          mpRestore: row.mpRestore,
         }
       : {},
   )
@@ -135,6 +161,18 @@ async function remove(row: api.MiniApp) {
       <el-table-column label="显示的模块" min-width="180">
         <template #default="{ row }">{{ moduleText(row as api.MiniApp) }}</template>
       </el-table-column>
+      <el-table-column label="用户端名称 / 主题" min-width="150">
+        <template #default="{ row }">
+          {{ row.brandName || brand.name }}
+          <span v-if="row.theme" class="sub">· {{ themeName(row.theme) }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="打开的入口" width="150">
+        <template #default="{ row }">
+          <span v-if="row.type === 2" class="sub">—</span>
+          <span v-else>{{ switchText(row as api.MiniApp) }}</span>
+        </template>
+      </el-table-column>
       <el-table-column label="微信登录" width="100">
         <template #default="{ row }">
           <span v-if="row.type === 2" class="sub">—</span>
@@ -163,8 +201,8 @@ async function remove(row: api.MiniApp) {
 
     <el-dialog v-model="dialogVisible" :title="editing ? `编辑「${editing.name}」` : '添加小程序'" width="640px">
       <el-form ref="formRef" :model="form" label-width="130px">
-        <el-form-item label="名称" prop="name" :rules="{ required: true, message: '请输入名称' }">
-          <el-input v-model="form.name" maxlength="32" placeholder="后台和提示里用，如「柠檬题海」「教招刷题」" />
+        <el-form-item label="后台名称" prop="name" :rules="{ required: true, message: '请输入名称' }">
+          <el-input v-model="form.name" maxlength="32" placeholder="后台里区分用，如「柠檬题海」「教招刷题」" />
         </el-form-item>
         <el-form-item label="排序">
           <el-input-number v-model="form.sort" :min="0" />
@@ -189,7 +227,50 @@ async function remove(row: api.MiniApp) {
           </el-checkbox-group>
         </el-form-item>
 
+        <el-divider content-position="left">用户端显示</el-divider>
+        <el-form-item label="显示名称">
+          <el-input v-model.trim="form.brandName" maxlength="32" :placeholder="`留空用「${brand.name}」`" />
+          <div class="form-hint">
+            首页标题、分销海报、购买页提示里显示的名称。协议文档里写 <code v-text="'{{名称}}'" /> 的地方也会换成它。
+          </div>
+        </el-form-item>
+        <el-form-item label="首页标语">
+          <el-input v-model.trim="form.slogan" maxlength="20" show-word-limit placeholder="留空用系统参数" />
+        </el-form-item>
+        <el-form-item v-if="!isWeb" label="分享标题">
+          <el-input v-model.trim="form.shareTitle" maxlength="30" show-word-limit placeholder="留空用系统参数" />
+        </el-form-item>
+        <el-form-item label="主题配色">
+          <el-select v-model="form.theme" filterable allow-create default-first-option placeholder="跟随系统参数" clearable style="width: 240px">
+            <el-option label="跟随系统参数" value="" />
+            <el-option v-for="p in THEME_PRESETS" :key="p.key" :label="p.name" :value="p.key">
+              <span class="swatch" :style="{ background: p.light.accent }" />{{ p.name }}
+            </el-option>
+          </el-select>
+          <div class="form-hint">也可以直接输入 #RRGGBB 格式的主色</div>
+        </el-form-item>
+        <el-form-item label="客服微信号">
+          <el-input v-model.trim="form.serviceWechat" maxlength="40" placeholder="留空用系统参数" />
+        </el-form-item>
+        <el-form-item label="客服说明">
+          <el-input v-model.trim="form.serviceNote" maxlength="100" placeholder="留空用系统参数，如服务时间" />
+        </el-form-item>
+
         <template v-if="!isWeb">
+          <el-divider content-position="left">入口开关</el-divider>
+          <el-form-item label="购买入口">
+            <el-switch v-model="form.mpPay" active-text="显示" inactive-text="隐藏" />
+            <div class="form-hint">这个小程序还没开通虚拟支付、没配好道具时要关掉，否则用户下单会失败</div>
+          </el-form-item>
+          <el-form-item label="激活码入口">
+            <el-switch v-model="form.mpActivation" active-text="显示" inactive-text="隐藏" />
+            <div class="form-hint">提交审核期间建议关闭</div>
+          </el-form-item>
+          <el-form-item label="恢复错题入口">
+            <el-switch v-model="form.mpRestore" active-text="显示" inactive-text="隐藏" />
+            <div class="form-hint">「恢复老系统错题」，只有导入过老系统数据才有用</div>
+          </el-form-item>
+
           <el-divider content-position="left">微信登录</el-divider>
           <el-form-item label="AppID" prop="appid" :rules="{ required: true, pattern: /^wx[0-9a-z]{16}$/, message: 'AppID 是 wx 开头的 18 位字符' }">
             <el-input v-model.trim="form.appid" :disabled="!!editing && editing.bindCount > 0" placeholder="小程序后台 → 开发管理 → 开发设置" />
@@ -257,6 +338,14 @@ async function remove(row: api.MiniApp) {
 }
 .sub {
   color: var(--el-text-color-secondary);
+}
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 50%;
+  vertical-align: middle;
 }
 .mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
