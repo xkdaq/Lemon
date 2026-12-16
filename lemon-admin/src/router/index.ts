@@ -171,6 +171,13 @@ export const menuRoutes: RouteRecordRaw[] = [
     meta: { title: '小程序管理', icon: 'Iphone', group: '系统', roles: SUPER },
   },
   {
+    // id 为 new 时是添加
+    path: 'system/mini-apps/:id',
+    name: 'miniAppEdit',
+    component: () => import('@/views/system/MiniAppEditView.vue'),
+    meta: { title: '小程序设置', hidden: true, group: '系统', roles: SUPER, activeMenu: '/system/mini-apps' },
+  },
+  {
     path: 'operation/sms-logs',
     name: 'smsLogs',
     component: () => import('@/views/operation/SmsLogView.vue'),
