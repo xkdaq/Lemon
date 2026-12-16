@@ -1,6 +1,6 @@
 package com.lemon.biz.user.wx;
 
-import com.lemon.biz.operation.service.SysConfigService;
+import com.lemon.biz.miniapp.entity.MiniApp;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lemon.common.BizException;
 import java.time.Duration;
@@ -13,13 +13,12 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 /**
- * 微信小程序服务端接口：登录凭证校验（code 换 openid）、手机号快速验证（phoneCode 换手机号）。
+ * 微信小程序服务端接口：登录凭证校验（code 换 openid）、手机号快速验证（phoneCode 换手机号）、小程序码。
  * <p>
- * access_token 用「稳定版」接口获取（多实例 / 重启不会互相顶掉），缓存在 Redis，提前 5 分钟过期。
- * mock 模式（开发环境默认开）不调微信：所有 code 都当成同一个微信（openid = mock-devtools），
+ * 每个方法都传入用哪个小程序（{@link MiniApp}，后台「小程序管理」里配置，见 MiniAppService）。
+ * access_token 用「稳定版」接口获取（多实例 / 重启不会互相顶掉），按 AppID 缓存在 Redis，提前 5 分钟过期。
+ * mock 模式（开发环境默认开，且这个小程序没配 AppID / AppSecret）不调微信：所有 code 都当成同一个微信（openid = mock-devtools），
  * code 写成 "mock:xxx" 时 openid = mock-xxx（模拟不同微信）；phoneCode 原样当手机号。方便本地和自动化测试。
- * <p>
- * AppID / AppSecret 优先用后台「系统参数」里填的（每次调用时读取，改了立即生效），留空时用环境变量 WX_APPID / WX_SECRET。
  */
 @Slf4j
 @Component
@@ -29,37 +28,27 @@ public class WxMiniClient {
     /** access_token 按 AppID 分开缓存：后台换了小程序不会用到旧的 token */
     private static final String TOKEN_KEY = "wx:mini:access_token:";
 
-    private final String envAppid;
-    private final String envSecret;
     private final boolean mockEnabled;
     private final StringRedisTemplate redis;
-    private final SysConfigService configService;
     private final RestClient client = RestClient.create();
     private static final ObjectMapper JSON = new ObjectMapper();
 
-    public WxMiniClient(@Value("${lemon.wx.appid:}") String appid,
-                        @Value("${lemon.wx.secret:}") String secret,
-                        @Value("${lemon.wx.mock:false}") boolean mock,
-                        StringRedisTemplate redis,
-                        SysConfigService configService) {
-        this.envAppid = appid == null ? "" : appid.trim();
-        this.envSecret = secret == null ? "" : secret.trim();
+    public WxMiniClient(@Value("${lemon.wx.mock:false}") boolean mock, StringRedisTemplate redis) {
         this.mockEnabled = mock;
         this.redis = redis;
-        this.configService = configService;
     }
 
-    public String appid() {
-        return configService.getString(SysConfigService.WX_APPID, envAppid).trim();
+    private static String appid(MiniApp app) {
+        return MiniApp.trim(app.getAppid());
     }
 
-    private String secret() {
-        return configService.getString(SysConfigService.WX_SECRET, envSecret).trim();
+    private static String secret(MiniApp app) {
+        return MiniApp.trim(app.getSecret());
     }
 
-    /** mock 只在开了 mock 且后台、环境变量都没配 AppID 时生效（虚拟支付也跟着 mock） */
-    public boolean mock() {
-        return mockEnabled && appid().isEmpty();
+    /** mock 只在开了 mock 且这个小程序没配 AppID 或 AppSecret 时生效（虚拟支付也跟着 mock） */
+    public boolean mock(MiniApp app) {
+        return mockEnabled && (appid(app).isEmpty() || secret(app).isEmpty());
     }
 
     /**
@@ -67,9 +56,8 @@ public class WxMiniClient {
      * AppID / AppSecret 对的话微信只会报 code 无效（40029），不对会报 40013 / 40125 等。
      * 不需要 IP 白名单，也不会刷新 access_token。
      */
-    public void verify(String secret) {
-        String appid = appid();
-        BizException.throwIf(appid.isEmpty(), "请先填写并保存小程序 AppID");
+    public void verify(String appid, String secret) {
+        BizException.throwIf(appid == null || appid.isBlank(), "请先填写小程序 AppID");
         Map<?, ?> resp;
         try {
             resp = parse(client.get()
@@ -98,16 +86,16 @@ public class WxMiniClient {
     }
 
     /** wx.login 拿到的 code 换 openid（code 只能用一次，5 分钟有效） */
-    public Session code2Session(String code) {
-        if (mock()) {
+    public Session code2Session(MiniApp app, String code) {
+        if (mock(app)) {
             // 开发者工具每次 wx.login 的 code 都不同，而真实 openid 对同一个微信是固定的：
             // 默认当成同一个微信用户；接口测试要模拟不同微信时传 code = "mock:<任意标识>"
             return new Session(code.startsWith("mock:") ? "mock-" + code.substring(5) : "mock-devtools", null, "mock-session-key");
         }
-        checkConfigured();
+        checkConfigured(app);
         Map<?, ?> resp = parse(client.get()
                 .uri(API + "/sns/jscode2session?appid={a}&secret={s}&js_code={c}&grant_type=authorization_code",
-                        appid(), secret(), code)
+                        appid(app), secret(app), code)
                 .retrieve().body(String.class));
         Object openid = resp == null ? null : resp.get("openid");
         if (openid == null) {
@@ -121,16 +109,16 @@ public class WxMiniClient {
     }
 
     /** 手机号快速验证：button open-type=getPhoneNumber 拿到的 code 换手机号（不带区号） */
-    public String phoneNumber(String phoneCode) {
-        if (mock()) {
+    public String phoneNumber(MiniApp app, String phoneCode) {
+        if (mock(app)) {
             return phoneCode;
         }
-        checkConfigured();
-        Map<?, ?> resp = callPhone(phoneCode, accessToken(false));
+        checkConfigured(app);
+        Map<?, ?> resp = callPhone(phoneCode, accessToken(app, false));
         Object err = resp == null ? null : resp.get("errcode");
         // access_token 失效（被别处刷新等）：强制刷新后重试一次
         if (err != null && ("40001".equals(String.valueOf(err)) || "42001".equals(String.valueOf(err)))) {
-            resp = callPhone(phoneCode, accessToken(true));
+            resp = callPhone(phoneCode, accessToken(app, true));
         }
         Object info = resp == null ? null : resp.get("phone_info");
         if (!(info instanceof Map<?, ?> m) || m.get("purePhoneNumber") == null) {
@@ -165,18 +153,18 @@ public class WxMiniClient {
      * 不限数量的小程序码（getwxacodeunlimit），返回图片字节。scene 最多 32 个字符；envVersion：release / trial / develop。
      * mock 模式返回一张占位图。
      */
-    public byte[] wxacode(String scene, String page, String envVersion) {
-        if (mock()) {
+    public byte[] wxacode(MiniApp app, String scene, String page, String envVersion) {
+        if (mock(app)) {
             return placeholderCode();
         }
-        checkConfigured();
+        checkConfigured(app);
         Map<String, Object> body = Map.of("scene", scene, "page", page, "check_path", false,
                 "env_version", envVersion, "width", 430);
         for (int attempt = 0; attempt < 2; attempt++) {
             org.springframework.http.ResponseEntity<byte[]> resp;
             try {
                 byte[] payload = JSON.writeValueAsBytes(body);
-                resp = client.post().uri(java.net.URI.create(API + "/wxa/getwxacodeunlimit?access_token=" + accessToken(attempt > 0)))
+                resp = client.post().uri(java.net.URI.create(API + "/wxa/getwxacodeunlimit?access_token=" + accessToken(app, attempt > 0)))
                         .contentType(MediaType.APPLICATION_JSON).contentLength(payload.length).body(payload)
                         .retrieve().toEntity(byte[].class);
             } catch (BizException e) {
@@ -221,8 +209,9 @@ public class WxMiniClient {
     }
 
     /** 稳定版 access_token（Redis 缓存）；forceRefresh 在微信返回 token 失效时用 */
-    public String accessToken(boolean forceRefresh) {
-        String appid = appid();
+    public String accessToken(MiniApp app, boolean forceRefresh) {
+        checkConfigured(app);
+        String appid = appid(app);
         String tokenKey = TOKEN_KEY + appid;
         if (!forceRefresh) {
             String cached = redis.opsForValue().get(tokenKey);
@@ -233,7 +222,7 @@ public class WxMiniClient {
         Map<?, ?> resp;
         try {
             resp = parse(postJson(client, API + "/cgi-bin/stable_token", Map.of("grant_type", "client_credential",
-                    "appid", appid, "secret", secret(), "force_refresh", forceRefresh)));
+                    "appid", appid, "secret", secret(app), "force_refresh", forceRefresh)));
         } catch (org.springframework.web.client.RestClientException e) {
             log.error("获取小程序 access_token 请求失败：{}", e.getMessage());
             throw new BizException("微信服务暂时不可用，请稍后再试");
@@ -261,7 +250,7 @@ public class WxMiniClient {
         }
     }
 
-    private void checkConfigured() {
-        BizException.throwIf(appid().isEmpty() || secret().isEmpty(), "小程序登录暂未开通");
+    private static void checkConfigured(MiniApp app) {
+        BizException.throwIf(appid(app).isEmpty() || secret(app).isEmpty(), "小程序登录暂未开通");
     }
 }

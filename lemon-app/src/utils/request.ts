@@ -1,4 +1,4 @@
-import { getToken, removeToken } from './auth'
+import { authHeader, getToken, removeToken } from './auth'
 import { silentLogin } from './wxAuth'
 import { showActivation, showPay } from './features'
 
@@ -57,12 +57,11 @@ function cleanParams(data?: object): object | undefined {
  */
 export function request<T>(method: Method, url: string, data?: object, opts: RequestOptions = {}): Promise<T> {
   return new Promise((resolve, reject) => {
-    const token = getToken()
     uni.request({
       url: BASE + url,
       method,
       data: (method === 'GET' ? cleanParams(data) : data) as UniApp.RequestOptions['data'],
-      header: token ? { Authorization: `Bearer ${token}` } : {},
+      header: authHeader(),
       success: (res) => {
         if (res.statusCode === 429) {
           if (opts.quiet) return reject(new ApiError(429, '操作太频繁'))

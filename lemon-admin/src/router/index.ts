@@ -165,6 +165,12 @@ export const menuRoutes: RouteRecordRaw[] = [
     meta: { title: '系统参数', icon: 'Setting', group: '系统', roles: SUPER },
   },
   {
+    path: 'system/mini-apps',
+    name: 'miniApps',
+    component: () => import('@/views/system/MiniAppView.vue'),
+    meta: { title: '小程序管理', icon: 'Iphone', group: '系统', roles: SUPER },
+  },
+  {
     path: 'operation/sms-logs',
     name: 'smsLogs',
     component: () => import('@/views/operation/SmsLogView.vue'),

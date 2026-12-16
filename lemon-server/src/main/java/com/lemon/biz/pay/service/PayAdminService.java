@@ -52,6 +52,7 @@ public class PayAdminService {
     private final AppUserMapper userMapper;
     private final SysAdminMapper adminMapper;
     private final com.lemon.biz.dist.service.DistAdminService distAdminService;
+    private final com.lemon.biz.miniapp.service.MiniAppService miniApps;
 
     @Data
     @EqualsAndHashCode(callSuper = true)
@@ -92,7 +93,7 @@ public class PayAdminService {
                           int refundAmount,
                           @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime refundedAt,
                           @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime closedAt, String closeReason,
-                          String openid, boolean hasPendingRefund) {
+                          String openid, boolean hasPendingRefund, String appName) {
     }
 
     public record RefundVO(Long id, Long orderId, String orderNo, String refundNo, UserBrief user, String moduleName,
@@ -237,7 +238,9 @@ public class PayAdminService {
                 .stream().map(AppUser::getId).toList();
     }
 
-    private record Converter(Map<Long, String> modules, Map<Long, AppUser> users, Set<Long> pendingRefundOrders) {
+    /** apps：AppID → 小程序名称；defaultApp：没记 AppID 的老订单显示默认小程序的名称 */
+    private record Converter(Map<Long, String> modules, Map<Long, AppUser> users, Set<Long> pendingRefundOrders,
+                             Map<String, String> apps, String defaultApp) {
 
         OrderVO order(PayOrder o) {
             AppUser u = users.get(o.getUserId());
@@ -247,7 +250,8 @@ public class PayAdminService {
                     AppOrderService.statusText(o, null), o.getPayChannel(), o.getCreatedAt(), o.getPaidAt(),
                     o.getWxOrderNo(), o.getWxTransactionId(), o.getAccessBefore(), o.getAccessAfter(),
                     o.getRefundAmount() == null ? 0 : o.getRefundAmount(), o.getRefundedAt(), o.getClosedAt(),
-                    o.getCloseReason(), o.getOpenid(), pendingRefundOrders.contains(o.getId()));
+                    o.getCloseReason(), o.getOpenid(), pendingRefundOrders.contains(o.getId()),
+                    o.getAppid() == null ? defaultApp : apps.getOrDefault(o.getAppid(), o.getAppid()));
         }
     }
 
@@ -261,7 +265,10 @@ public class PayAdminService {
         Set<Long> pending = ids.isEmpty() ? Set.of() : refundMapper.selectList(Wrappers.<PayRefund>lambdaQuery()
                         .select(PayRefund::getOrderId).in(PayRefund::getOrderId, ids).eq(PayRefund::getStatus, PayRefund.REVIEWING))
                 .stream().map(PayRefund::getOrderId).collect(Collectors.toSet());
-        return new Converter(modules, users, pending);
+        Map<String, String> apps = miniApps.minis().stream()
+                .collect(Collectors.toMap(com.lemon.biz.miniapp.entity.MiniApp::getAppid,
+                        com.lemon.biz.miniapp.entity.MiniApp::getName, (a, b) -> a));
+        return new Converter(modules, users, pending, apps, miniApps.defaultMini().getName());
     }
 
     private RefundVO refundVO(PayRefund r, PayOrder o, Converter c, Map<Long, String> admins) {

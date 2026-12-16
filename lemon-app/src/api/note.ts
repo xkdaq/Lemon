@@ -1,5 +1,5 @@
 import { http, ApiError } from '@/utils/request'
-import { getToken } from '@/utils/auth'
+import { authHeader } from '@/utils/auth'
 
 /** 题目笔记（私密）：每人每题一条，文字 + 最多 6 张图片 */
 export const MAX_NOTE_CONTENT = 2000
@@ -55,7 +55,7 @@ export function uploadNoteImage(filePath: string): Promise<string> {
       url: `${import.meta.env.VITE_API_BASE}/notes/images`,
       filePath,
       name: 'file',
-      header: { Authorization: `Bearer ${getToken()}` },
+      header: authHeader(),
       success: (res) => {
         try {
           const body = JSON.parse(res.data as string)

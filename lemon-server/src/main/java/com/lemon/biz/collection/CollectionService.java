@@ -70,6 +70,7 @@ public class CollectionService {
     private final ChapterMapper chapterMapper;
     private final CourseMapper courseMapper;
     private final PracticeService practiceService;
+    private final com.lemon.biz.miniapp.service.MiniAppService miniApps;
 
     /** 一条收藏 / 错题的公共视图 */
     private record Item(Long questionId, Long moduleId, Long bankId, Long chapterId, java.time.LocalDateTime time,
@@ -78,11 +79,14 @@ public class CollectionService {
 
     // ==================== 分组 ====================
 
+    /** 只含当前小程序显示的模块（别的小程序里做的题在这里不显示，数据不删） */
     public List<Group> groups(Long userId, Kind kind) {
+        Set<Long> filter = miniApps.moduleFilter();
         List<Map<String, Object>> rows = kind == Kind.FAVORITE
-                ? favoriteMapper.selectMaps(groupQuery(new QueryWrapper<UserFavorite>().eq("user_id", userId)))
+                ? favoriteMapper.selectMaps(groupQuery(new QueryWrapper<UserFavorite>().eq("user_id", userId)
+                .in(filter != null, "module_id", filter)))
                 : wrongMapper.selectMaps(groupQuery(new QueryWrapper<UserWrongQuestion>()
-                .eq("user_id", userId).eq("status", Status.ON)));
+                .eq("user_id", userId).eq("status", Status.ON).in(filter != null, "module_id", filter)));
         if (rows.isEmpty()) {
             return List.of();
         }
@@ -157,9 +161,11 @@ public class CollectionService {
 
     public PageResult<CollectedQuestion> list(Long userId, Kind kind, Scope scope, long pageNum, long pageSize) {
         Page<Item> page;
+        Set<Long> filter = miniApps.moduleFilter();
         if (kind == Kind.FAVORITE) {
             var p = favoriteMapper.selectPage(Page.of(pageNum, pageSize), Wrappers.<UserFavorite>lambdaQuery()
                     .eq(UserFavorite::getUserId, userId)
+                    .in(filter != null, UserFavorite::getModuleId, filter)
                     .inSql(UserFavorite::getQuestionId, EXISTING_QUESTIONS)
                     .eq(scope.moduleId() != null, UserFavorite::getModuleId, scope.moduleId())
                     .eq(scope.bankId() != null, UserFavorite::getBankId, scope.bankId())
@@ -169,6 +175,7 @@ public class CollectionService {
             page = convert(p, f -> new Item(f.getQuestionId(), f.getModuleId(), f.getBankId(), f.getChapterId(), f.getCreatedAt(), null));
         } else {
             var p = wrongMapper.selectPage(Page.of(pageNum, pageSize), wrongScope(userId, scope)
+                    .in(filter != null, UserWrongQuestion::getModuleId, filter)
                     .orderByDesc(UserWrongQuestion::getLastWrongAt));
             page = convert(p, w -> new Item(w.getQuestionId(), w.getModuleId(), w.getBankId(), w.getChapterId(), w.getLastWrongAt(), w));
         }
@@ -224,10 +231,12 @@ public class CollectionService {
      */
     @Transactional
     public SessionVO practice(Long userId, Kind kind, Scope scope, Long firstQuestionId) {
+        Set<Long> filter = miniApps.moduleFilter();
         List<Long> ids = kind == Kind.FAVORITE
                 ? favoriteMapper.selectList(Wrappers.<UserFavorite>lambdaQuery()
                         .select(UserFavorite::getQuestionId)
                         .eq(UserFavorite::getUserId, userId)
+                        .in(filter != null, UserFavorite::getModuleId, filter)
                         .inSql(UserFavorite::getQuestionId, EXISTING_QUESTIONS)
                         .eq(scope.moduleId() != null, UserFavorite::getModuleId, scope.moduleId())
                         .eq(scope.bankId() != null, UserFavorite::getBankId, scope.bankId())
@@ -236,6 +245,7 @@ public class CollectionService {
                         .orderByDesc(UserFavorite::getId))
                 .stream().map(UserFavorite::getQuestionId).toList()
                 : wrongMapper.selectList(wrongScope(userId, scope)
+                        .in(filter != null, UserWrongQuestion::getModuleId, filter)
                         .select(UserWrongQuestion::getQuestionId)
                         .orderByDesc(UserWrongQuestion::getLastWrongAt))
                 .stream().map(UserWrongQuestion::getQuestionId).toList();

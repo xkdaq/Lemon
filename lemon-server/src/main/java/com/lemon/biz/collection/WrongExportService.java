@@ -53,6 +53,7 @@ public class WrongExportService {
     };
 
     private final AccessService accessService;
+    private final com.lemon.biz.miniapp.service.MiniAppService miniApps;
     private final UserWrongQuestionMapper wrongMapper;
     private final QuestionMapper questionMapper;
     private final QuestionBankMapper bankMapper;
@@ -68,6 +69,7 @@ public class WrongExportService {
      */
     public ExportFile export(Long userId, Long bankId, boolean answersAtEnd) {
         QuestionBank bank = BizException.notNull(bankMapper.selectById(bankId), "题库不存在");
+        BizException.throwIf(!miniApps.visible(bank.getModuleId()), "题库不存在");
         accessService.requireAccess(userId, bank.getModuleId());
         List<UserWrongQuestion> wrongs = wrongMapper.selectList(
                 CollectionService.wrongScope(userId, new Scope(null, bankId, null, null)));

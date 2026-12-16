@@ -47,6 +47,16 @@ async function submit() {
     code.value = ''
     clearAccessCache()
     info.value = await loadAccess(true).catch(() => info.value)
+    // notice：这个小程序没显示该模块（激活照样记在账号上），提示去哪里用，不再引导去刷题
+    if (r.notice) {
+      uni.showModal({
+        title: '激活成功',
+        content: `「${r.moduleName}」${r.extended ? '已顺延' : '已激活'}，有效期至 ${day(r.expireAt)}。${r.notice}`,
+        showCancel: false,
+        confirmText: '知道了',
+      })
+      return
+    }
     uni.showModal({
       title: '激活成功',
       content: `「${r.moduleName}」${r.extended ? '已顺延' : '已激活'}，有效期至 ${day(r.expireAt)}，模块下的所有题库都可以刷了。`,

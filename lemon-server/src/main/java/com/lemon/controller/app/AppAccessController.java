@@ -1,14 +1,12 @@
 package com.lemon.controller.app;
 
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.lemon.biz.access.service.AccessService;
 import com.lemon.biz.access.service.ActivationService;
 import com.lemon.biz.content.entity.ExamModule;
-import com.lemon.biz.content.mapper.ExamModuleMapper;
+import com.lemon.biz.miniapp.service.MiniAppService;
 import com.lemon.biz.pay.service.ModulePlanService;
 import com.lemon.common.R;
-import com.lemon.common.Status;
 import com.lemon.security.StpAppUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -33,7 +31,7 @@ public class AppAccessController {
 
     private final AccessService accessService;
     private final ActivationService activationService;
-    private final ExamModuleMapper moduleMapper;
+    private final MiniAppService miniApps;
     private final ModulePlanService planService;
 
     /** free：免费模块，不需要激活（active 恒为 true，expireAt 为空）；buyable：小程序内可购买（有上架套餐） */
@@ -55,9 +53,8 @@ public class AppAccessController {
         Long userId = StpAppUtil.userIdOrNull();
         Map<Long, LocalDateTime> active = userId == null ? Map.of() : accessService.activeModules(userId);
         java.util.Set<Long> buyable = planService.buyableModuleIds();
-        List<ModuleAccess> modules = moduleMapper.selectList(Wrappers.<ExamModule>lambdaQuery()
-                        .eq(ExamModule::getStatus, Status.ON).orderByAsc(ExamModule::getSort).orderByAsc(ExamModule::getId))
-                .stream().map(m -> {
+        // 只列当前小程序 / 网页端显示的模块
+        List<ModuleAccess> modules = miniApps.visibleModules().stream().map(m -> {
                     boolean free = m.getFree() != null && m.getFree() == 1;
                     return new ModuleAccess(m.getId(), m.getName(), free ? null : active.get(m.getId()),
                             free || active.containsKey(m.getId()), free, !free && buyable.contains(m.getId()));
@@ -69,6 +66,13 @@ public class AppAccessController {
     @Operation(summary = "使用激活码激活模块（同一模块没到期时顺延）")
     @PostMapping("/activate")
     public R<ActivationService.Activated> activate(@Valid @RequestBody ActivateReq req) {
-        return R.ok(activationService.redeem(StpAppUtil.userId(), req.code()));
+        ActivationService.Activated a = activationService.redeem(StpAppUtil.userId(), req.code());
+        // 激活记在账号上照常生效；当前小程序没显示这个模块时告诉用户去哪里用
+        if (!miniApps.visible(a.moduleId())) {
+            List<String> where = miniApps.showingElsewhere(a.moduleId());
+            a = a.withNotice(where.isEmpty() ? "这里暂时看不到「" + a.moduleName() + "」，请联系客服"
+                    : "「" + a.moduleName() + "」请在「" + String.join("」「", where) + "」里使用");
+        }
+        return R.ok(a);
     }
 }

@@ -1,4 +1,4 @@
-import { getToken, setToken } from './auth'
+import { getAppId, getToken, setToken } from './auth'
 
 /**
  * 小程序登录（只在 MP-WEIXIN 生效，H5 下这些函数什么都不做）。
@@ -26,6 +26,7 @@ function post<T>(url: string, data: object, quiet = false): Promise<T> {
       url: import.meta.env.VITE_API_BASE + url,
       method: 'POST',
       data: data as UniApp.RequestOptions['data'],
+      header: getAppId() ? { 'X-App-Id': getAppId() } : {},
       success: (res) => {
         const body = res.data as { code?: number; msg?: string; data: T } | undefined
         if (body?.code === 0) return resolve(body.data)

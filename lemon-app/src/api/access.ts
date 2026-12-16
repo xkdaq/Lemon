@@ -22,4 +22,4 @@ export const getAccess = () => http.get<AccessInfo>('/access')
 
 /** 激活：extended = 原来就激活着，这次是顺延 */
 export const activate = (code: string) =>
-  http.post<{ moduleId: number; moduleName: string; expireAt: string; extended: boolean }>('/activate', { code })
+  http.post<{ moduleId: number; moduleName: string; expireAt: string; extended: boolean; notice: string | null }>('/activate', { code })

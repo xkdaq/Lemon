@@ -1,4 +1,4 @@
-import { getToken } from './auth'
+import { authHeader } from './auth'
 
 /**
  * 下载需要登录的文件（带 token）。
@@ -6,7 +6,7 @@ import { getToken } from './auth'
  * 接口出错时后端返回 JSON，这里读出提示信息。
  */
 export function downloadFile(url: string, filename: string, fileType = 'docx'): Promise<void> {
-  const header = { Authorization: `Bearer ${getToken()}` }
+  const header = authHeader()
   // #ifdef H5
   return fetch(url, { headers: header }).then(async (res) => {
     const type = res.headers.get('content-type') ?? ''

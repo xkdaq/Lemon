@@ -2,6 +2,7 @@ package com.lemon.biz.pay.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.lemon.biz.access.service.ActivationService;
+import com.lemon.biz.miniapp.service.MiniAppService;
 import com.lemon.biz.notify.FeishuNotifier;
 import com.lemon.biz.operation.service.SysConfigService;
 import com.lemon.biz.pay.entity.PayOrder;
@@ -49,6 +50,7 @@ public class RefundService {
     private final ActivationService activationService;
     private final PayOrderService orderService;
     private final XpayClient xpay;
+    private final MiniAppService miniApps;
     private final SysConfigService configService;
     private final FeishuNotifier notifier;
     private final TransactionTemplate tx;
@@ -208,8 +210,8 @@ public class RefundService {
 
     /** 调微信启动退款（在事务里：微信报错则整个回滚，申请保持原状态） */
     private void startRefund(PayOrder o, PayRefund r, boolean userInitiated) {
-        XpayClient.RefundResult result = xpay.refundOrder(o.getOpenid(), o.getEnv(), o.getOrderNo(), r.getRefundNo(),
-                remaining(o), r.getAmount(), userInitiated);
+        XpayClient.RefundResult result = xpay.refundOrder(miniApps.forOrder(o), o.getOpenid(), o.getEnv(), o.getOrderNo(),
+                r.getRefundNo(), remaining(o), r.getAmount(), userInitiated);
         r.setStatus(PayRefund.REFUNDING);
         r.setWxRefundId(result.refundWxOrderId());
         r.setReviewedAt(LocalDateTime.now().withNano(0));
@@ -220,8 +222,9 @@ public class RefundService {
 
     /** mock 模式没有退款推送：启动后直接当成功 */
     private void finishMock(Long refundId) {
-        if (xpay.mock() && refundId != null) {
-            PayRefund r = refundMapper.selectById(refundId);
+        PayRefund r = refundId == null ? null : refundMapper.selectById(refundId);
+        PayOrder o = r == null ? null : orderMapper.selectById(r.getOrderId());
+        if (o != null && xpay.mock(miniApps.forOrder(o))) {
             complete(r.getOrderId(), r.getRefundNo(), true, r.getAmount(), null, null);
         }
     }
@@ -366,7 +369,7 @@ public class RefundService {
         for (PayRefund r : list) {
             PayOrder o = orderMapper.selectById(r.getOrderId());
             try {
-                XpayClient.WxOrder w = xpay.queryOrder(o.getOpenid(), o.getEnv(), r.getRefundNo());
+                XpayClient.WxOrder w = xpay.queryOrder(miniApps.forOrder(o), o.getOpenid(), o.getEnv(), r.getRefundNo());
                 if (w == null) {
                     continue;
                 }

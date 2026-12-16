@@ -89,6 +89,7 @@ public class PracticeService {
     private final RiskGuardService riskGuard;
     private final ApplicationEventPublisher events;
     private final AccessService accessService;
+    private final com.lemon.biz.miniapp.service.MiniAppService miniApps;
 
     // ==================== 开始 / 查询 ====================
 
@@ -99,7 +100,9 @@ public class PracticeService {
         Chapter chapter = chapterMapper.selectById(req.chapterId());
         BizException.throwIf(chapter == null || chapter.getStatus() != Status.ON, "章节不存在或已下架");
         QuestionBank bank = bankMapper.selectById(chapter.getBankId());
-        BizException.throwIf(bank == null || bank.getStatus() != Status.ON, "题库不存在或已下架");
+        // 当前小程序没勾选这个模块：和下架一样处理
+        BizException.throwIf(bank == null || bank.getStatus() != Status.ON || !miniApps.visible(bank.getModuleId()),
+                "题库不存在或已下架");
         BizException.throwIf(mode == PracticeMode.EXAM && BankType.of(bank.getType()) != BankType.PAPER,
                 "只有模拟卷可以考试");
         String section = org.springframework.util.StringUtils.hasText(req.section()) ? req.section().strip() : null;
@@ -407,25 +410,32 @@ public class PracticeService {
 
     // ==================== 首页 / 列表用 ====================
 
-    /** 最近一次未完成的练习或考试 */
+    /** 最近一次未完成的练习或考试（跳过当前小程序没显示的模块里的） */
     public LastSession last(Long userId) {
-        PracticeSession s = sessionMapper.selectOne(Wrappers.<PracticeSession>lambdaQuery()
+        List<PracticeSession> recent = sessionMapper.selectList(Wrappers.<PracticeSession>lambdaQuery()
                 .eq(PracticeSession::getUserId, userId)
                 .eq(PracticeSession::getStatus, IN_PROGRESS)
                 .in(PracticeSession::getMode, PracticeMode.PRACTICE.getCode(), PracticeMode.RECITE.getCode(),
                         PracticeMode.EXAM.getCode())
-                .orderByDesc(PracticeSession::getUpdatedAt).last("LIMIT 1"));
-        if (s == null || (isExam(s) && examExpired(s))) {
-            return null;
+                .orderByDesc(PracticeSession::getUpdatedAt).last("LIMIT 10"));
+        for (PracticeSession s : recent) {
+            if (isExam(s) && examExpired(s)) {
+                // 和原来一样：最近的一条是过期考试时不显示「继续」
+                return null;
+            }
+            Chapter chapter = chapterMapper.selectById(s.getChapterId());
+            if (chapter == null || chapter.getStatus() != Status.ON) {
+                return null;
+            }
+            QuestionBank bank = bankMapper.selectById(chapter.getBankId());
+            if (bank != null && !miniApps.visible(bank.getModuleId())) {
+                continue;
+            }
+            return new LastSession(s.getId(), chapter.getId(), chapter.getName(), chapter.getBankId(),
+                    bank == null ? null : bank.getName(), s.getMode(), s.getCurrentIndex(), questionIds(s).size(),
+                    s.getAnsweredCount());
         }
-        Chapter chapter = chapterMapper.selectById(s.getChapterId());
-        if (chapter == null || chapter.getStatus() != Status.ON) {
-            return null;
-        }
-        QuestionBank bank = bankMapper.selectById(chapter.getBankId());
-        return new LastSession(s.getId(), chapter.getId(), chapter.getName(), chapter.getBankId(),
-                bank == null ? null : bank.getName(), s.getMode(), s.getCurrentIndex(), questionIds(s).size(),
-                s.getAnsweredCount());
+        return null;
     }
 
     /** 这些章节里未完成的整章会话：章节 id → 模式集合 */

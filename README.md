@@ -21,6 +21,7 @@
 | [docs/支付与订单.md](docs/支付与订单.md) | 小程序内购买（微信虚拟支付）、订单、退款、微信后台配置 |
 | [docs/支付上线配置.md](docs/支付上线配置.md) | 支付上线操作手册：微信后台配置、建套餐、体验版测试、提审 |
 | [docs/分销.md](docs/分销.md) | 一级分销：分销用户、邀请绑定、分成、手动提现 |
+| [docs/多小程序.md](docs/多小程序.md) | 一套后台接多个小程序：小程序管理、各端显示哪些模块、上线第二个小程序 |
 | [docs/项目规划.md](docs/项目规划.md) | 最初的整体规划（表结构和接口以代码为准） |
 
 ## 部署
@@ -33,7 +34,7 @@
 
 - 品牌配置包在 `brands/<品牌>/`：`brand.json`（名称、标语、分享标题、主题色、ICP、小程序 AppID 和接口域名）、`app-static/`（用户端 logo、底部栏图标）、`admin-public/`（后台图标）、`theme.json`
 - 构建别的品牌前先 `node scripts/brand/apply.mjs <品牌>`，它把品牌写进 manifest.json、pages.json、index.html、.env.* 和 `src/brand.json`；**仓库里提交的是考研（kaoyan）**，构建完用 `node scripts/brand/apply.mjs kaoyan` 切回，`--check` 只检查不写
-- 后端：环境变量 `BRAND_NAME`（飞书日报等）；系统参数 `app.home_slogan` / `app.share_title`（留空用品牌默认）、`app.register_gift_modules`（注册赠送的模块，留空 = 全部）；每个品牌的小程序 AppID / AppSecret、虚拟支付 OfferID / AppKey、消息推送 Token 也都在各自后台的系统参数里
+- 后端：环境变量 `BRAND_NAME`（飞书日报等）；系统参数 `app.home_slogan` / `app.share_title`（留空用品牌默认）、`app.register_gift_modules`（注册赠送的模块，留空 = 全部）；每个品牌的小程序 AppID / AppSecret、虚拟支付 OfferID / AppKey、消息推送 Token 在各自后台的「小程序管理」里（一个品牌也可以接多个小程序，共用题库和账号，见 [docs/多小程序.md](docs/多小程序.md)）
 - 「恢复老系统错题」只在导入过老系统数据（`legacy_user` 有数据）的实例显示
 - 代码里不写 `if (品牌 == …)`：品牌差异只放在配置包、环境变量和系统参数里
 
@@ -82,7 +83,7 @@
 
 - 路由：用户端 `/api/app/**`，管理端 `/api/admin/**`，两套 Sa-Token 登录体系（`StpAppUtil` / `StpAdminUtil`）互不通用
 - 用户端免登录接口（`WebConfig.APP_PUBLIC`）：`/api/app/auth/**`、`/home`、`/app-config`、`/access`、`/modules/**`（含套餐）、`/banks/**`（目录浏览）、`/punch-camps/**`、`/documents/**`、`/service-info`、`/recite/**`；其余需登录
-- 微信消息推送 `/api/wx/message` 不在两套登录体系里，靠签名校验（见 [docs/支付与订单.md](docs/支付与订单.md)）
+- 微信消息推送 `/api/wx/message/{appid}` 不在两套登录体系里，靠签名校验（见 [docs/支付与订单.md](docs/支付与订单.md)）
 - 响应：HTTP 一律 200，`{ code, msg, data }`，`code=0` 成功、`401` 未登录、`400` 参数错误、`1000` 业务错误、`1010` 模块未开通（`data` 带模块，前端引导去购买或激活）
 - 表结构变更：新增 `src/main/resources/db/migration/V{n}__xxx.sql`，**不要修改已执行过的脚本**
 - 主键自增 BIGINT；内容表逻辑删除（`deleted`），收藏 / 错题 / 答题记录不做逻辑删除
@@ -116,7 +117,7 @@
 - 订单：订单管理、退款申请
 - 分销：分销管理、提现审核
 - 运营：打卡活动、公告、Banner、反馈处理
-- 系统：系统参数（功能开关、主题配色、协议文档、小程序和虚拟支付配置）、短信记录、管理员（超级管理员 / 录题员两种角色）
+- 系统：系统参数（功能开关、主题配色、协议文档）、小程序管理（每个小程序的登录 / 虚拟支付 / 消息推送配置，以及各端显示哪些模块）、短信记录、管理员（超级管理员 / 录题员两种角色）
 - 侧边栏按上面分组折叠、可收起；切换页面和请求时顶部有进度条，登录后空闲时预加载各页面代码
 
 **运维**
