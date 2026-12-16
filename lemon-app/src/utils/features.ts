@@ -7,6 +7,9 @@ import brand from '@/brand.json'
  * - showRestore：「恢复老系统错题」入口；只有导入过老系统数据的实例才显示，小程序还要看后台开关
  * - showPay：购买入口（虚拟支付只能在小程序里用），小程序按后台开关；网页端只在本地开发时跟随开关（配合后端 mock 联调）
  * - homeSlogan / shareTitle：首页标语、分享标题；后台留空时用品牌配置包（brands/）里的默认值
+ * - appName：当前小程序（网页端）在「小程序管理」里填的显示名称（首页标题、海报、购买页），留空用品牌配置包里的名称
+ * - reciteEnabled：这个端有没有能看的背诵资料；没有时网页端隐藏「背诵」标签页（小程序不能单独隐藏，背诵页显示空状态）
+ * 这些都是后端按当前小程序取的：「小程序管理」里单独设置过的用它，没设置的用系统参数。
  * 拿到后台配置前按上次缓存；小程序没有缓存时默认隐藏开关类入口（审核期间宁可少显示）。
  */
 const CACHE_KEY = 'lemon_mp_features'
@@ -23,6 +26,8 @@ interface Cached {
   restoreEnabled?: boolean
   slogan?: string
   shareTitle?: string
+  appName?: string
+  recite?: boolean
 }
 const cached: Cached = uni.getStorageSync(CACHE_KEY) || {}
 
@@ -33,6 +38,8 @@ export const showPay = ref(payCapable && cached.pay === true)
 export const showRestore = ref((isMp ? cached.restore === true : true) && cached.restoreEnabled !== false)
 export const homeSlogan = ref(cached.slogan || brand.slogan)
 export const shareTitle = ref(cached.shareTitle || brand.shareTitle)
+export const appName = ref(cached.appName || brand.name)
+export const reciteEnabled = ref(cached.recite !== false)
 
 export interface FeatureConfig {
   mpActivation?: boolean
@@ -41,6 +48,8 @@ export interface FeatureConfig {
   restoreEnabled?: boolean
   homeSlogan?: string
   shareTitle?: string
+  appName?: string
+  reciteEnabled?: boolean
 }
 
 /** 用后台最新配置更新开关和文案 */
@@ -55,6 +64,9 @@ export function setFeatures(cfg: FeatureConfig) {
   showPay.value = payCapable && !!cfg.mpPay
   homeSlogan.value = cfg.homeSlogan || brand.slogan
   shareTitle.value = cfg.shareTitle || brand.shareTitle
+  appName.value = cfg.appName || brand.name
+  reciteEnabled.value = cfg.reciteEnabled !== false
+  applyReciteTab()
   uni.setStorageSync(CACHE_KEY, {
     activation: showActivation.value,
     pay: showPay.value,
@@ -62,5 +74,14 @@ export function setFeatures(cfg: FeatureConfig) {
     restoreEnabled,
     slogan: cfg.homeSlogan || '',
     shareTitle: cfg.shareTitle || '',
+    appName: cfg.appName || '',
+    recite: reciteEnabled.value,
   } satisfies Cached)
+}
+
+/** 网页端没有背诵资料时隐藏「背诵」标签页（第 2 个）；小程序的 tabBar 不能单独隐藏某一项，背诵页显示空状态 */
+export function applyReciteTab() {
+  // #ifdef H5
+  uni.setTabBarItem({ index: 1, visible: reciteEnabled.value, fail: () => {} })
+  // #endif
 }

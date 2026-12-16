@@ -47,6 +47,7 @@ public class ModulePlanService {
     private final ExamModuleMapper moduleMapper;
     private final PayOrderMapper orderMapper;
     private final UserModuleAccessMapper accessMapper;
+    private final com.lemon.biz.miniapp.service.MiniAppService miniApps;
 
     public record PlanSave(
             @NotBlank(message = "请填写套餐名称") @Size(max = 32) String name,
@@ -166,10 +167,12 @@ public class ModulePlanService {
 
     // ==================== 用户端 ====================
 
-    /** 能买的模块 id（/access 标记 buyable 用） */
+    /** 能买的模块 id（/access 标记 buyable 用）；当前小程序没显示的模块不能买 */
     public Set<Long> buyableModuleIds() {
+        Set<Long> filter = miniApps.moduleFilter();
         Set<Long> enabled = moduleMapper.selectList(Wrappers.<ExamModule>lambdaQuery().select(ExamModule::getId, ExamModule::getFree)
-                        .eq(ExamModule::getPayEnabled, 1).eq(ExamModule::getStatus, Status.ON))
+                        .eq(ExamModule::getPayEnabled, 1).eq(ExamModule::getStatus, Status.ON)
+                        .in(filter != null, ExamModule::getId, filter))
                 .stream().filter(m -> !isFree(m)).map(ExamModule::getId).collect(Collectors.toSet());
         if (enabled.isEmpty()) {
             return Set.of();
@@ -186,7 +189,8 @@ public class ModulePlanService {
         LocalDateTime now = LocalDateTime.now().withNano(0);
         LocalDateTime current = currentExpire(userId, moduleId);
         boolean active = isFree(m) || (current != null && current.isAfter(now));
-        boolean moduleBuyable = !isFree(m) && m.getStatus() == Status.ON && m.getPayEnabled() != null && m.getPayEnabled() == 1;
+        boolean moduleBuyable = !isFree(m) && m.getStatus() == Status.ON && m.getPayEnabled() != null && m.getPayEnabled() == 1
+                && miniApps.visible(m.getId());
         List<AppPlanVO> plans = !moduleBuyable ? List.of() : planMapper.selectList(onSale(moduleId)
                         .orderByAsc(ModulePlan::getSort).orderByAsc(ModulePlan::getId))
                 .stream().filter(p -> !expired(p, now.toLocalDate()))
@@ -200,8 +204,8 @@ public class ModulePlanService {
         BizException.throwIf(p == null || p.getStatus() != Status.ON, "该套餐已下架，请重新选择");
         ExamModule m = BizException.notNull(moduleMapper.selectById(p.getModuleId()), "模块不存在");
         BizException.throwIf(isFree(m), "「" + m.getName() + "」是免费模块，不需要购买");
-        BizException.throwIf(m.getStatus() != Status.ON || m.getPayEnabled() == null || m.getPayEnabled() != 1,
-                "「" + m.getName() + "」暂不支持购买");
+        BizException.throwIf(m.getStatus() != Status.ON || m.getPayEnabled() == null || m.getPayEnabled() != 1
+                        || !miniApps.visible(m.getId()), "「" + m.getName() + "」暂不支持购买");
         LocalDateTime now = LocalDateTime.now().withNano(0);
         BizException.throwIf(expired(p, now.toLocalDate()), "该套餐已过期，请重新选择");
         AppPlanVO vo = toApp(p, currentExpire(userId, p.getModuleId()), now);

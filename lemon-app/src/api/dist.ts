@@ -1,5 +1,5 @@
 import { ApiError, http } from '@/utils/request'
-import { getToken } from '@/utils/auth'
+import { authHeader } from '@/utils/auth'
 
 /** 金额单位都是分 */
 export interface DistTotals {
@@ -79,7 +79,7 @@ export function downloadQrcode(env: string): Promise<string> {
   return new Promise((resolve, reject) => {
     uni.downloadFile({
       url: `${import.meta.env.VITE_API_BASE}/dist/qrcode?env=${env}`,
-      header: { Authorization: `Bearer ${getToken()}` },
+      header: authHeader(),
       success: (res) => (res.statusCode === 200 ? resolve(res.tempFilePath) : reject(new ApiError(res.statusCode, '小程序码获取失败'))),
       fail: (e) => reject(new ApiError(-1, e.errMsg)),
     })
@@ -93,7 +93,7 @@ export function uploadPayeeImage(filePath: string): Promise<string> {
       url: `${import.meta.env.VITE_API_BASE}/dist/payee-image`,
       filePath,
       name: 'file',
-      header: { Authorization: `Bearer ${getToken()}` },
+      header: authHeader(),
       success: (res) => {
         try {
           const body = JSON.parse(res.data as string)

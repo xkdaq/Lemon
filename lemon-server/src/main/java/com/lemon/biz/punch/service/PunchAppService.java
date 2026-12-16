@@ -66,15 +66,17 @@ public class PunchAppService {
     private final AccessService accessService;
     private final PracticeService practiceService;
     private final AppUserMapper userMapper;
+    private final com.lemon.biz.miniapp.service.MiniAppService miniApps;
 
     // ==================== 查询 ====================
 
-    /** 上架的打卡活动（未结束的在前） */
+    /** 上架的打卡活动（未结束的在前）；题库所在模块当前小程序没显示的不列出 */
     public List<CampCard> list(Long userId) {
         LocalDate today = LocalDate.now();
         List<PunchCamp> camps = campMapper.selectList(Wrappers.<PunchCamp>lambdaQuery()
-                .eq(PunchCamp::getStatus, Status.ON)
-                .orderByAsc(PunchCamp::getSort).orderByDesc(PunchCamp::getId));
+                        .eq(PunchCamp::getStatus, Status.ON)
+                        .orderByAsc(PunchCamp::getSort).orderByDesc(PunchCamp::getId))
+                .stream().filter(this::visible).toList();
         if (camps.isEmpty()) {
             return List.of();
         }
@@ -316,8 +318,17 @@ public class PunchAppService {
 
     private PunchCamp onCamp(Long campId) {
         PunchCamp camp = campMapper.selectById(campId);
-        BizException.throwIf(camp == null || camp.getStatus() != Status.ON, "打卡活动不存在或已下架");
+        BizException.throwIf(camp == null || camp.getStatus() != Status.ON || !visible(camp), "打卡活动不存在或已下架");
         return camp;
+    }
+
+    /** 活动默认组卷规则的题库所在模块，当前小程序有没有显示 */
+    private boolean visible(PunchCamp camp) {
+        if (miniApps.moduleFilter() == null) {
+            return true;
+        }
+        PaperRule rule = paperRuleMapper.selectById(camp.getPaperRuleId());
+        return rule != null && miniApps.visible(accessService.moduleOfBank(rule.getBankId()));
     }
 
     private PunchMember member(Long campId, Long userId) {

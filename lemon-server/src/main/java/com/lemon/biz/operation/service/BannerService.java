@@ -22,20 +22,22 @@ import org.springframework.stereotype.Service;
 public class BannerService {
 
     private final BannerMapper mapper;
+    private final com.lemon.biz.miniapp.service.MiniAppService miniApps;
 
+    /** appIds：显示在哪些端（小程序管理里的 id）；空列表 = 所有端，不传 = 不改 */
     public record BannerSave(@NotBlank @Size(max = 255) String image, @Size(max = 255) String link,
-                             Integer sort, @Min(0) @Max(1) Integer status) {
+                             Integer sort, @Min(0) @Max(1) Integer status, List<Long> appIds) {
     }
 
     public List<Banner> list() {
         return mapper.selectList(Wrappers.<Banner>lambdaQuery().orderByAsc(Banner::getSort).orderByDesc(Banner::getId));
     }
 
-    /** 用户端首页：上架的，最多 5 张 */
+    /** 用户端首页：上架的、显示在当前端的，最多 5 张 */
     public List<Banner> active() {
-        return mapper.selectList(Wrappers.<Banner>lambdaQuery()
-                .eq(Banner::getStatus, Status.ON).isNull(Banner::getModuleId)
-                .orderByAsc(Banner::getSort).orderByDesc(Banner::getId).last("LIMIT 5"));
+        var w = Wrappers.<Banner>lambdaQuery().eq(Banner::getStatus, Status.ON).isNull(Banner::getModuleId);
+        miniApps.onlyCurrentApp(w, Banner::getAppIds);
+        return mapper.selectList(w.orderByAsc(Banner::getSort).orderByDesc(Banner::getId).last("LIMIT 5"));
     }
 
     public Long create(BannerSave req) {
@@ -65,5 +67,9 @@ public class BannerService {
         b.setLink(link == null || link.isEmpty() ? null : link);
         b.setSort(Objects.requireNonNullElse(req.sort(), 0));
         b.setStatus(Objects.requireNonNullElse(req.status(), Status.ON));
+        if (req.appIds() != null) {
+            // 没传表示不改（列表上的上下架按钮只改状态）；空列表 = 所有端
+            b.setAppIds(com.lemon.biz.miniapp.service.MiniAppService.joinAppIds(req.appIds()));
+        }
     }
 }

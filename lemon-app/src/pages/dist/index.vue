@@ -7,7 +7,7 @@ import {
   type Commission, type DistMe, type Invitee, type Withdrawal,
 } from '@/api/dist'
 import { isLoggedIn } from '@/utils/auth'
-import { shareTitle } from '@/utils/features'
+import { appName, homeSlogan, shareTitle } from '@/utils/features'
 import { usePageTheme } from '@/utils/settings'
 
 /** 小程序：页面配色（深浅色 / 后台配色），见 utils/settings.ts */
@@ -142,9 +142,9 @@ async function makePoster() {
     ctx.textAlign = 'center'
     ctx.fillStyle = '#ffffff'
     ctx.font = 'bold 52px sans-serif'
-    ctx.fillText(brand.name, W / 2, 112)
+    ctx.fillText(appName.value, W / 2, 112)
     ctx.font = '28px sans-serif'
-    ctx.fillText(brand.slogan, W / 2, 168)
+    ctx.fillText(homeSlogan.value, W / 2, 168)
     // 卡片 + 小程序码
     ctx.fillStyle = '#ffffff'
     roundRect(ctx, 50, 200, W - 100, 650, 28)

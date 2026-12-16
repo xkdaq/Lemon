@@ -27,6 +27,10 @@ public class Notice extends BaseEntity {
     /** 1 上架 0 下架 */
     private Integer status;
 
+    /** 显示在哪些端（mini_app.id，逗号分隔）；空 = 所有端 */
+    @com.baomidou.mybatisplus.annotation.TableField(updateStrategy = com.baomidou.mybatisplus.annotation.FieldStrategy.ALWAYS)
+    private String appIds;
+
     @TableLogic
     @JsonIgnore
     private Integer deleted;

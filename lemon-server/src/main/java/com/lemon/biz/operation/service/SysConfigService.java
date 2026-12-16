@@ -31,7 +31,10 @@ public class SysConfigService {
     /** 用户端首页标语、小程序分享标题：留空时用构建时品牌配置包（brands/）里的默认值 */
     public static final String HOME_SLOGAN = "app.home_slogan";
     public static final String SHARE_TITLE = "app.share_title";
-    /** 微信小程序 AppID / AppSecret：留空时用服务器环境变量（见 WxMiniClient） */
+    /**
+     * 以下 wx.* 是老版本的小程序配置，已搬到后台「小程序管理」（mini_app 表，见 MiniAppBootstrap）。
+     * 保留在库里供回滚老版本用，后台列表不再显示、也不能改。
+     */
     public static final String WX_APPID = "wx.appid";
     public static final String WX_SECRET = "wx.secret";
     /** 小程序是否显示购买入口：1 显示 / 0 隐藏（网页端不能购买） */
@@ -97,9 +100,19 @@ public class SysConfigService {
         }
     }
 
-    /** 管理端列表：密钥类参数只返回后 4 位（如 ****a1b2），未设置时为空 */
+    /** 已搬到「小程序管理」的小程序功能开关（每个小程序单独设置） */
+    private static final java.util.Set<String> MOVED_SWITCHES = java.util.Set.of(MP_PAY, MP_ACTIVATION, MP_RESTORE);
+
+    /** 已搬到「小程序管理」的老参数（wx.* 和小程序功能开关）：列表不显示、不能再改，留着只为回滚 */
+    public static boolean movedToMiniApp(String key) {
+        return key != null && (key.startsWith("wx.") || MOVED_SWITCHES.contains(key));
+    }
+
+    /** 管理端列表：密钥类参数只返回后 4 位（如 ****a1b2），未设置时为空；不含已搬到「小程序管理」的 wx.* */
     public List<SysConfig> list() {
-        List<SysConfig> list = mapper.selectList(Wrappers.<SysConfig>lambdaQuery().orderByAsc(SysConfig::getId));
+        List<SysConfig> list = mapper.selectList(Wrappers.<SysConfig>lambdaQuery()
+                .notLikeRight(SysConfig::getConfigKey, "wx.").notIn(SysConfig::getConfigKey, MOVED_SWITCHES)
+                .orderByAsc(SysConfig::getId));
         for (SysConfig c : list) {
             String v = c.getConfigValue();
             if (SECRET_KEYS.contains(c.getConfigKey()) && v != null && !v.isEmpty()) {
@@ -114,6 +127,7 @@ public class SysConfigService {
     }
 
     public void update(String key, String value) {
+        BizException.throwIf(movedToMiniApp(key), "小程序配置已移到「小程序管理」页面");
         SysConfig config = BizException.notNull(mapper.selectOne(
                 Wrappers.<SysConfig>lambdaQuery().eq(SysConfig::getConfigKey, key)), "参数不存在");
         String v = value == null ? "" : value.trim();

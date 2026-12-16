@@ -54,8 +54,14 @@ public class ActivationService {
     private final SysConfigService configService;
 
     /** 激活结果 */
+    /** notice：激活成功但当前小程序没显示这个模块时，提示去哪里用（一般为 null） */
     public record Activated(Long moduleId, String moduleName,
-                            @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime expireAt, boolean extended) {
+                            @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime expireAt, boolean extended,
+                            String notice) {
+
+        public Activated withNotice(String n) {
+            return new Activated(moduleId, moduleName, expireAt, extended, n);
+        }
     }
 
     // ==================== 用户激活 ====================
@@ -95,7 +101,7 @@ public class ActivationService {
         c.setAccessUntil(newExpire);
         codeMapper.updateById(c);
         log(userId, c.getModuleId(), ModuleAccessLog.SOURCE_CODE, c.getId(), null, current, newExpire, null);
-        return new Activated(module.getId(), module.getName(), newExpire, active);
+        return new Activated(module.getId(), module.getName(), newExpire, active, null);
     }
 
     /**

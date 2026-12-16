@@ -3,6 +3,8 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox, type UploadFile } from 'element-plus'
 import * as api from '@/api/recite'
 import { useContentTree } from '@/composables/useContentTree'
+import { listModules } from '@/api/content'
+import type { ExamModule } from '@/types/content'
 
 const { tree } = useContentTree()
 const banks = computed(() => tree.value)
@@ -20,7 +22,12 @@ async function load() {
     loading.value = false
   }
 }
-onMounted(load)
+const modules = ref<ExamModule[]>([])
+onMounted(() => {
+  load()
+  listModules().then((m) => (modules.value = m))
+})
+const moduleName = (id: number | null) => (id == null ? '不限' : (modules.value.find((m) => m.id === id)?.name ?? `#${id}`))
 
 async function toggleStatus(row: api.ReciteBook, val: string | number | boolean) {
   const status = val ? 1 : 0
@@ -43,11 +50,11 @@ async function remove(row: api.ReciteBook) {
 // ==================== 编辑名称 / 简介 / 排序 ====================
 
 const editVisible = ref(false)
-const editing = reactive({ id: 0, name: '', intro: '', sort: 0 })
+const editing = reactive({ id: 0, name: '', intro: '', sort: 0, moduleId: 0 })
 const editSaving = ref(false)
 
 function openEdit(row: api.ReciteBook) {
-  Object.assign(editing, { id: row.id, name: row.name, intro: row.intro ?? '', sort: row.sort })
+  Object.assign(editing, { id: row.id, name: row.name, intro: row.intro ?? '', sort: row.sort, moduleId: row.moduleId ?? 0 })
   editVisible.value = true
 }
 
@@ -58,7 +65,7 @@ async function saveEdit() {
   }
   editSaving.value = true
   try {
-    await api.updateReciteBook(editing.id, { name: editing.name.trim(), intro: editing.intro.trim(), sort: editing.sort })
+    await api.updateReciteBook(editing.id, { name: editing.name.trim(), intro: editing.intro.trim(), sort: editing.sort, moduleId: editing.moduleId })
     ElMessage.success('已保存')
     editVisible.value = false
     load()
@@ -138,6 +145,9 @@ async function doImport() {
           <span v-else class="muted">未对照</span>
         </template>
       </el-table-column>
+      <el-table-column label="所属模块" width="100">
+        <template #default="{ row }">{{ moduleName((row as api.ReciteBook).moduleId) }}</template>
+      </el-table-column>
       <el-table-column prop="sort" label="排序" width="70" />
       <el-table-column label="上架" width="80">
         <template #default="{ row }">
@@ -165,6 +175,13 @@ async function doImport() {
         </el-form-item>
         <el-form-item label="简介">
           <el-input v-model="editing.intro" type="textarea" :rows="2" maxlength="255" show-word-limit />
+        </el-form-item>
+        <el-form-item label="所属模块">
+          <el-select v-model="editing.moduleId" style="width: 200px">
+            <el-option label="不限（所有端都显示）" :value="0" />
+            <el-option v-for="m in modules" :key="m.id" :label="m.name" :value="m.id" />
+          </el-select>
+          <div class="muted small">只在显示这个模块的小程序 / 网页端里出现（「系统 → 小程序管理」里设置各端显示哪些模块）</div>
         </el-form-item>
         <el-form-item label="排序">
           <el-input-number v-model="editing.sort" :min="0" :max="9999" />

@@ -61,6 +61,7 @@ public class NoteService {
     private final QuestionBankMapper bankMapper;
     private final ChapterMapper chapterMapper;
     private final AccessService accessService;
+    private final com.lemon.biz.miniapp.service.MiniAppService miniApps;
     private final FileService fileService;
     private final StringRedisTemplate redis;
     private final RiskGuardService riskGuard;
@@ -109,10 +110,12 @@ public class NoteService {
                 n == null ? null : toVO(n));
     }
 
-    /** 我的笔记：最近修改的在前；可按模块筛选 */
+    /** 我的笔记：最近修改的在前；可按模块筛选；只含当前小程序显示的模块 */
     public PageResult<NoteItem> page(Long userId, Long moduleId, long pageNum, long pageSize) {
+        java.util.Set<Long> filter = miniApps.moduleFilter();
         var page = mapper.selectPage(Page.of(pageNum, pageSize), Wrappers.<QuestionNote>lambdaQuery()
                 .eq(QuestionNote::getUserId, userId)
+                .in(filter != null, QuestionNote::getModuleId, filter)
                 .eq(moduleId != null, QuestionNote::getModuleId, moduleId)
                 .orderByDesc(QuestionNote::getUpdatedAt).orderByDesc(QuestionNote::getId));
         List<QuestionNote> rows = page.getRecords();

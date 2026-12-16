@@ -5,6 +5,8 @@ import com.lemon.biz.access.service.ActivationService;
 import com.lemon.biz.content.entity.ExamModule;
 import com.lemon.biz.content.mapper.ExamModuleMapper;
 import com.lemon.biz.dist.entity.Commission;
+import com.lemon.biz.miniapp.entity.MiniApp;
+import com.lemon.biz.miniapp.service.MiniAppService;
 import com.lemon.biz.notify.FeishuNotifier;
 import com.lemon.biz.pay.entity.ModulePlan;
 import com.lemon.biz.pay.entity.PayOrder;
@@ -51,6 +53,7 @@ public class PayOrderService {
     private final ActivationService activationService;
     private final XpayClient xpay;
     private final WxMiniClient wxMiniClient;
+    private final MiniAppService miniApps;
     private final FeishuNotifier notifier;
     private final StringRedisTemplate redis;
     private final TransactionTemplate tx;
@@ -71,19 +74,22 @@ public class PayOrderService {
 
     /**
      * 下单：wxCode 是前端刚调 wx.login 拿到的 code，用来换 openid 和最新的 session_key（用户态签名必须用有效的 session_key）。
+     * 用发起请求的小程序的虚拟支付配置，订单记下 AppID，以后查单、退款都用它。
      */
     public CreateResp create(Long userId, Long planId, String wxCode, String platform) {
-        BizException.throwIf(!xpay.configured(), "购买功能暂未开通");
+        MiniApp app = miniApps.wxApp();
+        BizException.throwIf(!xpay.configured(app), "购买功能暂未开通");
         ModulePlan plan = planService.checkBuyable(planId, userId);
         long recent = orderMapper.selectCount(Wrappers.<PayOrder>lambdaQuery().eq(PayOrder::getUserId, userId)
                 .eq(PayOrder::getStatus, PayOrder.PENDING).ge(PayOrder::getCreatedAt, LocalDateTime.now().minusHours(1)));
         BizException.throwIf(recent >= PENDING_PER_HOUR, "下单太频繁，请稍后再试");
-        WxMiniClient.Session session = wxMiniClient.code2Session(wxCode);
+        WxMiniClient.Session session = wxMiniClient.code2Session(app, wxCode);
 
         PayOrder o = new PayOrder();
         o.setOrderNo(newNo("LM"));
         o.setUserId(userId);
         o.setOpenid(session.openid());
+        o.setAppid(MiniApp.trim(app.getAppid()).isEmpty() ? null : app.getAppid().trim());
         o.setModuleId(plan.getModuleId());
         o.setPlanId(plan.getId());
         o.setPlanName(plan.getName());
@@ -93,11 +99,11 @@ public class PayOrderService {
         o.setValidDays(plan.getValidDays());
         o.setExpireDate(plan.getExpireDate());
         o.setPlatform(normalizePlatform(platform));
-        o.setEnv(xpay.env());
+        o.setEnv(xpay.env(app));
         o.setStatus(PayOrder.PENDING);
         o.setRefundAmount(0);
         orderMapper.insert(o);
-        XpayClient.PayParams params = xpay.payParams(o.getWxProductId(), o.getAmount(), o.getOrderNo(),
+        XpayClient.PayParams params = xpay.payParams(app, o.getWxProductId(), o.getAmount(), o.getOrderNo(),
                 String.valueOf(o.getId()), session.sessionKey(), o.getEnv());
         return new CreateResp(o.getOrderNo(), params);
     }
@@ -215,7 +221,7 @@ public class PayOrderService {
         }
         XpayClient.WxOrder w;
         try {
-            w = xpay.queryOrder(o.getOpenid(), o.getEnv(), o.getOrderNo());
+            w = xpay.queryOrder(miniApps.forOrder(o), o.getOpenid(), o.getEnv(), o.getOrderNo());
         } catch (BizException e) {
             log.info("查单失败 order={}：{}", o.getOrderNo(), e.getMessage());
             return o;
@@ -275,8 +281,8 @@ public class PayOrderService {
 
     /** 开发环境（mock）模拟支付成功：走和发货推送一样的流程 */
     public FulfillResult mockPay(Long userId, String orderNo) {
-        BizException.throwIf(!xpay.mock(), "只有开发环境可以模拟支付");
         PayOrder o = BizException.notNull(findForUser(userId, orderNo), "订单不存在");
+        BizException.throwIf(!xpay.mock(miniApps.forOrder(o)), "只有开发环境可以模拟支付");
         return fulfill(o.getOrderNo(), new PaidInfo(o.getEnv(), o.getWxProductId(), o.getAmount(),
                 LocalDateTime.now().withNano(0), "mock-" + o.getOrderNo(), "mock-tx-" + o.getOrderNo(),
                 "ios".equals(o.getPlatform()) ? PayOrder.CHANNEL_APPLE : PayOrder.CHANNEL_WXPAY));

@@ -19,6 +19,10 @@ public class ReciteBook extends BaseEntity {
 
     private String name;
 
+    /** 所属模块：只在显示这个模块的端里出现；空 = 所有端 */
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    private Long moduleId;
+
     @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private String intro;
 

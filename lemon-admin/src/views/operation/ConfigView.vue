@@ -13,13 +13,11 @@ const list = ref<Row[]>([])
 const loading = ref(false)
 /** 取值只有 1 / 0 的开关参数：显示成开关，切换即保存；值是开关两边的文字 */
 const SWITCHES: Record<string, [string, string]> = {
-  'app.mp_activation': ['显示', '隐藏'],
-  'app.mp_restore': ['显示', '隐藏'],
   'notify.pay_order': ['推送', '不推送'],
 }
 const isSwitch = (key: string) => key in SWITCHES
 /** 密钥参数：后端只返回后 4 位，输入框留空，填新值覆盖 */
-const SECRET_KEYS = ['wx.secret']
+const SECRET_KEYS: string[] = []
 const isSecret = (key: string) => SECRET_KEYS.includes(key)
 const themeValue = computed(() => list.value.find((c) => c.configKey === THEME_KEY)?.configValue ?? 'paper')
 const plainList = computed(() => list.value.filter((c) => c.configKey !== THEME_KEY))
@@ -66,6 +64,7 @@ async function save(row: Row) {
 <template>
   <div class="page-card">
     <AppThemeCard :value="themeValue" @saved="load" />
+    <el-alert type="info" :closable="false" show-icon class="mini-tip" title="小程序的 AppID / AppSecret、虚拟支付、消息推送，以及购买、激活码、恢复错题入口开关已移到「系统 → 小程序管理」；首页标语、分享标题、主题、客服在那里也可以按小程序单独设置" />
     <el-table v-loading="loading" :data="plainList" border>
       <el-table-column prop="remark" label="说明" min-width="260" />
       <el-table-column prop="configKey" label="参数键" width="220" />
@@ -110,6 +109,9 @@ async function save(row: Row) {
 </template>
 
 <style scoped>
+.mini-tip {
+  margin-bottom: 12px;
+}
 .notify-card {
   display: flex;
   align-items: center;

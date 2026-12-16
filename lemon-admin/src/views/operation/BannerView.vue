@@ -3,6 +3,10 @@ import { onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox, type UploadFile } from 'element-plus'
 import * as api from '@/api/operation'
 import { uploadImage } from '@/api/file'
+import { appNames, parseAppIds, useMiniApps } from '@/api/miniApp'
+import AppScopeSelect from '@/components/AppScopeSelect.vue'
+
+const apps = useMiniApps()
 
 const list = ref<api.Banner[]>([])
 const loading = ref(false)
@@ -20,11 +24,11 @@ onMounted(load)
 const dialogVisible = ref(false)
 const editingId = ref<number | null>(null)
 const uploading = ref(false)
-const editForm = ref<api.BannerSave>({ image: '', link: '', sort: 0, status: 1 })
+const editForm = ref<api.BannerSave & { appIds: number[] }>({ image: '', link: '', sort: 0, status: 1, appIds: [] })
 
 function openDialog(row?: api.Banner) {
   editingId.value = row?.id ?? null
-  editForm.value = ({ image: row?.image ?? '', link: row?.link ?? '', sort: row?.sort ?? 0, status: row?.status ?? 1 })
+  editForm.value = { image: row?.image ?? '', link: row?.link ?? '', sort: row?.sort ?? 0, status: row?.status ?? 1, appIds: parseAppIds(row?.appIds) }
   dialogVisible.value = true
 }
 
@@ -84,6 +88,9 @@ async function remove(row: api.Banner) {
       <el-table-column label="跳转" min-width="220">
         <template #default="{ row }">{{ (row as api.Banner).link || '不跳转' }}</template>
       </el-table-column>
+      <el-table-column label="显示在" min-width="140">
+        <template #default="{ row }">{{ appNames(parseAppIds((row as api.Banner).appIds), apps) }}</template>
+      </el-table-column>
       <el-table-column prop="sort" label="排序" width="80" />
       <el-table-column label="状态" width="80">
         <template #default="{ row }">
@@ -114,6 +121,10 @@ async function remove(row: api.Banner) {
         <el-form-item label="跳转">
           <el-input v-model="editForm.link" placeholder="选填：/pages/bank/detail?bankId=1 或 https://..." />
           <div class="tip">站内页面以 /pages/ 开头；https 外链仅网页版可打开，小程序里会复制链接。</div>
+        </el-form-item>
+        <el-form-item label="显示在">
+          <AppScopeSelect v-model="editForm.appIds" :apps="apps" />
+          <div class="tip">不选 = 所有小程序和网页端都显示。跳转到某个模块的题库时，只选显示这个模块的端，否则点进去打不开。</div>
         </el-form-item>
         <el-form-item label="排序">
           <el-input-number v-model="editForm.sort" :min="0" />

@@ -1,7 +1,7 @@
 package com.lemon.biz.pay.wx;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.lemon.biz.operation.service.SysConfigService;
+import com.lemon.biz.miniapp.entity.MiniApp;
 import com.lemon.biz.user.wx.WxMiniClient;
 import com.lemon.common.BizException;
 import java.util.LinkedHashMap;
@@ -14,8 +14,9 @@ import org.springframework.web.client.RestClient;
 /**
  * 微信小程序虚拟支付（道具直购）：生成调起支付的参数、查单、退款。
  * <p>
- * OfferID / AppKey / 环境在后台「系统参数」里配置（每次调用时读取）。access_token 复用 {@link WxMiniClient} 的缓存。
- * mock 模式（{@link WxMiniClient#mock()}：开发环境且没配 AppID）不调微信：下单返回假参数，查单返回 null，退款直接成功。
+ * 每个小程序各自开通虚拟支付：OfferID / AppKey / 环境在后台「小程序管理」里按小程序配置，每个方法传入用哪个小程序。
+ * access_token 复用 {@link WxMiniClient} 的缓存。
+ * mock 模式（{@link WxMiniClient#mock(MiniApp)}：开发环境且没配 AppID / AppSecret）不调微信：下单返回假参数，查单返回 null，退款直接成功。
  */
 @Slf4j
 @Component
@@ -26,7 +27,6 @@ public class XpayClient {
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private final WxMiniClient wxMiniClient;
-    private final SysConfigService configService;
     private final RestClient client = RestClient.create();
 
     /** 微信侧订单状态（query_order 的 order.status） */
@@ -38,26 +38,27 @@ public class XpayClient {
     public static final int WX_REFUND_FAILED = 7;
     public static final int WX_REFUND_RECEIVED = 8;
 
-    public boolean mock() {
-        return wxMiniClient.mock();
+    public boolean mock(MiniApp app) {
+        return wxMiniClient.mock(app);
     }
 
-    /** 当前环境：0 现网 1 沙箱 */
-    public int env() {
-        return configService.getInt(SysConfigService.XPAY_ENV, 0) == 1 ? 1 : 0;
+    /** 这个小程序当前的虚拟支付环境：0 现网 1 沙箱 */
+    public int env(MiniApp app) {
+        return app.getXpayEnv() != null && app.getXpayEnv() == 1 ? 1 : 0;
     }
 
-    private String offerId() {
-        return configService.getString(SysConfigService.XPAY_OFFER_ID, "").trim();
+    private static String offerId(MiniApp app) {
+        return MiniApp.trim(app.getXpayOfferId());
     }
 
-    private String appKey(int env) {
-        return configService.getString(env == 1 ? SysConfigService.XPAY_SANDBOX_APP_KEY : SysConfigService.XPAY_APP_KEY, "").trim();
+    private static String appKey(MiniApp app, int env) {
+        return MiniApp.trim(env == 1 ? app.getXpaySandboxAppKey() : app.getXpayAppKey());
     }
 
-    /** 后台配好了 OfferID 和当前环境的 AppKey（mock 模式视为已配置） */
-    public boolean configured() {
-        return mock() || (!offerId().isEmpty() && !appKey(env()).isEmpty() && !wxMiniClient.appid().isEmpty());
+    /** 这个小程序配好了 AppID、AppSecret、OfferID 和当前环境的 AppKey（mock 模式视为已配置） */
+    public boolean configured(MiniApp app) {
+        return mock(app) || (!offerId(app).isEmpty() && !appKey(app, env(app)).isEmpty()
+                && !MiniApp.trim(app.getAppid()).isEmpty() && !MiniApp.trim(app.getSecret()).isEmpty());
     }
 
     /** wx.requestVirtualPayment 的参数（前端原样传入），mock = true 时前端不调微信，改调模拟支付接口 */
@@ -67,9 +68,9 @@ public class XpayClient {
     /**
      * 生成调起支付的参数。signData 字段顺序固定，签名基于这个字符串本身，前端必须原样传入。
      */
-    public PayParams payParams(String productId, int price, String orderNo, String attach, String sessionKey, int env) {
+    public PayParams payParams(MiniApp app, String productId, int price, String orderNo, String attach, String sessionKey, int env) {
         Map<String, Object> data = new LinkedHashMap<>();
-        data.put("offerId", mock() ? "mock-offer" : offerId());
+        data.put("offerId", mock(app) ? "mock-offer" : offerId(app));
         data.put("buyQuantity", 1);
         data.put("env", env);
         data.put("currencyType", "CNY");
@@ -78,12 +79,12 @@ public class XpayClient {
         data.put("outTradeNo", orderNo);
         data.put("attach", attach);
         String signData = json(data);
-        if (mock()) {
+        if (mock(app)) {
             return new PayParams("short_series_goods", signData, "mock", "mock", true);
         }
         BizException.throwIf(sessionKey == null || sessionKey.isEmpty(), "微信登录状态已过期，请重试");
         return new PayParams("short_series_goods", signData,
-                XpaySigner.paySig(appKey(env), XpaySigner.CLIENT_URI, signData),
+                XpaySigner.paySig(appKey(app, env), XpaySigner.CLIENT_URI, signData),
                 XpaySigner.userSig(sessionKey, signData), false);
     }
 
@@ -109,15 +110,15 @@ public class XpayClient {
      * 查单：orderId 可以是支付单号（outTradeNo）也可以是退款单号（refund_order_id）。
      * mock 模式返回 null；微信返回错误时抛 BizException。
      */
-    public WxOrder queryOrder(String openid, int env, String orderId) {
-        if (mock()) {
+    public WxOrder queryOrder(MiniApp app, String openid, int env, String orderId) {
+        if (mock(app)) {
             return null;
         }
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("openid", openid);
         body.put("env", env);
         body.put("order_id", orderId);
-        Map<?, ?> resp = post("/xpay/query_order", body, env);
+        Map<?, ?> resp = post(app, "/xpay/query_order", body, env);
         if (!(resp.get("order") instanceof Map<?, ?> o)) {
             throw new BizException("微信查单没有返回订单");
         }
@@ -137,9 +138,9 @@ public class XpayClient {
      * @param leftFee 当前单剩余可退金额（分）
      * @param userInitiated true = 用户自己发起（req_from=2），false = 人工客服退款（req_from=1）
      */
-    public RefundResult refundOrder(String openid, int env, String orderNo, String refundNo, int leftFee, int refundFee,
-                                    boolean userInitiated) {
-        if (mock()) {
+    public RefundResult refundOrder(MiniApp app, String openid, int env, String orderNo, String refundNo, int leftFee,
+                                    int refundFee, boolean userInitiated) {
+        if (mock(app)) {
             return new RefundResult("mock-" + refundNo);
         }
         Map<String, Object> body = new LinkedHashMap<>();
@@ -153,19 +154,19 @@ public class XpayClient {
         body.put("refund_reason", userInitiated ? "3" : "5");
         body.put("req_from", userInitiated ? "2" : "1");
         body.put("env", env);
-        Map<?, ?> resp = post("/xpay/refund_order", body, env);
+        Map<?, ?> resp = post(app, "/xpay/refund_order", body, env);
         return new RefundResult(str(resp.get("refund_wx_order_id")));
     }
 
-    private Map<?, ?> post(String uri, Map<String, Object> body, int env) {
-        String key = appKey(env);
+    private Map<?, ?> post(MiniApp app, String uri, Map<String, Object> body, int env) {
+        String key = appKey(app, env);
         BizException.throwIf(key.isEmpty(), "虚拟支付还没有配置 AppKey");
         String payload = json(body);
         String sig = XpaySigner.paySig(key, uri, payload);
-        Map<?, ?> resp = call(uri, payload, sig, wxMiniClient.accessToken(false));
+        Map<?, ?> resp = call(uri, payload, sig, wxMiniClient.accessToken(app, false));
         int err = num(resp.get("errcode"));
         if (err == 40001 || err == 42001) {
-            resp = call(uri, payload, sig, wxMiniClient.accessToken(true));
+            resp = call(uri, payload, sig, wxMiniClient.accessToken(app, true));
             err = num(resp.get("errcode"));
         }
         if (err != 0) {

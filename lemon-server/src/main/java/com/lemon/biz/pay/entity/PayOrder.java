@@ -32,6 +32,9 @@ public class PayOrder extends BaseEntity {
 
     private String openid;
 
+    /** 下单的小程序 AppID：查单、退款用它的配置；老订单为空，按默认小程序处理 */
+    private String appid;
+
     private Long moduleId;
 
     private Long planId;

@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
-import brand from '@/brand.json'
 import { getPlans, validityText, yuan, type ModulePlans, type Plan } from '@/api/pay'
 import { openDocument } from '@/api/site'
 import { loadAccess } from '@/utils/access'
 import { isLoggedIn } from '@/utils/auth'
-import { showActivation, showPay } from '@/utils/features'
+import { appName, showActivation, showPay } from '@/utils/features'
 import { payUnsupportedReason, purchase } from '@/utils/pay'
 import { usePageTheme } from '@/utils/settings'
 
@@ -120,7 +119,7 @@ const goActivate = () => uni.redirectTo({ url: `/pages/activate/index${moduleId.
     <!-- 网页端（或后台关了购买）：不能在这里买 -->
     <view v-if="!showPay" class="card empty-card">
       <view class="title">请在微信小程序里购买</view>
-      <view class="muted sub">在微信里搜索「{{ brand.name }}」小程序，登录同一个账号后，在「我的 → 我的模块」购买。</view>
+      <view class="muted sub">在微信里搜索「{{ appName }}」小程序，登录同一个账号后，在「我的 → 我的模块」购买。</view>
       <view v-if="showActivation" class="link" @click="goActivate">有激活码？去激活 ›</view>
     </view>
 

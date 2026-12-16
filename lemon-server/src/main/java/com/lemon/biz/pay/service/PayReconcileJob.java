@@ -1,6 +1,5 @@
 package com.lemon.biz.pay.service;
 
-import com.lemon.biz.pay.wx.XpayClient;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,14 +17,14 @@ public class PayReconcileJob {
 
     private final PayOrderService orderService;
     private final RefundService refundService;
-    private final XpayClient xpay;
     private final StringRedisTemplate redis;
 
     @Scheduled(fixedDelay = 5 * 60 * 1000, initialDelay = 60 * 1000)
     public void run() {
         // 多实例只跑一个
         Boolean first = redis.opsForValue().setIfAbsent("pay:reconcile", "1", Duration.ofMinutes(4));
-        if (!Boolean.TRUE.equals(first) || !xpay.configured()) {
+        // 每个订单按自己的小程序查单；没配虚拟支付的小程序查单会失败并跳过
+        if (!Boolean.TRUE.equals(first)) {
             return;
         }
         try {

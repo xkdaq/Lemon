@@ -2,6 +2,10 @@ package com.lemon.biz.user.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.lemon.biz.access.service.ActivationService;
+import com.lemon.biz.miniapp.entity.MiniApp;
+import com.lemon.biz.miniapp.entity.UserWxBind;
+import com.lemon.biz.miniapp.mapper.UserWxBindMapper;
+import com.lemon.biz.miniapp.service.MiniAppService;
 import com.lemon.biz.user.entity.AppUser;
 import com.lemon.biz.user.mapper.AppUserMapper;
 import com.lemon.biz.user.sms.SmsCodeService;
@@ -28,7 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
  *   <li>Web：注册 = 手机号 + 短信验证码 + 设置密码；登录 = 手机号或用户名 + 密码；
  *       忘记密码用短信验证码重置，也可以找后台重置</li>
  *   <li>小程序：首次用账号密码登录（或短信注册 / 找回密码）时绑定微信 openid，以后打开小程序静默登录。
- *       详见 docs/账号与登录.md</li>
+ *       有多个小程序时每个小程序各绑一条（user_wx_bind），互不影响。详见 docs/账号与登录.md</li>
  *   <li>早期「手机号 + 密码」注册时没验证手机号（phone_verified = 0），可能被人抢注；
  *       真正的机主用「忘记密码」验证手机号后，密码被重置、其他设备全部下线，账号归验证过的人</li>
  * </ul>
@@ -50,6 +54,8 @@ public class AppAuthService {
     private final SmsCodeService smsCodeService;
     private final ActivationService activationService;
     private final WxMiniClient wxMiniClient;
+    private final MiniAppService miniApps;
+    private final UserWxBindMapper bindMapper;
     private final com.lemon.biz.dist.service.DistService distService;
 
     /** 发验证码。register：注册（手机号不能已注册）；reset：找回密码（手机号必须已注册） */
@@ -129,6 +135,7 @@ public class AppAuthService {
     /**
      * 小程序里用账号密码登录 / 注册 / 找回密码成功后，把这个微信绑到该账号上，以后打开小程序就静默登录。
      * 这个微信之前绑在别的账号上：以最后一次登录为准改绑（用户输对了密码或验证了手机号，能证明账号是他的）。
+     * 只影响当前这个小程序的绑定，其他小程序的不动。
      * 绑定失败（微信接口异常等）不影响这次登录，只是下次还要手动登录。
      */
     private void bindWx(Long userId, String wxCode) {
@@ -136,19 +143,34 @@ public class AppAuthService {
             return;
         }
         try {
-            WxMiniClient.Session session = wxMiniClient.code2Session(wxCode);
-            userMapper.update(null, Wrappers.<AppUser>lambdaUpdate()
-                    .set(AppUser::getOpenid, null).set(AppUser::getUnionid, null)
-                    .eq(AppUser::getOpenid, session.openid()).ne(AppUser::getId, userId));
-            var update = Wrappers.<AppUser>lambdaUpdate()
-                    .set(AppUser::getOpenid, session.openid())
-                    .eq(AppUser::getId, userId);
-            if (session.unionid() != null) {
-                update.set(AppUser::getUnionid, session.unionid());
-            }
-            userMapper.update(null, update);
+            MiniApp app = miniApps.wxApp();
+            bind(userId, app, wxMiniClient.code2Session(app, wxCode));
         } catch (RuntimeException e) {
             log.warn("绑定小程序 openid 失败 userId={}：{}", userId, e.getMessage());
+        }
+    }
+
+    /** 把这个小程序里的微信绑到账号上：先解除它在别的账号上的绑定，账号在这个小程序原来绑的换成新的 */
+    private void bind(Long userId, MiniApp app, WxMiniClient.Session session) {
+        String appid = MiniApp.trim(app.getAppid());
+        bindMapper.delete(Wrappers.<UserWxBind>lambdaQuery().eq(UserWxBind::getAppid, appid)
+                .eq(UserWxBind::getOpenid, session.openid()).ne(UserWxBind::getUserId, userId));
+        UserWxBind existing = bindMapper.selectOne(Wrappers.<UserWxBind>lambdaQuery()
+                .eq(UserWxBind::getUserId, userId).eq(UserWxBind::getAppid, appid));
+        if (existing == null) {
+            UserWxBind b = new UserWxBind();
+            b.setUserId(userId);
+            b.setAppid(appid);
+            b.setOpenid(session.openid());
+            b.setUnionid(session.unionid());
+            bindMapper.insert(b);
+        } else if (!session.openid().equals(existing.getOpenid())
+                || (session.unionid() != null && !session.unionid().equals(existing.getUnionid()))) {
+            existing.setOpenid(session.openid());
+            if (session.unionid() != null) {
+                existing.setUnionid(session.unionid());
+            }
+            bindMapper.updateById(existing);
         }
     }
 
@@ -156,8 +178,9 @@ public class AppAuthService {
      * 小程序静默登录：wx.login 的 code 换 openid，绑过账号就直接登录；没绑过返回 null，前端再让用户授权手机号。
      */
     public String wxSilentLogin(String code) {
-        WxMiniClient.Session session = wxMiniClient.code2Session(code);
-        AppUser user = findByOpenid(session.openid());
+        MiniApp app = miniApps.wxApp();
+        WxMiniClient.Session session = wxMiniClient.code2Session(app, code);
+        AppUser user = findByOpenid(app, session.openid());
         if (user == null || user.getStatus() != Status.ON) {
             return null;
         }
@@ -184,11 +207,12 @@ public class AppAuthService {
 
     @Transactional(rollbackFor = Exception.class)
     public String wxLogin(String code, String phoneCode, String inviterCode) {
-        WxMiniClient.Session session = wxMiniClient.code2Session(code);
-        String phone = wxMiniClient.phoneNumber(phoneCode);
+        MiniApp app = miniApps.wxApp();
+        WxMiniClient.Session session = wxMiniClient.code2Session(app, code);
+        String phone = wxMiniClient.phoneNumber(app, phoneCode);
         BizException.throwIf(!phone.matches(PHONE_REGEX), "暂不支持该手机号，请使用中国大陆手机号");
 
-        AppUser bound = findByOpenid(session.openid());
+        AppUser bound = findByOpenid(app, session.openid());
         if (bound != null && !phone.equals(bound.getPhone())) {
             throw new BizException("该微信已绑定手机号 " + maskPhone(bound.getPhone()) + "，请用这个手机号授权登录");
         }
@@ -198,31 +222,27 @@ public class AppAuthService {
             user = new AppUser();
             user.setPhone(phone);
             user.setPhoneVerified(1);
-            user.setOpenid(session.openid());
-            user.setUnionid(session.unionid());
             user.setNickname(defaultNickname(phone));
             user.setRegisterFrom(FROM_MINI);
             bindInviter(user, inviterCode);
             user.setStatus(Status.ON);
             user.setLastLoginAt(LocalDateTime.now());
             insertWithUsername(user);
+            bind(user.getId(), app, session);
             activationService.grantRegister(user.getId());
         } else {
             BizException.throwIf(user.getStatus() != Status.ON, "账号已被禁用");
             boolean unverified = user.getPhoneVerified() == null || user.getPhoneVerified() != 1;
             var update = Wrappers.<AppUser>lambdaUpdate()
-                    .set(AppUser::getOpenid, session.openid())
                     .set(AppUser::getPhoneVerified, 1)
                     .set(AppUser::getLastLoginAt, LocalDateTime.now())
                     .eq(AppUser::getId, user.getId());
-            if (session.unionid() != null) {
-                update.set(AppUser::getUnionid, session.unionid());
-            }
             if (unverified) {
                 // 手机号第一次被验证：账号归机主，抢注者设的密码作废
                 update.set(AppUser::getPassword, null).set(AppUser::getMustChangePassword, 0);
             }
             userMapper.update(null, update);
+            bind(user.getId(), app, session);
             if (unverified) {
                 StpAppUtil.LOGIC.logout(user.getId());
             }
@@ -306,8 +326,11 @@ public class AppAuthService {
         userMapper.updateById(update);
     }
 
-    private AppUser findByOpenid(String openid) {
-        return userMapper.selectOne(Wrappers.<AppUser>lambdaQuery().eq(AppUser::getOpenid, openid));
+    /** 这个小程序里绑了该微信的账号 */
+    private AppUser findByOpenid(MiniApp app, String openid) {
+        UserWxBind b = bindMapper.selectOne(Wrappers.<UserWxBind>lambdaQuery()
+                .eq(UserWxBind::getAppid, MiniApp.trim(app.getAppid())).eq(UserWxBind::getOpenid, openid));
+        return b == null ? null : userMapper.selectById(b.getUserId());
     }
 
     private static String maskPhone(String phone) {

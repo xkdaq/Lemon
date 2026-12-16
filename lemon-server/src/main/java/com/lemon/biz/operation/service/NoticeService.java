@@ -25,7 +25,9 @@ public class NoticeService {
             @NotBlank @Size(max = 128) String title,
             @Size(max = 5000) String content,
             Integer sort,
-            @Min(0) @Max(1) Integer status) {
+            @Min(0) @Max(1) Integer status,
+            /** 显示在哪些端（小程序管理里的 id）；空列表 = 所有端，不传 = 不改 */
+            java.util.List<Long> appIds) {
     }
 
     public PageResult<Notice> page(PageQuery q) {
@@ -55,5 +57,9 @@ public class NoticeService {
         n.setContent(req.content());
         n.setSort(Objects.requireNonNullElse(req.sort(), 0));
         n.setStatus(Objects.requireNonNullElse(req.status(), Status.ON));
+        if (req.appIds() != null) {
+            // 没传表示不改（列表上的上下架按钮只改状态）；空列表 = 所有端
+            n.setAppIds(com.lemon.biz.miniapp.service.MiniAppService.joinAppIds(req.appIds()));
+        }
     }
 }
