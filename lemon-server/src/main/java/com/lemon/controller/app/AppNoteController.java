@@ -2,6 +2,7 @@ package com.lemon.controller.app;
 
 import com.lemon.biz.note.service.NoteService;
 import com.lemon.biz.note.service.NoteService.NoteDetail;
+import com.lemon.biz.note.service.NoteService.NoteBank;
 import com.lemon.biz.note.service.NoteService.NoteItem;
 import com.lemon.biz.note.service.NoteService.NoteVO;
 import com.lemon.common.PageResult;
@@ -41,12 +42,19 @@ public class AppNoteController {
     public record UploadResp(String url) {
     }
 
-    @Operation(summary = "我的笔记（最近修改的在前）")
+    @Operation(summary = "我的笔记（最近修改的在前），可按模块、题库筛选")
     @GetMapping
     public R<PageResult<NoteItem>> page(@RequestParam(required = false) Long moduleId,
+                                        @RequestParam(required = false) Long bankId,
                                         @RequestParam(defaultValue = "1") @Min(1) long pageNum,
                                         @RequestParam(defaultValue = "20") @Min(1) @Max(100) long pageSize) {
-        return R.ok(service.page(StpAppUtil.userId(), moduleId, pageNum, pageSize));
+        return R.ok(service.page(StpAppUtil.userId(), moduleId, bankId, pageNum, pageSize));
+    }
+
+    @Operation(summary = "我的笔记按题库归类：每个题库的笔记数和最近修改时间")
+    @GetMapping("/banks")
+    public R<List<NoteBank>> banks() {
+        return R.ok(service.banks(StpAppUtil.userId()));
     }
 
     @Operation(summary = "笔记详情：题目 + 笔记（模块未激活时不带答案解析）")

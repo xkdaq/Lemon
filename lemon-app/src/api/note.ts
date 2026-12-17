@@ -34,8 +34,19 @@ export interface NoteDetail {
   note: Note | null
 }
 
-export const listNotes = (pageNum: number, pageSize = 20) =>
-  http.get<{ list: NoteItem[]; total: number }>('/notes', { pageNum, pageSize })
+/** 我的笔记按题库归类的一项；bankName 为空表示题库已删除 */
+export interface NoteBank {
+  bankId: number
+  bankName: string | null
+  moduleId: number
+  moduleName: string | null
+  count: number
+  updatedAt: string
+}
+
+export const listNotes = (pageNum: number, pageSize = 20, bankId?: number) =>
+  http.get<{ list: NoteItem[]; total: number }>('/notes', { pageNum, pageSize, bankId })
+export const listNoteBanks = () => http.get<NoteBank[]>('/notes/banks')
 export const getNote = (questionId: number) => http.get<NoteDetail>(`/notes/${questionId}`)
 export const saveNote = (questionId: number, content: string, images: string[]) =>
   http.put<Note | null>(`/notes/${questionId}`, { content, images })

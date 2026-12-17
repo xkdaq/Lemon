@@ -1,5 +1,6 @@
 package com.lemon.biz.note.service;
 
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fasterxml.jackson.annotation.JsonFormat;
@@ -7,9 +8,11 @@ import tools.jackson.core.type.TypeReference;
 import com.lemon.biz.access.service.AccessService;
 import com.lemon.biz.content.dto.QuestionReqs.OptionItem;
 import com.lemon.biz.content.entity.Chapter;
+import com.lemon.biz.content.entity.ExamModule;
 import com.lemon.biz.content.entity.Question;
 import com.lemon.biz.content.entity.QuestionBank;
 import com.lemon.biz.content.mapper.ChapterMapper;
+import com.lemon.biz.content.mapper.ExamModuleMapper;
 import com.lemon.biz.content.mapper.QuestionBankMapper;
 import com.lemon.biz.content.mapper.QuestionMapper;
 import com.lemon.biz.file.FileService;
@@ -26,6 +29,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -60,6 +64,7 @@ public class NoteService {
     private final QuestionMapper questionMapper;
     private final QuestionBankMapper bankMapper;
     private final ChapterMapper chapterMapper;
+    private final ExamModuleMapper moduleMapper;
     private final AccessService accessService;
     private final com.lemon.biz.miniapp.service.MiniAppService miniApps;
     private final FileService fileService;
@@ -76,6 +81,11 @@ public class NoteService {
     /** 我的笔记列表的一条 */
     public record NoteItem(Long questionId, String stemText, String bankName, String chapterName,
                            String content, List<String> images, boolean available,
+                           @JsonFormat(pattern = "yyyy-MM-dd HH:mm") LocalDateTime updatedAt) {
+    }
+
+    /** 我的笔记按题库归类的一项：题库的笔记数和最近一次修改时间 */
+    public record NoteBank(Long bankId, String bankName, Long moduleId, String moduleName, long count,
                            @JsonFormat(pattern = "yyyy-MM-dd HH:mm") LocalDateTime updatedAt) {
     }
 
@@ -110,13 +120,58 @@ public class NoteService {
                 n == null ? null : toVO(n));
     }
 
-    /** 我的笔记：最近修改的在前；可按模块筛选；只含当前小程序显示的模块 */
-    public PageResult<NoteItem> page(Long userId, Long moduleId, long pageNum, long pageSize) {
+    /**
+     * 我的笔记按题库归类：模块按模块排序，模块里最近写过笔记的题库在前；只含当前小程序显示的模块。
+     * 题库被删了也列出来（名字为空），笔记还能看
+     */
+    public List<NoteBank> banks(Long userId) {
+        java.util.Set<Long> filter = miniApps.moduleFilter();
+        List<Map<String, Object>> rows = mapper.selectMaps(new QueryWrapper<QuestionNote>()
+                .select("module_id", "bank_id", "COUNT(*) AS cnt", "MAX(updated_at) AS last_at")
+                .eq("user_id", userId).in(filter != null, "module_id", filter)
+                .groupBy("module_id", "bank_id"));
+        if (rows.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, ExamModule> modules = byId(moduleMapper.selectByIds(
+                rows.stream().map(r -> toLong(r.get("module_id"))).collect(Collectors.toSet())), ExamModule::getId);
+        Map<Long, QuestionBank> banks = byId(bankMapper.selectByIds(
+                rows.stream().map(r -> toLong(r.get("bank_id"))).collect(Collectors.toSet())), QuestionBank::getId);
+        Comparator<NoteBank> order = Comparator.<NoteBank>comparingInt(b -> {
+                    ExamModule m = modules.get(b.moduleId());
+                    return m == null || m.getSort() == null ? Integer.MAX_VALUE : m.getSort();
+                })
+                .thenComparing(NoteBank::moduleId, Comparator.nullsLast(Comparator.naturalOrder()))
+                .thenComparing(NoteBank::updatedAt, Comparator.nullsLast(Comparator.reverseOrder()));
+        return rows.stream().map(r -> {
+            Long moduleId = toLong(r.get("module_id"));
+            Long bankId = toLong(r.get("bank_id"));
+            ExamModule m = modules.get(moduleId);
+            QuestionBank b = banks.get(bankId);
+            return new NoteBank(bankId, b == null ? null : b.getName(), moduleId, m == null ? null : m.getName(),
+                    toLong(r.get("cnt")), toTime(r.get("last_at")));
+        }).sorted(order).toList();
+    }
+
+    private static Long toLong(Object o) {
+        return o instanceof Number n ? n.longValue() : null;
+    }
+
+    private static LocalDateTime toTime(Object o) {
+        if (o instanceof LocalDateTime t) {
+            return t;
+        }
+        return o instanceof java.sql.Timestamp ts ? ts.toLocalDateTime() : null;
+    }
+
+    /** 我的笔记：最近修改的在前；可按模块、题库筛选；只含当前小程序显示的模块 */
+    public PageResult<NoteItem> page(Long userId, Long moduleId, Long bankId, long pageNum, long pageSize) {
         java.util.Set<Long> filter = miniApps.moduleFilter();
         var page = mapper.selectPage(Page.of(pageNum, pageSize), Wrappers.<QuestionNote>lambdaQuery()
                 .eq(QuestionNote::getUserId, userId)
                 .in(filter != null, QuestionNote::getModuleId, filter)
                 .eq(moduleId != null, QuestionNote::getModuleId, moduleId)
+                .eq(bankId != null, QuestionNote::getBankId, bankId)
                 .orderByDesc(QuestionNote::getUpdatedAt).orderByDesc(QuestionNote::getId));
         List<QuestionNote> rows = page.getRecords();
         Map<Long, Question> questions = rows.isEmpty() ? Map.of() : byId(questionMapper.selectByIds(
