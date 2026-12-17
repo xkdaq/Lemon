@@ -154,6 +154,7 @@ async function logout() {
 }
 .logout {
   text-align: center;
-  color: $lemon-danger;
+  color: $lemon-spark-text;
+  font-weight: 500;
 }
 </style>

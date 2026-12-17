@@ -25,6 +25,8 @@ const loading = ref(false)
 const sending = ref(false)
 /** 注册须勾选同意用户协议和隐私政策（默认不勾选）；小程序里登录 / 找回密码也会绑定微信，同样要勾选 */
 const agreed = ref(false)
+const showPwd = ref(false)
+const showConfirm = ref(false)
 const form = reactive({ account: '', phone: '', code: '', password: '', confirm: '', nickname: '' })
 const { seconds, start } = useCountdown()
 const isMp = ref(false)
@@ -58,6 +60,8 @@ function switchMode(m: Mode) {
   form.code = ''
   form.password = ''
   form.confirm = ''
+  showPwd.value = false
+  showConfirm.value = false
   // 登录框里输的是手机号就带过去
   if (m !== 'login' && /^1[3-9]\d{9}$/.test(form.account.trim())) form.phone = form.account.trim()
 }
@@ -156,41 +160,59 @@ function goBack() {
   <!-- #endif -->
   <view class="login">
     <view class="title">{{ TITLES[mode] }}</view>
-    <view class="muted sub">{{ mode === 'reset' ? '用注册时的手机号接收验证码，设置新密码' : '登录后同步做题进度、收藏和错题' }}</view>
-    <view v-if="isMp && mode === 'login'" class="mp-tip muted">网页版的账号可以直接登录，做题记录互通。登录一次后，以后打开小程序会自动登录。</view>
+    <view class="sub">
+      {{ mode === 'reset' ? '通过手机验证码重置密码' : isMp && mode === 'login' ? '网页端与小程序账号互通' : '同步做题进度与错题' }}
+    </view>
 
-    <template v-if="mode === 'login'">
-      <view class="field">
-        <input v-model="form.account" maxlength="32" placeholder="手机号或用户名" />
+    <view v-if="mode === 'login'" class="form-card">
+      <view class="field-row">
+        <text class="field-label">账号</text>
+        <input v-model="form.account" class="field-input" placeholder-class="ph" maxlength="32" placeholder="手机号或用户名" />
       </view>
-      <view class="field">
-        <input v-model="form.password" password maxlength="32" placeholder="密码" @confirm="submit" />
+      <view class="field-row">
+        <text class="field-label">密码</text>
+        <input v-model="form.password" class="field-input" placeholder-class="ph" :password="!showPwd" maxlength="32" placeholder="请输入密码" @confirm="submit" />
+        <view class="eye-btn" @click="showPwd = !showPwd">
+          <view class="ic" :class="showPwd ? 'ic-eye' : 'ic-eye-off'" />
+        </view>
       </view>
-      <view class="row-links">
-        <text class="link" @click="switchMode('reset')">忘记密码？</text>
-      </view>
-    </template>
+    </view>
 
-    <template v-else>
-      <view class="field">
-        <input v-model="form.phone" type="number" maxlength="11" placeholder="手机号" />
+    <view v-if="mode === 'login'" class="row-links">
+      <text class="link" @click="switchMode('reset')">忘记密码？</text>
+    </view>
+
+    <view v-else class="form-card">
+      <view class="field-row">
+        <text class="field-label">手机号</text>
+        <input v-model="form.phone" class="field-input" placeholder-class="ph" type="number" maxlength="11" placeholder="请输入手机号" />
       </view>
-      <view class="field code-field">
-        <input v-model="form.code" type="number" maxlength="6" placeholder="短信验证码" class="grow" />
+      <view class="field-row">
+        <text class="field-label">验证码</text>
+        <input v-model="form.code" class="field-input" placeholder-class="ph" type="number" maxlength="6" placeholder="短信验证码" />
         <text class="get-code" :class="{ off: seconds > 0 || sending }" @click="sendCode">
-          {{ seconds > 0 ? `${seconds} 秒后重发` : sending ? '发送中…' : '获取验证码' }}
+          {{ seconds > 0 ? `${seconds}s` : sending ? '发送中' : '获取验证码' }}
         </text>
       </view>
-      <view class="field">
-        <input v-model="form.password" password maxlength="32" :placeholder="mode === 'reset' ? '新密码（至少 6 位）' : '设置密码（至少 6 位）'" />
+      <view class="field-row">
+        <text class="field-label">{{ mode === 'reset' ? '新密码' : '密码' }}</text>
+        <input v-model="form.password" class="field-input" placeholder-class="ph" :password="!showPwd" maxlength="32" placeholder="至少 6 位" />
+        <view class="eye-btn" @click="showPwd = !showPwd">
+          <view class="ic" :class="showPwd ? 'ic-eye' : 'ic-eye-off'" />
+        </view>
       </view>
-      <view class="field">
-        <input v-model="form.confirm" password maxlength="32" placeholder="再输入一次密码" />
+      <view class="field-row">
+        <text class="field-label">确认</text>
+        <input v-model="form.confirm" class="field-input" placeholder-class="ph" :password="!showConfirm" maxlength="32" placeholder="再输入一次密码" />
+        <view class="eye-btn" @click="showConfirm = !showConfirm">
+          <view class="ic" :class="showConfirm ? 'ic-eye' : 'ic-eye-off'" />
+        </view>
       </view>
-      <view v-if="mode === 'register'" class="field">
-        <input v-model="form.nickname" maxlength="32" placeholder="昵称（选填，之后可以修改）" />
+      <view v-if="mode === 'register'" class="field-row">
+        <text class="field-label">昵称</text>
+        <input v-model="form.nickname" class="field-input" placeholder-class="ph" maxlength="32" placeholder="选填，之后可修改" />
       </view>
-    </template>
+    </view>
 
     <view v-if="needAgree" class="agree" @click="agreed = !agreed">
       <view class="check" :class="{ on: agreed }">{{ agreed ? '✓' : '' }}</view>
@@ -210,39 +232,69 @@ function goBack() {
 
 <style lang="scss" scoped>
 .login {
-  padding: 64rpx 40rpx;
+  padding: 56rpx 36rpx 48rpx;
 }
 .title {
   font-size: 44rpx;
-  font-weight: 700;
+  font-weight: 600;
+  color: $lemon-text;
+  letter-spacing: -1rpx;
 }
 .sub {
-  margin: 12rpx 0 48rpx;
+  margin: 10rpx 0 44rpx;
+  font-size: 25rpx;
+  color: $lemon-muted-light;
 }
-.mp-tip {
-  margin: -24rpx 0 40rpx;
-  font-size: 26rpx;
-  line-height: 1.7;
-}
-.field {
+.form-card {
   background: $lemon-surface;
-  border-radius: 22rpx;
-  padding: 26rpx 28rpx;
-  margin-bottom: 20rpx;
+  border-radius: $lemon-radius;
+  padding: 0 28rpx;
 }
-.code-field {
+.field-row {
   display: flex;
   align-items: center;
   gap: 20rpx;
+  min-height: 100rpx;
+  border-bottom: 1px solid $lemon-line;
 }
-.grow {
+.field-row:last-child {
+  border-bottom: none;
+}
+.field-label {
+  width: 108rpx;
+  flex-shrink: 0;
+  font-size: 28rpx;
+  font-weight: 500;
+  color: $lemon-text;
+}
+.field-input {
   flex: 1;
+  min-width: 0;
+  height: 100rpx;
+  font-size: 29rpx;
+  color: $lemon-text;
+}
+.ph {
+  color: $lemon-muted-light;
+}
+.eye-btn {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64rpx;
+  height: 64rpx;
+  margin-right: -12rpx;
+}
+.eye-btn:active {
+  opacity: 0.65;
 }
 .get-code {
   flex-shrink: 0;
   font-size: 25rpx;
   font-weight: 500;
-  color: $lemon-text;
+  color: $lemon-spark-text;
+  padding: 8rpx 0 8rpx 16rpx;
 }
 .get-code.off {
   color: $lemon-muted-light;
@@ -250,7 +302,7 @@ function goBack() {
 .row-links {
   display: flex;
   justify-content: flex-end;
-  margin-top: -6rpx;
+  margin-top: 20rpx;
 }
 .link {
   font-size: 25rpx;
@@ -260,7 +312,7 @@ function goBack() {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  margin-top: 16rpx;
+  margin-top: 24rpx;
   font-size: 23rpx;
   color: $lemon-muted;
 }
@@ -284,7 +336,9 @@ function goBack() {
   font-weight: 500;
 }
 .submit {
-  margin-top: 40rpx;
+  margin-top: 36rpx;
+  height: 92rpx;
+  line-height: 92rpx;
   background: $lemon-btn-bg;
   color: $lemon-btn-fg;
   border-radius: 999rpx;
@@ -295,6 +349,6 @@ function goBack() {
   margin-top: 32rpx;
   text-align: center;
   color: $lemon-muted;
-  font-size: 27rpx;
+  font-size: 26rpx;
 }
 </style>

@@ -621,7 +621,7 @@ function onTouchEnd(e: TouchEvent) {
 <style lang="scss" scoped>
 .practice {
   min-height: 100vh;
-  padding-bottom: 148rpx;
+  padding-bottom: calc(168rpx + env(safe-area-inset-bottom));
   box-sizing: border-box;
 }
 .topbar {

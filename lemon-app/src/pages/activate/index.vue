@@ -36,7 +36,6 @@ onShow(async () => {
 })
 
 const day = (t: string | null) => (t ? t.slice(0, 10) : '')
-const goOrders = () => uni.navigateTo({ url: '/pages/order/list' })
 
 async function submit() {
   const c = code.value.trim()
@@ -90,11 +89,6 @@ async function submit() {
         </view>
       </view>
     </view>
-    <view v-if="info && info.trialQuestions > 0" class="muted foot">
-      未激活的模块可以浏览全部题库，每个章节免费试做前 {{ info.trialQuestions }} 题。
-    </view>
-    <view class="code-link" @click="goOrders">我的订单 ›</view>
-
     <!-- 小程序可由后台开关隐藏激活码入口 -->
     <view v-if="showActivation && showCode" class="card">
       <view class="title">输入激活码</view>
@@ -159,9 +153,5 @@ async function submit() {
   padding: 28rpx 34rpx;
   font-size: 26rpx;
   color: $lemon-muted;
-}
-.foot {
-  padding: 8rpx 32rpx;
-  font-size: 24rpx;
 }
 </style>

@@ -114,7 +114,6 @@ const goService = () => uni.navigateTo({ url: '/pages/service/index' })
         <text class="muted small">{{ order.refundDeadline ? `${day(order.refundDeadline)} 前可申请` : '' }} ›</text>
       </view>
     </view>
-    <view v-else-if="order.status === 1 && order.refundHint && !order.refund" class="muted hint">{{ order.refundHint }}</view>
 
     <view class="service muted" @click="goService">订单有问题？联系客服 ›</view>
   </view>
@@ -178,10 +177,6 @@ const goService = () => uni.navigateTo({ url: '/pages/service/index' })
   font-size: 30rpx;
 }
 .small {
-  font-size: 24rpx;
-}
-.hint {
-  padding: 8rpx 32rpx;
   font-size: 24rpx;
 }
 .service {

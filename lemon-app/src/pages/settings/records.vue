@@ -29,6 +29,11 @@ const groups = computed(() => {
   return [...map.entries()]
 })
 
+function splitName(name: string): { tag: string; title: string } {
+  const m = /^【([^】]{1,8})】\s*(.+)$/.exec(name)
+  return m ? { tag: m[1], title: m[2] } : { tag: '', title: name }
+}
+
 async function doClear(includeWrong: boolean) {
   const r = target.value
   if (!r || busy.value) return
@@ -56,7 +61,10 @@ async function doClear(includeWrong: boolean) {
       <view class="card list-card">
         <view v-for="r in items" :key="r.bankId" class="list-row" @click="target = r">
           <view class="grow">
-            <view>{{ r.bankName }}</view>
+            <view class="bank-title-row">
+              <text v-if="splitName(r.bankName).tag" class="bank-tag">{{ splitName(r.bankName).tag }}</text>
+              <text class="bank-title">{{ splitName(r.bankName).title }}</text>
+            </view>
             <view class="muted">做过 {{ r.doneCount }} 题<text v-if="r.wrongCount"> · 错题 {{ r.wrongCount }} 题</text></view>
           </view>
           <text class="clear-btn">清除</text>
@@ -99,12 +107,39 @@ async function doClear(includeWrong: boolean) {
 }
 .grow {
   flex: 1;
+  min-width: 0;
+}
+.bank-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+.bank-tag {
+  flex-shrink: 0;
+  padding: 2rpx 12rpx;
+  border-radius: 8rpx;
+  background: $lemon-subtle;
+  color: $lemon-muted;
+  font-size: 20rpx;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.bank-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 29rpx;
+  font-weight: 500;
+  color: $lemon-text;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .grow .muted {
   font-size: 24rpx;
-  margin-top: 4rpx;
+  margin-top: 6rpx;
 }
 .clear-btn {
+  flex-shrink: 0;
   font-size: 24rpx;
   padding: 6rpx 22rpx;
   border-radius: 999rpx;

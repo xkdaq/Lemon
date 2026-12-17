@@ -84,7 +84,7 @@ const go = (url: string) => (user.value ? uni.navigateTo({ url }) : goLogin())
       <view class="collection" @click="go('/pages/wrong/index')">
         <view class="collection-head">
           <text class="collection-name">错题集</text>
-          <view class="wrong-dot" />
+          <view class="ic ic-wrong" />
         </view>
         <view class="collection-count">
           <text>{{ stats ? stats.wrongCount : '–' }}</text>
@@ -265,12 +265,6 @@ const go = (url: string) => (user.value ? uni.navigateTo({ url }) : goLogin())
   font-size: 27rpx;
   font-weight: 500;
   color: $lemon-text;
-}
-.wrong-dot {
-  width: 14rpx;
-  height: 14rpx;
-  border-radius: 50%;
-  background: $lemon-danger;
 }
 .collection-count {
   display: flex;

@@ -68,7 +68,6 @@ function open(b: ReciteBook, page: string) {
       </view>
     </view>
 
-    <view v-if="books.length" class="footnote">免费开放 · 涵盖高频考点与典型干扰项</view>
     <EmptyState v-if="loaded && !books.length" icon="book" title="暂时还没有背诵资料" desc="考前核心背诵资料上线后会在这里免费开放" />
   </view>
 </template>
@@ -165,13 +164,6 @@ function open(b: ReciteBook, page: string) {
 }
 .sub-cell:active {
   background: $lemon-subtle;
-}
-
-.footnote {
-  text-align: center;
-  font-size: 23rpx;
-  color: $lemon-muted-light;
-  padding-top: 12rpx;
 }
 
 .empty {

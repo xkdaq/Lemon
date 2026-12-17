@@ -51,6 +51,12 @@ function openList(scope: Scope, title: string) {
 const goLogin = () => uni.navigateTo({ url: '/pages/login/index' })
 const goHome = () => uni.switchTab({ url: '/pages/index/index' })
 
+/** 把题库名开头的【27版】【真题】拆成前置小标，消除全角括号左侧缩进并缩短标题 */
+function splitName(name: string): { tag: string; title: string } {
+  const m = /^【([^】]{1,8})】\s*(.+)$/.exec(name)
+  return m ? { tag: m[1], title: m[2] } : { tag: '', title: name }
+}
+
 /** 题库下的章节：有科目这一层时展开成 科目 → 章节 */
 function sections(bank: Group): { course: Group | null; chapters: Group[] }[] {
   const kids = bank.children ?? []
@@ -130,9 +136,16 @@ async function doExport(answers: 'inline' | 'end') {
 
       <view v-for="bank in activeModule.children" :key="bank.id" class="card bank">
         <view class="bank-head">
-          <text class="bank-name" @click="openList({ bankId: bank.id }, bank.name)">{{ bank.name }}</text>
-          <text v-if="kind === 'wrong'" class="export-btn" @click="exportBank = bank">导出 Word</text>
-          <text class="muted" @click="openList({ bankId: bank.id }, bank.name)">{{ bank.count }} 题 ›</text>
+          <view class="bank-top" @click="openList({ bankId: bank.id }, bank.name)">
+            <text v-if="splitName(bank.name).tag" class="bank-tag">{{ splitName(bank.name).tag }}</text>
+            <text class="bank-name">{{ splitName(bank.name).title }}</text>
+            <text v-if="kind !== 'wrong'" class="bank-count">{{ bank.count }} 题</text>
+            <view class="ic ic-chevron" />
+          </view>
+          <view v-if="kind === 'wrong'" class="bank-sub">
+            <text class="bank-count" @click="openList({ bankId: bank.id }, bank.name)">共 {{ bank.count }} 题</text>
+            <text class="export-btn" @click.stop="exportBank = bank">导出 Word</text>
+          </view>
         </view>
         <template v-for="sec in sections(bank)" :key="sec.course?.id ?? 0">
           <view v-if="sec.course" class="course-head">
@@ -227,33 +240,66 @@ async function doExport(answers: 'inline' | 'end') {
   line-height: 68rpx;
 }
 .hint {
-  padding: 0 34rpx;
-  margin-top: -8rpx;
+  padding: 4rpx 34rpx 8rpx;
   font-size: 23rpx;
   color: $lemon-muted-light;
 }
 .bank-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-bottom: 18rpx;
+  padding-bottom: 20rpx;
   border-bottom: 1px solid $lemon-line;
+}
+.bank-top {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+.bank-top:active {
+  opacity: 0.72;
+}
+.bank-tag {
+  flex-shrink: 0;
+  padding: 2rpx 12rpx;
+  border-radius: 8rpx;
+  background: $lemon-subtle;
+  color: $lemon-muted;
+  font-size: 21rpx;
+  font-weight: 500;
+  line-height: 1.5;
 }
 .bank-name {
   flex: 1;
   min-width: 0;
   font-size: 30rpx;
   font-weight: 600;
+  line-height: 1.4;
   color: $lemon-text;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bank-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12rpx;
+}
+.bank-count {
+  flex-shrink: 0;
+  font-size: 23rpx;
+  color: $lemon-muted-light;
+  font-variant-numeric: tabular-nums;
 }
 .export-btn {
-  margin-right: 16rpx;
   font-size: 22rpx;
   color: $lemon-muted;
   border: 1px solid $lemon-line;
   border-radius: 999rpx;
   padding: 4rpx 18rpx;
+  line-height: 1.5;
   flex-shrink: 0;
+}
+.export-btn:active {
+  opacity: 0.72;
 }
 .course-head {
   display: flex;
