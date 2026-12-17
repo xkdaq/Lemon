@@ -35,6 +35,8 @@ export interface MiniApp {
   mpPay: boolean
   mpActivation: boolean
   mpRestore: boolean
+  /** 小程序显示 AI 解析（还要填了 Key、题库开了才显示） */
+  mpAi: boolean
 }
 
 /** 保存：密钥字段留空表示不改 */
@@ -60,6 +62,7 @@ export interface MiniAppSave {
   mpPay?: boolean
   mpActivation?: boolean
   mpRestore?: boolean
+  mpAi?: boolean
 }
 
 /** 「显示在」：端 id 列表转成名称；空 = 全部 */

@@ -10,7 +10,7 @@ import { QuestionType, questionTypeLabel, type ExamModule, type QuestionBank } f
 /**
  * AI 解析：用户做完选择题点「AI解析」时由 DeepSeek 生成，每道题只生成一次，之后所有用户看到的都是这一份。
  * 这里可以修改内容、重新生成、删除（删除后下次有人打开会重新生成）。
- * 哪些题库显示「AI解析」在「题库管理」里开关；DeepSeek API Key、模型、每人每天限额在「系统参数」里设置。
+ * 哪些题库显示「AI解析」在「题库管理」里开关；小程序里还要在「小程序管理」里打开；DeepSeek API Key、模型、每人每天限额在「系统参数」里设置。
  */
 const router = useRouter()
 
@@ -185,7 +185,7 @@ function answerText(d: api.AiDetail) {
     <el-alert type="info" :closable="false" show-icon style="margin-bottom: 14px">
       <template #title>
         用户做完选择题点「AI解析」时由 DeepSeek 生成，<b>每道题只生成一次</b>，之后所有用户看到的都是这里的内容，修改后立即生效。
-        哪些题库显示在「题库管理」里开关；API Key、模型、每人每天限额在「系统参数」里设置（ai. 开头）。
+        哪些题库显示在「题库管理」里开关；小程序里显不显示在「小程序管理」里按小程序开关（默认关）；API Key、模型、每人每天限额在「系统参数」里设置（ai. 开头）。
       </template>
     </el-alert>
 

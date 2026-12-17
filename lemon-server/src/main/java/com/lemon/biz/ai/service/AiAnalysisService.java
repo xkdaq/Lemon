@@ -13,6 +13,8 @@ import com.lemon.biz.content.entity.Question;
 import com.lemon.biz.content.entity.QuestionBank;
 import com.lemon.biz.content.enums.QuestionType;
 import com.lemon.biz.content.mapper.QuestionBankMapper;
+import com.lemon.biz.miniapp.entity.MiniApp;
+import com.lemon.biz.miniapp.service.MiniAppService;
 import com.lemon.biz.operation.service.SysConfigService;
 import com.lemon.common.BizException;
 import java.math.BigDecimal;
@@ -87,6 +89,7 @@ public class AiAnalysisService {
     private final StringRedisTemplate redis;
     private final DeepSeekClient client;
     private final AiPrompt prompt;
+    private final MiniAppService miniApps;
 
     /**
      * 打开 / 轮询的结果
@@ -111,10 +114,19 @@ public class AiAnalysisService {
                 || t == QuestionType.JUDGE.getCode());
     }
 
-    /** 这些题库里开了 AI 解析的；总开关关着返回空 */
+    /**
+     * 当前端能不能用 AI 解析：小程序要在「小程序管理」里打开（提审可能要额外资质，默认关）；
+     * 网页端、管理端（{@link MiniAppService#current()} 为 null）不限
+     */
+    public boolean endAllows() {
+        MiniApp app = miniApps.current();
+        return app == null || !app.isMini() || Integer.valueOf(1).equals(app.getMpAi());
+    }
+
+    /** 这些题库里开了 AI 解析的；总开关关着、当前小程序没打开返回空 */
     public Set<Long> enabledBanks(Collection<Long> bankIds) {
         Set<Long> ids = bankIds.stream().filter(Objects::nonNull).collect(Collectors.toSet());
-        if (ids.isEmpty() || !enabled()) {
+        if (ids.isEmpty() || !enabled() || !endAllows()) {
             return Collections.emptySet();
         }
         return bankMapper.selectList(Wrappers.<QuestionBank>lambdaQuery()
@@ -124,6 +136,7 @@ public class AiAnalysisService {
 
     private void checkAvailable(Question q) {
         BizException.throwIf(!supports(q), "只有选择题可以看 AI 解析");
+        BizException.throwIf(!endAllows(), "小程序暂未开放 AI 解析");
         BizException.throwIf(enabledBanks(Set.of(q.getBankId())).isEmpty(), "这个题库没有开通 AI 解析");
     }
 

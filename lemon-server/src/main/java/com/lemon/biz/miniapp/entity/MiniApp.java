@@ -81,6 +81,9 @@ public class MiniApp extends BaseEntity {
 
     private Integer mpRestore;
 
+    /** 小程序显示 AI 解析（1 显示 0 隐藏；还要填了 Key、题库开了才显示；网页端不用） */
+    private Integer mpAi;
+
     private Integer sort;
 
     public boolean isMini() {

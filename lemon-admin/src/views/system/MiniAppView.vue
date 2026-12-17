@@ -29,7 +29,7 @@ function moduleText(row: api.MiniApp) {
 }
 /** 小程序打开了哪些入口 */
 function switchText(row: api.MiniApp) {
-  const on = [row.mpPay && '购买', row.mpActivation && '激活码', row.mpRestore && '恢复错题'].filter(Boolean)
+  const on = [row.mpPay && '购买', row.mpActivation && '激活码', row.mpRestore && '恢复错题', row.mpAi && 'AI 解析'].filter(Boolean)
   return on.length ? on.join('、') : '都关闭'
 }
 const themeName = (t: string | null) => (t ? (THEME_PRESETS.find((p) => p.key === t)?.name ?? t) : '')

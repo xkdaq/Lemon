@@ -44,6 +44,7 @@ const emptyForm = (): Required<api.MiniAppSave> => ({
   mpPay: false,
   mpActivation: false,
   mpRestore: false,
+  mpAi: false,
 })
 const form = reactive(emptyForm())
 const formRef = ref<FormInstance>()
@@ -76,6 +77,7 @@ function fill(row: api.MiniApp | null) {
           mpPay: row.mpPay,
           mpActivation: row.mpActivation,
           mpRestore: row.mpRestore,
+          mpAi: row.mpAi,
         }
       : {},
   )
@@ -371,6 +373,10 @@ onBeforeUnmount(() => {
             <el-form-item label="恢复错题入口">
               <el-switch v-model="form.mpRestore" active-text="显示" inactive-text="隐藏" />
               <div class="form-hint">「恢复老系统错题」，只有导入过老系统数据才有用</div>
+            </el-form-item>
+            <el-form-item label="AI 解析">
+              <el-switch v-model="form.mpAi" active-text="显示" inactive-text="隐藏" />
+              <div class="form-hint">带 AI 生成内容的版本提审可能要「深度合成」类目资质，没办下来前建议关闭；打开后还要填了 DeepSeek Key、题库开了 AI 解析才显示</div>
             </el-form-item>
           </section>
 
