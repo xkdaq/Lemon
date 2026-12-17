@@ -157,6 +157,11 @@ async function openDay(d: CalendarDay) {
 }
 
 const isToday = (d: CalendarDay) => d.day === localToday()
+
+// ==================== 排行 ====================
+
+/** 自己在榜单里时直接在那一行标出来；不在榜单里（排名靠后）才在榜首单独显示一行 */
+const meInList = computed(() => !!me.value && rank.value.some((r) => r.userId === me.value!.userId))
 </script>
 
 <template>
@@ -218,15 +223,16 @@ const isToday = (d: CalendarDay) => d.day === localToday()
 
     <view class="card">
       <view class="card-title">打卡排行</view>
-      <view v-if="me" class="rank-row mine">
+      <view v-if="me && !meInList" class="rank-row mine pinned">
         <text class="rank-no">{{ me.rank }}</text>
+        <image v-if="me.avatar" class="avatar" :src="assetUrl(me.avatar)" mode="aspectFill" />
         <text class="rank-name">我</text>
         <text class="rank-days">{{ me.days }} 天</text>
       </view>
-      <view v-for="r in rank" :key="r.userId" class="rank-row">
+      <view v-for="r in rank" :key="r.userId" class="rank-row" :class="{ mine: me && r.userId === me.userId }">
         <text class="rank-no" :class="{ top: r.rank <= 3 }">{{ r.rank }}</text>
         <image v-if="r.avatar" class="avatar" :src="assetUrl(r.avatar)" mode="aspectFill" />
-        <text class="rank-name">{{ r.nickname }}</text>
+        <text class="rank-name">{{ me && r.userId === me.userId ? '我' : r.nickname }}</text>
         <text class="rank-days">{{ r.days }} 天</text>
       </view>
       <view v-if="!rank.length" class="muted empty-rank">还没有人打卡，来做第一个吧</view>
@@ -412,11 +418,15 @@ const isToday = (d: CalendarDay) => d.day === localToday()
 .rank-row:last-child {
   border-bottom: none;
 }
+/* 自己那一行：底色向两边多铺 16rpx，内容和其他行对齐 */
 .rank-row.mine {
+  margin: 0 -16rpx;
+  padding: 20rpx 16rpx;
   background: $lemon-spark-soft;
   border-radius: 18rpx;
-  padding: 18rpx 16rpx;
-  border-bottom: none;
+  border-bottom-color: transparent;
+}
+.rank-row.mine.pinned {
   margin-bottom: 10rpx;
 }
 .rank-no {
