@@ -24,24 +24,33 @@ onShow(refresh)
 
 <template>
   <view v-if="info && !info.active && showPay && info.buyable" class="access-banner" @click="goBuy(info.moduleId)">
-    <view class="text">
-      <view class="title">「{{ info.name }}」未开通</view>
-      <view class="sub">{{ trial > 0 ? `每个章节可以免费试做前 ${trial} 题，开通后可刷全部题目` : '开通后才能刷题' }}</view>
+    <view class="accent-bar" />
+    <view class="body">
+      <view class="text">
+        <view class="title">「{{ info.name }}」未开通</view>
+        <view class="sub">{{ trial > 0 ? `每章可免费试做前 ${trial} 题，开通后解锁全部` : '开通后才能刷题' }}</view>
+      </view>
+      <text class="cta">去开通</text>
     </view>
-    <text class="btn">去开通</text>
   </view>
   <view v-else-if="info && !info.active && showActivation" class="access-banner" @click="goActivate(info.moduleId)">
-    <view class="text">
-      <view class="title">「{{ info.name }}」未激活</view>
-      <view class="sub">{{ trial > 0 ? `每个章节可以免费试做前 ${trial} 题，激活后可刷全部题目` : '激活后才能刷题' }}</view>
+    <view class="accent-bar" />
+    <view class="body">
+      <view class="text">
+        <view class="title">「{{ info.name }}」未激活</view>
+        <view class="sub">{{ trial > 0 ? `每章可免费试做前 ${trial} 题，激活后解锁全部` : '激活后才能刷题' }}</view>
+      </view>
+      <text class="cta">去激活</text>
     </view>
-    <text class="btn">去激活</text>
   </view>
   <!-- 小程序隐藏激活码入口时：只说明可以试做，不引导激活 -->
   <view v-else-if="info && !info.active" class="access-banner">
-    <view class="text">
-      <view class="title">「{{ info.name }}」暂未开通</view>
-      <view class="sub">{{ trial > 0 ? `每个章节可以免费试做前 ${trial} 题` : '暂时只能浏览题库目录' }}</view>
+    <view class="accent-bar" />
+    <view class="body">
+      <view class="text">
+        <view class="title">「{{ info.name }}」暂未开通</view>
+        <view class="sub">{{ trial > 0 ? `每章可免费试做前 ${trial} 题` : '暂时只能浏览题库目录' }}</view>
+      </view>
     </view>
   </view>
 </template>
@@ -49,33 +58,50 @@ onShow(refresh)
 <style lang="scss" scoped>
 .access-banner {
   display: flex;
+  align-items: stretch;
+  margin: 20rpx 32rpx 0;
+  border-radius: $lemon-radius;
+  background: $lemon-surface;
+  overflow: hidden;
+}
+.access-banner:active {
+  opacity: 0.85;
+}
+.accent-bar {
+  width: 8rpx;
+  flex-shrink: 0;
+  background: $lemon-spark;
+}
+.body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
   align-items: center;
   gap: 20rpx;
-  margin: 24rpx 32rpx 0;
   padding: 24rpx 28rpx;
-  border-radius: 20rpx;
-  background: var(--accent-soft);
-  border: 1px solid $lemon-primary;
 }
 .text {
   flex: 1;
+  min-width: 0;
 }
 .title {
-  font-size: 28rpx;
+  font-size: 27rpx;
   font-weight: 600;
   color: $lemon-text;
 }
 .sub {
-  margin-top: 6rpx;
-  font-size: 24rpx;
-  color: $lemon-muted;
+  margin-top: 4rpx;
+  font-size: 23rpx;
+  color: $lemon-muted-light;
 }
-.btn {
+.cta {
   flex-shrink: 0;
-  padding: 10rpx 24rpx;
+  padding: 10rpx 26rpx;
   border-radius: 999rpx;
-  background: $lemon-primary;
-  color: #fff;
+  background: $lemon-btn-bg;
+  color: $lemon-btn-fg;
   font-size: 24rpx;
+  font-weight: 500;
+  line-height: 1.4;
 }
 </style>

@@ -51,18 +51,19 @@ const open = ref(false)
   align-items: center;
   gap: 8rpx;
   font-size: 24rpx;
-  color: $lemon-primary;
+  color: $lemon-muted;
 }
 .arrow {
   display: inline-block;
   transform: rotate(90deg);
   transition: transform 0.2s;
+  color: $lemon-muted-light;
 }
 .arrow.up {
   transform: rotate(-90deg);
 }
 .list {
-  margin-top: 16rpx;
+  margin-top: 20rpx;
   border-top: 1px solid $lemon-line;
 }
 .item {
@@ -80,10 +81,12 @@ const open = ref(false)
   margin-bottom: 12rpx;
 }
 .item-name {
-  font-size: 28rpx;
+  font-size: 27rpx;
+  color: $lemon-text;
 }
 .item-btn {
   font-size: 24rpx;
-  color: $lemon-primary;
+  font-weight: 500;
+  color: $lemon-text;
 }
 </style>

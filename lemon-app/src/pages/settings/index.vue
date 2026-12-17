@@ -92,7 +92,7 @@ function openRecords() {
     <view class="card list-card">
       <view class="list-row" @click="openRecords">
         <view class="grow label">清除做题记录</view>
-        <text class="row-arrow">›</text>
+        <view class="ic ic-chevron" />
       </view>
     </view>
 
@@ -100,19 +100,19 @@ function openRecords() {
     <view class="card list-card">
       <view class="list-row" @click="openFeedback">
         <view class="grow label">意见反馈</view>
-        <text class="row-arrow">›</text>
+        <view class="ic ic-chevron" />
       </view>
       <view class="list-row" @click="openService">
         <view class="grow label">联系客服</view>
-        <text class="row-arrow">›</text>
+        <view class="ic ic-chevron" />
       </view>
       <view class="list-row" @click="openDoc('agreement')">
         <view class="grow label">用户协议</view>
-        <text class="row-arrow">›</text>
+        <view class="ic ic-chevron" />
       </view>
       <view class="list-row" @click="openDoc('privacy')">
         <view class="grow label">隐私政策</view>
-        <text class="row-arrow">›</text>
+        <view class="ic ic-chevron" />
       </view>
     </view>
   </view>
@@ -136,48 +136,47 @@ function openRecords() {
   display: flex;
   padding: 4rpx;
   border-radius: 999rpx;
-  background: $lemon-bg;
-  border: 1px solid $lemon-line;
+  background: $lemon-subtle;
 }
 .seg {
   padding: 10rpx 22rpx;
   border-radius: 999rpx;
-  font-size: 26rpx;
+  font-size: 24rpx;
+  font-weight: 500;
   color: $lemon-muted;
   white-space: nowrap;
 }
 .seg.on {
-  background: $lemon-primary;
-  color: #fff;
+  background: $lemon-btn-bg;
+  color: $lemon-btn-fg;
 }
 
-
-/* 开关 */
+/* 开关：深墨轨道 + 青柠圆点 */
 .switch {
   flex-shrink: 0;
   position: relative;
-  width: 88rpx;
-  height: 52rpx;
+  width: 84rpx;
+  height: 48rpx;
   border-radius: 999rpx;
-  background: $lemon-line;
+  background: $lemon-subtle;
   transition: background 0.2s;
 }
 .switch.on {
-  background: $lemon-primary;
+  background: $lemon-btn-bg;
 }
 .knob {
   position: absolute;
-  top: 6rpx;
-  left: 6rpx;
+  top: 4rpx;
+  left: 4rpx;
   width: 40rpx;
   height: 40rpx;
   border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.2);
-  transition: transform 0.2s;
+  background: $lemon-surface;
+  transition: transform 0.2s, background 0.2s;
 }
 .switch.on .knob {
   transform: translateX(36rpx);
+  background: $lemon-spark;
 }
 
 </style>

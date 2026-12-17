@@ -4,6 +4,7 @@ import { onPullDownRefresh, onReachBottom, onShow } from '@dcloudio/uni-app'
 import { listOrders, yuan, type Order } from '@/api/pay'
 import { isLoggedIn } from '@/utils/auth'
 import { usePageTheme } from '@/utils/settings'
+import EmptyState from '@/components/EmptyState.vue'
 
 /** 小程序：页面配色（深浅色 / 后台配色），见 utils/settings.ts */
 const themeStyle = usePageTheme()
@@ -60,7 +61,12 @@ const stateClass = (o: Order) =>
         <text class="amount">¥{{ yuan(o.paidAmount ?? o.amount) }}</text>
       </view>
     </view>
-    <view v-if="loaded && !list.length" class="empty muted">还没有订单</view>
+    <EmptyState
+      v-if="loaded && !list.length"
+      icon="order"
+      title="还没有订单"
+      desc="开通模块后的购买记录会显示在这里"
+    />
   </view>
 </template>
 

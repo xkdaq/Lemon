@@ -4,6 +4,7 @@ import { onLoad } from '@dcloudio/uni-app'
 import { SUBJECTS, getReciteBook, getReciteItems, setLabel, type ReciteBook, type ReciteItem } from '@/api/recite'
 import { subjectColor, useHideAnswer } from './shared'
 import { usePageTheme } from '@/utils/settings'
+import EmptyState from '@/components/EmptyState.vue'
 
 /** 小程序：页面配色（深浅色 / 后台配色），见 utils/settings.ts */
 const themeStyle = usePageTheme()
@@ -91,8 +92,8 @@ function openSeq(i: ReciteItem) {
             <view v-for="(c, ci) in i.cards" :key="ci" class="kv">
               · {{ c.q }}　<text class="ans" :class="{ hide: hidden(`p${i.id}-${ci}`) }" @click="reveal(`p${i.id}-${ci}`)">{{ c.a }}</text>
             </view>
-            <view v-if="i.mnemonic" class="mn">💡 {{ i.mnemonic }}</view>
-            <view v-if="i.tip" class="tip">🎯 {{ i.tip }}</view>
+            <view v-if="i.mnemonic" class="mn"><text class="recite-badge">口诀</text>{{ i.mnemonic }}</view>
+            <view v-if="i.tip" class="tip"><text class="recite-badge">技巧</text>{{ i.tip }}</view>
             <view class="src" @click="openSeq(i)">
               <text v-if="i.qtype" class="tag">{{ i.qtype }}</text>{{ setLabel(book, i.setNo) }} 第{{ i.no }}题 ›
             </view>
@@ -101,7 +102,7 @@ function openSeq(i: ReciteItem) {
       </view>
     </view>
 
-    <view v-if="loaded && !groups.length" class="empty muted">没有匹配的考点</view>
+    <EmptyState v-if="loaded && !groups.length" icon="search" title="没有匹配的考点" desc="换个关键词或切换筛选范围试试" compact />
   </view>
 </template>
 

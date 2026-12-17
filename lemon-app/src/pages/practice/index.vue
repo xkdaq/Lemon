@@ -574,16 +574,16 @@ function onTouchEnd(e: TouchEvent) {
     <!-- 底部操作 -->
     <view class="bottombar">
       <view class="bar-item" @click="toggleFavorite">
-        <text class="icon" :class="{ fav: current?.favorited }">{{ current?.favorited ? '★' : '☆' }}</text>
-        <text>收藏</text>
+        <view class="ic" :class="current?.favorited ? 'ic-star-fill' : 'ic-star'" />
+        <text class="bar-label" :class="{ fav: current?.favorited }">收藏</text>
       </view>
       <view class="bar-item" @click="reportError">
-        <text class="icon">✎</text>
-        <text>纠错</text>
+        <view class="ic ic-edit" />
+        <text class="bar-label">纠错</text>
       </view>
       <view class="bar-item" @click="cardVisible = true">
-        <text class="icon">▦</text>
-        <text>答题卡</text>
+        <view class="ic ic-grid" />
+        <text class="bar-label">答题卡</text>
       </view>
       <button class="nav-btn" :disabled="index === 0" @click="goTo(index - 1)">上一题</button>
       <button v-if="!isLast" class="nav-btn primary" @click="goTo(index + 1)">下一题</button>
@@ -621,59 +621,65 @@ function onTouchEnd(e: TouchEvent) {
 <style lang="scss" scoped>
 .practice {
   min-height: 100vh;
-  padding-bottom: 140rpx;
+  padding-bottom: 148rpx;
   box-sizing: border-box;
 }
 .topbar {
   display: flex;
   align-items: center;
   gap: 16rpx;
-  padding: 20rpx 28rpx;
+  padding: 18rpx 32rpx;
   background: $lemon-surface;
-  font-size: 26rpx;
+  border-bottom: 1px solid $lemon-line;
+  font-size: 25rpx;
 }
 .mode-tag {
-  padding: 4rpx 14rpx;
-  border-radius: 8rpx;
-  background: $lemon-primary-light;
-  color: $lemon-primary;
+  padding: 4rpx 16rpx;
+  border-radius: 10rpx;
+  background: $lemon-subtle;
+  color: $lemon-muted;
   font-size: 22rpx;
+  font-weight: 500;
 }
 .mode-switch {
   display: flex;
   padding: 4rpx;
   border-radius: 999rpx;
-  background: $lemon-bg;
-  border: 1px solid $lemon-line;
+  background: $lemon-subtle;
 }
 .seg {
-  padding: 6rpx 24rpx;
+  padding: 8rpx 26rpx;
   border-radius: 999rpx;
   font-size: 24rpx;
+  font-weight: 500;
   color: $lemon-muted;
 }
 .seg.on {
-  background: $lemon-primary;
-  color: #fff;
+  background: $lemon-btn-bg;
+  color: $lemon-btn-fg;
 }
 .mode-tag.mode-3 {
-  background: $lemon-bg;
-  color: $lemon-key;
+  background: $lemon-spark-soft;
+  color: $lemon-spark-text;
 }
 .mode-tag.mode-2 {
-  background: $lemon-primary-light;
-  color: $lemon-primary;
+  background: $lemon-subtle;
+  color: $lemon-text;
 }
 .progress {
   margin-left: auto;
-  color: $lemon-muted;
+  color: $lemon-text;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 .restart {
-  color: $lemon-primary;
+  color: $lemon-muted-light;
+  font-size: 24rpx;
 }
 .timer {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
+  color: $lemon-text;
 }
 .timer.urgent {
   color: $lemon-danger;
@@ -684,32 +690,40 @@ function onTouchEnd(e: TouchEvent) {
 .q-head {
   display: flex;
   justify-content: space-between;
-  margin-bottom: 16rpx;
+  align-items: center;
+  margin-bottom: 20rpx;
 }
 .q-type {
-  font-size: 24rpx;
-  color: $lemon-primary;
-  background: $lemon-primary-light;
-  padding: 2rpx 12rpx;
-  border-radius: 6rpx;
+  font-size: 22rpx;
+  font-weight: 500;
+  color: $lemon-muted;
+  background: $lemon-subtle;
+  padding: 4rpx 16rpx;
+  border-radius: 10rpx;
 }
 .stem {
   font-size: calc(32rpx * var(--fs, 1));
-  line-height: 1.7;
+  line-height: 1.72;
+  color: $lemon-text;
 }
 .options {
-  margin-top: 28rpx;
+  margin-top: 30rpx;
 }
 .option {
   display: flex;
   align-items: flex-start;
   gap: 20rpx;
-  padding: 24rpx;
-  margin-bottom: 20rpx;
-  border: 1px solid $lemon-line;
-  border-radius: 16rpx;
-  font-size: calc(30rpx * var(--fs, 1));
-  line-height: 1.5;
+  padding: 24rpx 26rpx;
+  margin-bottom: 18rpx;
+  border: 2rpx solid transparent;
+  background: $lemon-bg;
+  border-radius: 22rpx;
+  font-size: calc(29rpx * var(--fs, 1));
+  line-height: 1.55;
+  color: $lemon-text;
+}
+.option:active {
+  opacity: 0.8;
 }
 .option-key {
   flex-shrink: 0;
@@ -718,20 +732,21 @@ function onTouchEnd(e: TouchEvent) {
   line-height: 48rpx;
   text-align: center;
   border-radius: 50%;
-  background: $lemon-line;
+  background: $lemon-surface;
+  color: $lemon-text;
   font-weight: 600;
-  font-size: 26rpx;
+  font-size: 25rpx;
 }
 .option.is-selected {
-  border-color: $lemon-primary;
-  background: $lemon-primary-light;
+  border-color: $lemon-text;
+  background: $lemon-subtle;
 }
 .option.is-selected .option-key {
-  background: $lemon-primary;
-  color: #fff;
+  background: $lemon-btn-bg;
+  color: $lemon-btn-fg;
 }
 .option.is-correct {
-  border-color: $lemon-success;
+  border-color: transparent;
   background: $lemon-success-soft;
 }
 .option.is-correct .option-key {
@@ -739,7 +754,7 @@ function onTouchEnd(e: TouchEvent) {
   color: #fff;
 }
 .option.is-wrong {
-  border-color: $lemon-danger;
+  border-color: transparent;
   background: $lemon-danger-soft;
 }
 .option.is-wrong .option-key {
@@ -747,33 +762,36 @@ function onTouchEnd(e: TouchEvent) {
   color: #fff;
 }
 .primary-btn {
-  margin-top: 16rpx;
-  background: $lemon-primary;
-  color: #fff;
+  margin-top: 18rpx;
+  background: $lemon-btn-bg;
+  color: $lemon-btn-fg;
   border-radius: 999rpx;
-  font-size: 30rpx;
+  font-size: 29rpx;
+  font-weight: 500;
 }
 .primary-btn.ghost {
-  background: $lemon-primary-light;
-  color: $lemon-primary;
+  background: $lemon-subtle;
+  color: $lemon-text;
 }
 .tip {
   margin-top: 24rpx;
-  padding: 20rpx;
+  padding: 22rpx 24rpx;
   background: $lemon-bg;
-  border-radius: 12rpx;
+  border-radius: 16rpx;
   color: $lemon-muted;
-  font-size: 26rpx;
+  font-size: 25rpx;
 }
 .analysis {
   margin-top: 32rpx;
-  padding-top: 24rpx;
-  border-top: 1px dashed $lemon-line;
+  padding-top: 28rpx;
+  border-top: 1px solid $lemon-line;
   font-size: calc(28rpx * var(--fs, 1));
-  line-height: 1.7;
+  line-height: 1.72;
+  color: $lemon-text;
 }
 .answer-line {
   margin-bottom: 12rpx;
+  font-size: 27rpx;
 }
 .right {
   color: $lemon-success;
@@ -796,11 +814,12 @@ function onTouchEnd(e: TouchEvent) {
 .note-title {
   font-weight: 600;
   font-size: calc(28rpx * var(--fs, 1));
+  color: $lemon-text;
 }
 .note-action {
   margin-left: auto;
-  color: $lemon-primary;
-  font-size: 26rpx;
+  color: $lemon-muted;
+  font-size: 25rpx;
 }
 .note-text {
   margin-top: 12rpx;
@@ -818,26 +837,28 @@ function onTouchEnd(e: TouchEvent) {
 .note-img {
   width: 160rpx;
   height: 160rpx;
-  border-radius: 10rpx;
+  border-radius: 12rpx;
 }
 .analysis-head {
   display: flex;
   align-items: center;
-  margin: 8rpx 0;
+  margin: 12rpx 0 8rpx;
 }
 .analysis-title {
   font-weight: 600;
+  color: $lemon-text;
 }
 .copy-btn {
   margin-left: auto;
   font-size: 24rpx;
-  color: $lemon-primary;
+  color: $lemon-muted-light;
   padding: 4rpx 0 4rpx 24rpx;
 }
 .stat-line {
-  margin-bottom: 12rpx;
-  font-size: 24rpx;
-  color: $lemon-muted;
+  margin-bottom: 14rpx;
+  font-size: 23rpx;
+  color: $lemon-muted-light;
+  font-variant-numeric: tabular-nums;
 }
 .self-assess {
   margin-top: 28rpx;
@@ -845,20 +866,22 @@ function onTouchEnd(e: TouchEvent) {
 }
 .self-btns {
   display: flex;
-  gap: 24rpx;
+  gap: 20rpx;
   margin-top: 16rpx;
 }
 .assess-btn {
   flex: 1;
   border-radius: 999rpx;
-  font-size: 28rpx;
-  color: #fff;
+  font-size: 27rpx;
+  font-weight: 500;
 }
 .assess-btn.right {
-  background: $lemon-success;
+  background: $lemon-success-soft;
+  color: $lemon-success;
 }
 .assess-btn.wrong {
-  background: $lemon-danger;
+  background: $lemon-danger-soft;
+  color: $lemon-danger;
 }
 .assessed {
   margin-top: 16rpx;
@@ -878,9 +901,9 @@ function onTouchEnd(e: TouchEvent) {
   display: flex;
   align-items: center;
   gap: 16rpx;
-  padding: 16rpx 24rpx calc(16rpx + env(safe-area-inset-bottom));
+  padding: 18rpx 28rpx calc(18rpx + env(safe-area-inset-bottom));
   background: $lemon-surface;
-  box-shadow: 0 -2rpx 12rpx rgba(0, 0, 0, 0.05);
+  border-top: 1px solid $lemon-line;
   box-sizing: border-box;
   z-index: 10;
 }
@@ -888,33 +911,38 @@ function onTouchEnd(e: TouchEvent) {
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 4rpx;
   font-size: 20rpx;
   color: $lemon-muted;
-  width: 80rpx;
+  width: 76rpx;
 }
-.icon {
-  font-size: 36rpx;
+.bar-item:active {
+  opacity: 0.7;
+}
+.bar-label {
   line-height: 1.2;
 }
-.icon.fav {
-  color: $lemon-primary;
+.bar-label.fav {
+  color: $lemon-spark-text;
 }
 .nav-btn {
   flex: 1;
   margin: 0;
-  font-size: 28rpx;
+  font-size: 26rpx;
+  font-weight: 500;
+  line-height: 76rpx;
   border-radius: 999rpx;
-  background: $lemon-line;
+  background: $lemon-subtle;
   color: $lemon-text;
 }
 .nav-btn.primary {
-  background: $lemon-primary;
-  color: #fff;
+  background: $lemon-btn-bg;
+  color: $lemon-btn-fg;
 }
 .mask {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(0, 0, 0, 0.42);
   z-index: 20;
   display: flex;
   align-items: flex-end;
@@ -924,8 +952,8 @@ function onTouchEnd(e: TouchEvent) {
   width: 100%;
   max-width: 750px;
   background: $lemon-surface;
-  border-radius: 24rpx 24rpx 0 0;
-  padding: 32rpx 32rpx calc(32rpx + env(safe-area-inset-bottom));
+  border-radius: 36rpx 36rpx 0 0;
+  padding: 36rpx 32rpx calc(32rpx + env(safe-area-inset-bottom));
   box-sizing: border-box;
 }
 .sheet-head {
@@ -936,19 +964,21 @@ function onTouchEnd(e: TouchEvent) {
 .sheet-title {
   font-size: 32rpx;
   font-weight: 600;
+  color: $lemon-text;
 }
 .legend {
   display: flex;
   align-items: center;
   gap: 8rpx;
-  margin: 16rpx 0;
+  margin: 16rpx 0 20rpx;
+  font-size: 23rpx;
 }
 .dot {
   display: inline-block;
-  width: 20rpx;
-  height: 20rpx;
-  border-radius: 6rpx;
-  background: $lemon-line;
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  background: $lemon-subtle;
   margin-left: 16rpx;
 }
 .grid-scroll {
@@ -957,50 +987,58 @@ function onTouchEnd(e: TouchEvent) {
 .grid {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  gap: 16rpx;
-  padding: 8rpx 0 24rpx;
+  gap: 18rpx;
+  padding: 8rpx 0 28rpx;
 }
 .cell {
-  height: 72rpx;
-  line-height: 72rpx;
+  width: 76rpx;
+  height: 76rpx;
+  line-height: 76rpx;
+  margin: 0 auto;
   text-align: center;
-  border-radius: 12rpx;
-  background: $lemon-line;
+  border-radius: 50%;
+  background: $lemon-subtle;
+  color: $lemon-muted;
   font-size: 26rpx;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 .cell.is-current,
 .dot.is-current {
-  outline: 3rpx solid $lemon-primary;
+  box-shadow: inset 0 0 0 3rpx $lemon-text;
+  color: $lemon-text;
 }
 .is-correct.cell,
 .dot.is-correct {
-  background: $lemon-success;
-  color: #fff;
+  background: $lemon-success-soft;
+  color: $lemon-success;
 }
 .is-wrong.cell,
 .dot.is-wrong {
-  background: $lemon-danger;
-  color: #fff;
+  background: $lemon-danger-soft;
+  color: $lemon-danger;
 }
 .is-answered.cell,
 .dot.is-answered {
-  background: $lemon-primary;
-  color: #fff;
+  background: $lemon-btn-bg;
+  color: $lemon-btn-fg;
 }
 .trial-tip {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 16rpx;
-  margin: 0 32rpx 16rpx;
-  padding: 16rpx 24rpx;
-  border-radius: 16rpx;
-  background: var(--accent-soft);
+  margin: 20rpx 32rpx 0;
+  padding: 18rpx 24rpx;
+  border-radius: 20rpx;
+  background: $lemon-surface;
+  border-left: 8rpx solid $lemon-spark;
   font-size: 24rpx;
   color: $lemon-text;
 }
 .trial-link {
   flex-shrink: 0;
-  color: $lemon-primary;
+  font-weight: 500;
+  color: $lemon-spark-text;
 }
 </style>

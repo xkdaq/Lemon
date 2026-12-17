@@ -1,15 +1,15 @@
 import { ref } from 'vue'
 
-/** 科目标签颜色 */
+/** 科目标签颜色（克制低饱和度色板） */
 const SUBJECT_COLORS: Record<string, string> = {
-  马原: '#b5322a',
-  毛概: '#a8670d',
-  习思想: '#c2410c',
-  史纲: '#6b4f2a',
-  思法: '#2f7d4f',
-  时政: '#2563a8',
+  马原: '#9e473c',
+  毛概: '#9a6b24',
+  习思想: '#a8532a',
+  史纲: '#6d5841',
+  思法: '#3c7352',
+  时政: '#3b648f',
 }
-export const subjectColor = (s: string | null) => SUBJECT_COLORS[s ?? ''] ?? '#888888'
+export const subjectColor = (s: string | null) => SUBJECT_COLORS[s ?? ''] ?? '#7c827c'
 
 /** “遮住答案”开关：四个页面共用，记在本地 */
 const HIDE_KEY = 'recite.hideAnswer'

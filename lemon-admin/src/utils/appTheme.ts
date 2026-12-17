@@ -22,9 +22,9 @@ export interface ThemePreset {
 export const THEME_PRESETS: ThemePreset[] = [
   {
     key: 'paper',
-    name: '暖纸赭红',
-    light: { bg: '#f6f1e8', surface: '#fffdf8', text: '#2b2520', muted: '#8a7f73', line: '#e7dfd2', accent: '#b4432f', accentSoft: '#f6e3dc' },
-    dark: { bg: '#171412', surface: '#221e1b', text: '#ece5dc', muted: '#9b9086', line: '#36302b', accent: '#e0785f', accentSoft: '#3a2620' },
+    name: '素白墨青',
+    light: { bg: '#f5f6f5', surface: '#ffffff', text: '#181a18', muted: '#7c827c', line: '#eaece9', accent: '#181a18', accentSoft: '#f1f5e3' },
+    dark: { bg: '#111211', surface: '#1a1c1a', text: '#eceeeb', muted: '#989d98', line: '#272a27', accent: '#739129', accentSoft: '#252b17' },
   },
   {
     key: 'indigo',

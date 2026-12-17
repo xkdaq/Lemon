@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { getBanks, getCategories } from '@/api/content'
 import AccessBanner from '@/components/AccessBanner.vue'
+import EmptyState from '@/components/EmptyState.vue'
 import { BankType, type BankCategory, type QuestionBank } from '@/api/types'
 import { usePageTheme } from '@/utils/settings'
 
@@ -85,7 +86,7 @@ function openBank(b: QuestionBank) {
         <view v-if="b.intro" class="tile-intro">{{ b.intro }}</view>
       </view>
     </view>
-    <view v-if="loaded && !banks.length" class="empty">暂无题库，敬请期待</view>
+    <EmptyState v-if="loaded && !banks.length" icon="book" title="暂无题库" desc="该分类下的题库正在整理中，敬请期待" :compact="tabs.length > 0" />
   </view>
 </template>
 
@@ -95,61 +96,60 @@ function openBank(b: QuestionBank) {
   top: 0;
   z-index: 10;
   white-space: nowrap;
-  padding: 24rpx 32rpx 8rpx;
+  padding: 20rpx 32rpx 12rpx;
   background: $lemon-bg;
   box-sizing: border-box;
 }
 .chip {
   display: inline-block;
-  margin-right: 12rpx;
-  padding: 6rpx 28rpx;
-  border-radius: 99rpx;
-  border: 1px solid $lemon-line;
+  margin-right: 14rpx;
+  padding: 10rpx 28rpx;
+  border-radius: 999rpx;
   background: $lemon-surface;
   color: $lemon-muted;
-  font-size: 26rpx;
+  font-size: 25rpx;
+  font-weight: 500;
 }
 .chip-on {
-  background: $lemon-primary-light;
-  border-color: $lemon-primary;
-  color: $lemon-primary;
-  font-weight: 600;
+  background: $lemon-btn-bg;
+  color: $lemon-btn-fg;
 }
 /* 两列：小程序对 grid 支持不稳，用 flex 换行 */
 .grid {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  padding: 12rpx 32rpx 48rpx;
+  padding: 8rpx 32rpx 48rpx;
 }
 .tile {
   width: calc(50% - 10rpx);
   margin-top: 20rpx;
-  padding: 24rpx 24rpx 22rpx;
+  padding: 28rpx 26rpx 24rpx;
   box-sizing: border-box;
   background: $lemon-surface;
-  border: 1px solid $lemon-line;
   border-radius: $lemon-radius;
-  box-shadow: var(--shadow);
   display: flex;
   flex-direction: column;
+  min-height: 224rpx;
 }
 .tile:active {
-  opacity: 0.85;
+  opacity: 0.78;
 }
 .tile-tag {
   align-self: flex-start;
-  margin-bottom: 10rpx;
-  padding: 2rpx 14rpx;
-  border-radius: 99rpx;
-  background: $lemon-primary-light;
-  color: var(--accent);
-  font-size: 22rpx;
-  line-height: 1.6;
+  margin-bottom: 14rpx;
+  padding: 4rpx 14rpx;
+  border-radius: 10rpx;
+  background: $lemon-subtle;
+  color: $lemon-muted;
+  font-size: 21rpx;
+  font-weight: 500;
+  line-height: 1.5;
 }
 .tile-name {
   font-size: 30rpx;
   font-weight: 600;
+  color: $lemon-text;
   line-height: 1.4;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -159,13 +159,14 @@ function openBank(b: QuestionBank) {
 }
 .tile-meta {
   margin-top: auto;
-  padding-top: 12rpx;
-  color: var(--muted);
-  font-size: 24rpx;
+  padding-top: 20rpx;
+  color: $lemon-muted-light;
+  font-size: 23rpx;
+  font-variant-numeric: tabular-nums;
 }
 .tile-intro {
-  margin-top: 4rpx;
-  color: var(--muted);
+  margin-top: 6rpx;
+  color: $lemon-muted-light;
   font-size: 22rpx;
   line-height: 1.4;
   display: -webkit-box;

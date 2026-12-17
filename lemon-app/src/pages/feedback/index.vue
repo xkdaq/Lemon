@@ -98,10 +98,11 @@ async function submit() {
   width: 100%;
   height: 240rpx;
   font-size: 28rpx;
-  line-height: 1.6;
+  line-height: 1.65;
+  color: $lemon-text;
   background: $lemon-bg;
-  border-radius: 12rpx;
-  padding: 20rpx;
+  border-radius: 20rpx;
+  padding: 22rpx;
   box-sizing: border-box;
 }
 .count {
@@ -110,10 +111,11 @@ async function submit() {
 }
 .submit {
   margin-top: 20rpx;
-  background: $lemon-primary;
-  color: #fff;
+  background: $lemon-btn-bg;
+  color: $lemon-btn-fg;
   border-radius: 999rpx;
-  font-size: 30rpx;
+  font-size: 29rpx;
+  font-weight: 500;
 }
 .section {
   padding: 16rpx 32rpx 0;
@@ -145,14 +147,14 @@ async function submit() {
 }
 .reply {
   margin-top: 16rpx;
-  padding: 16rpx 20rpx;
-  background: $lemon-primary-light;
-  border-radius: 12rpx;
+  padding: 18rpx 22rpx;
+  background: $lemon-spark-soft;
+  border-radius: 16rpx;
   font-size: 26rpx;
   line-height: 1.6;
 }
 .reply-label {
-  color: $lemon-primary;
+  color: $lemon-spark-text;
   font-weight: 600;
 }
 </style>

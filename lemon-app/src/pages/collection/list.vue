@@ -5,6 +5,7 @@ import { onLoad, onReachBottom, onShow } from '@dcloudio/uni-app'
 import { getList, removeWrong, type CollectedQuestion, type Kind, type Scope } from '@/api/collection'
 import { unfavorite, qTypeLabel } from '@/api/practice'
 import { usePageTheme } from '@/utils/settings'
+import EmptyState from '@/components/EmptyState.vue'
 
 /** 小程序：页面配色（深浅色 / 后台配色），见 utils/settings.ts */
 const themeStyle = usePageTheme()
@@ -104,7 +105,13 @@ function startAll() {
       </view>
     </view>
 
-    <view v-if="!loading && !list.length" class="empty muted">这里还没有题目</view>
+    <EmptyState
+      v-if="!loading && !list.length"
+      :icon="kind === 'favorite' ? 'favorite' : 'wrong'"
+      :positive="kind === 'wrong'"
+      :title="kind === 'favorite' ? '这里还没有收藏题目' : '这里没有错题了'"
+      compact
+    />
     <view v-else-if="list.length && list.length >= total" class="end muted">没有更多了</view>
   </view>
 </template>
@@ -112,15 +119,17 @@ function startAll() {
 <style lang="scss" scoped>
 .head {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  padding: 24rpx 32rpx 0;
+  padding: 24rpx 34rpx 4rpx;
 }
 .start {
-  color: $lemon-primary;
-  font-size: 28rpx;
+  color: $lemon-text;
+  font-size: 26rpx;
+  font-weight: 500;
 }
 .item.unavailable {
-  opacity: 0.6;
+  opacity: 0.55;
 }
 .meta {
   display: flex;
@@ -129,11 +138,12 @@ function startAll() {
   margin-bottom: 12rpx;
 }
 .type {
-  font-size: 22rpx;
-  color: $lemon-primary;
-  background: $lemon-primary-light;
-  padding: 2rpx 12rpx;
-  border-radius: 6rpx;
+  font-size: 21rpx;
+  font-weight: 500;
+  color: $lemon-muted;
+  background: $lemon-subtle;
+  padding: 4rpx 14rpx;
+  border-radius: 10rpx;
   flex-shrink: 0;
 }
 .where {

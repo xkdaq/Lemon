@@ -4,6 +4,7 @@ import { onPullDownRefresh, onShow } from '@dcloudio/uni-app'
 import { listCamps, type CampCard } from '@/api/punch'
 import { assetUrl } from '@/utils/html'
 import { usePageTheme } from '@/utils/settings'
+import EmptyState from '@/components/EmptyState.vue'
 
 /** 小程序：页面配色（深浅色 / 后台配色），见 utils/settings.ts */
 const themeStyle = usePageTheme()
@@ -50,7 +51,7 @@ function open(c: CampCard) {
       <text v-else-if="c.joined" class="tag">今日待打卡</text>
       <text v-else class="tag">加入</text>
     </view>
-    <view v-if="loaded && !camps.length" class="empty">暂时没有打卡活动</view>
+    <EmptyState v-if="loaded && !camps.length" icon="calendar" title="暂时没有打卡活动" desc="新的刷题打卡营开启后会显示在这里" />
   </view>
 </template>
 
@@ -79,11 +80,11 @@ function open(c: CampCard) {
   font-size: 24rpx;
 }
 .tag-done {
-  background: $lemon-success-soft;
-  color: $lemon-success;
+  background: $lemon-spark-soft;
+  color: $lemon-spark-text;
 }
 .tag-muted {
-  background: $lemon-line;
-  color: $lemon-muted;
+  background: $lemon-subtle;
+  color: $lemon-muted-light;
 }
 </style>

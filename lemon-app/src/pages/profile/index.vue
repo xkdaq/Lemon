@@ -76,7 +76,7 @@ async function logout() {
       <view class="list-row" @click="editNickname">
         <view class="grow label">昵称</view>
         <text class="value">{{ user.nickname }}</text>
-        <text class="row-arrow">›</text>
+        <view class="ic ic-chevron" />
       </view>
       <view class="list-row" @click="copyUsername">
         <view class="grow label">用户名</view>
@@ -92,11 +92,11 @@ async function logout() {
       <view class="list-row" @click="go('/pages/settings/password')">
         <view class="grow label">{{ user.hasPassword ? '修改密码' : '设置密码' }}</view>
         <text v-if="!user.hasPassword" class="value warn">未设置</text>
-        <text class="row-arrow">›</text>
+        <view class="ic ic-chevron" />
       </view>
       <view class="list-row" @click="go('/pages/activate/index')">
         <view class="grow label">我的模块</view>
-        <text class="row-arrow">›</text>
+        <view class="ic ic-chevron" />
       </view>
     </view>
 
@@ -115,13 +115,13 @@ async function logout() {
   padding: 48rpx 0 16rpx;
 }
 .avatar {
-  width: 144rpx;
-  height: 144rpx;
+  width: 132rpx;
+  height: 132rpx;
   border-radius: 50%;
-  background: $lemon-primary-light;
-  color: $lemon-primary;
-  font-weight: 700;
-  font-size: 60rpx;
+  background: $lemon-subtle;
+  color: $lemon-text;
+  font-weight: 600;
+  font-size: 52rpx;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -150,7 +150,7 @@ async function logout() {
   font-family: ui-monospace, Menlo, monospace;
 }
 .warn {
-  color: $lemon-primary;
+  color: $lemon-spark-text;
 }
 .logout {
   text-align: center;

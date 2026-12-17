@@ -132,28 +132,31 @@ async function submit() {
   margin-top: 0;
 }
 .input {
-  padding: 20rpx 24rpx;
-  border: 1px solid $lemon-line;
-  border-radius: 16rpx;
+  padding: 22rpx 26rpx;
+  border-radius: 20rpx;
   background: $lemon-bg;
-  font-size: 30rpx;
+  color: $lemon-text;
+  font-size: 29rpx;
 }
 .methods {
   display: flex;
-  gap: 20rpx;
+  gap: 18rpx;
 }
 .method {
   flex: 1;
   padding: 18rpx 0;
   text-align: center;
-  border: 1px solid $lemon-line;
-  border-radius: 16rpx;
-  font-size: 28rpx;
+  background: $lemon-bg;
+  color: $lemon-muted;
+  border: 2rpx solid transparent;
+  border-radius: 20rpx;
+  font-size: 27rpx;
+  font-weight: 500;
 }
 .method.on {
-  border-color: $lemon-primary;
-  color: $lemon-primary;
-  background: var(--accent-soft);
+  border-color: $lemon-text;
+  color: $lemon-text;
+  background: $lemon-subtle;
 }
 .qr-row {
   display: flex;

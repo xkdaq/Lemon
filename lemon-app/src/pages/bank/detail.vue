@@ -8,6 +8,7 @@ import { goPractice } from '@/utils/nav'
 import ProgressBar from '@/components/ProgressBar.vue'
 import ChapterSections from '@/components/ChapterSections.vue'
 import AccessBanner from '@/components/AccessBanner.vue'
+import EmptyState from '@/components/EmptyState.vue'
 import { usePageTheme } from '@/utils/settings'
 
 /** 小程序：页面配色（深浅色 / 后台配色），见 utils/settings.ts */
@@ -72,21 +73,28 @@ function openCourse(c: Course) {
       <view class="section-label">选择科目</view>
       <view v-if="courses.length" class="card list-card">
         <view v-for="c in courses" :key="c.id" class="list-row" @click="openCourse(c)">
-          <text class="name">{{ c.name }}</text>
-          <text class="row-arrow">›</text>
+          <text class="name course-title">{{ c.name }}</text>
+          <view class="ic ic-chevron" />
         </view>
       </view>
-      <view v-else class="empty">暂无科目</view>
+      <EmptyState v-else icon="book" title="暂无科目" desc="题库内容正在整理中" />
     </template>
 
     <template v-else>
-      <view v-if="papers.length" class="hero">
-        <view class="hero-label">{{ bank.name }} · {{ papers.length }} 套</view>
-        <view><text class="hero-num">{{ total.done }}</text><text class="hero-unit">/ {{ total.total }} 题</text></view>
-        <view class="hero-sub">{{ total.done ? `正确率 ${accuracy}%` : '还没开始，挑一套试试' }} · 展开试卷可按题型练习</view>
-      </view>
-      <view v-if="papers.length" class="card">
-        <ProgressBar :total="total.total" :done="total.done" :correct="total.correct" />
+      <view v-if="papers.length" class="hero-summary">
+        <view class="hero-top">
+          <view>
+            <view class="hero-label">{{ bank.name }} · {{ papers.length }} 套</view>
+            <view class="hero-fig"><text class="hero-num">{{ total.done }}</text><text class="hero-unit">/ {{ total.total }} 题</text></view>
+          </view>
+          <view class="hero-right">
+            <view v-if="total.done" class="hero-acc">正确率 {{ accuracy }}%</view>
+            <view class="hero-sub">{{ total.done ? '展开可按题型练习' : '挑一套开始刷' }}</view>
+          </view>
+        </view>
+        <view class="hero-bar">
+          <ProgressBar :total="total.total" :done="total.done" :correct="total.correct" :show-text="false" />
+        </view>
       </view>
       <view class="section-label">选择试卷</view>
       <view v-for="p in papers" :key="p.id" class="card">
@@ -109,20 +117,52 @@ function openCourse(c: Course) {
           </template>
         </ChapterSections>
       </view>
-      <view v-if="!papers.length" class="empty">暂无试卷</view>
+      <EmptyState v-if="!papers.length" icon="book" title="暂无试卷" desc="试卷内容正在整理中" />
     </template>
   </view>
 </template>
 
 <style lang="scss" scoped>
+.hero-summary {
+  padding: 24rpx 32rpx 8rpx;
+}
+.hero-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+.hero-fig {
+  margin-top: 4rpx;
+}
+.hero-right {
+  text-align: right;
+  padding-bottom: 8rpx;
+}
+.hero-acc {
+  font-size: 24rpx;
+  font-weight: 500;
+  color: $lemon-spark-text;
+  font-variant-numeric: tabular-nums;
+}
+.hero-bar {
+  margin-top: 20rpx;
+}
+.course-title {
+  flex: 1;
+}
 /* 可点：回看最近一次考试 */
 .last-exam {
   padding: 6rpx 18rpx;
-  font-size: 24rpx;
+  font-size: 22rpx;
+  font-weight: 500;
+  background: $lemon-spark-soft;
+  color: $lemon-spark-text;
 }
 .name {
   font-size: 30rpx;
   font-weight: 600;
+  color: $lemon-text;
 }
 .paper-head {
   display: flex;
@@ -131,11 +171,11 @@ function openCourse(c: Course) {
   gap: 16rpx;
 }
 .paper-progress {
-  margin-top: 20rpx;
+  margin-top: 18rpx;
 }
 .paper-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 16rpx;
+  gap: 14rpx;
 }
 </style>

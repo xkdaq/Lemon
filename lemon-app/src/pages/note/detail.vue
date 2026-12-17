@@ -110,10 +110,12 @@ function preview(i: number) {
   margin-bottom: 16rpx;
 }
 .q-type {
-  padding: 2rpx 12rpx;
-  border-radius: 6rpx;
-  background: var(--accent-soft);
-  color: $lemon-primary;
+  padding: 4rpx 14rpx;
+  border-radius: 10rpx;
+  background: $lemon-subtle;
+  color: $lemon-muted;
+  font-size: 21rpx;
+  font-weight: 500;
 }
 .stem {
   font-size: 30rpx;
@@ -142,8 +144,8 @@ function preview(i: number) {
 }
 .analysis {
   margin-top: 24rpx;
-  padding-top: 20rpx;
-  border-top: 1px dashed $lemon-line;
+  padding-top: 24rpx;
+  border-top: 1px solid $lemon-line;
   font-size: 28rpx;
   line-height: 1.7;
 }
@@ -165,8 +167,8 @@ function preview(i: number) {
 }
 .note-action {
   margin-left: auto;
-  color: $lemon-primary;
-  font-size: 26rpx;
+  color: $lemon-muted;
+  font-size: 25rpx;
 }
 .note-text {
   margin-top: 16rpx;

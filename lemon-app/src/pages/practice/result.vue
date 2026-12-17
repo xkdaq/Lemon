@@ -55,29 +55,43 @@ function back() {
   <page-meta :page-style="themeStyle" />
   <!-- #endif -->
   <view v-if="result" class="result">
-    <view class="card hero">
-      <view class="muted">{{ result.chapterName ? `${result.chapterName} · ` : '' }}{{ modeLabel[result.mode] }}</view>
-      <view v-if="isExam" class="big">
-        <text class="num">{{ result.score ?? 0 }}</text><text class="unit"> / {{ result.totalScore }} 分</text>
+    <view class="card summary-card">
+      <view class="hero-block">
+        <view class="muted">{{ result.chapterName ? `${result.chapterName} · ` : '' }}{{ modeLabel[result.mode] }}</view>
+        <view v-if="isExam" class="big">
+          <text class="num">{{ result.score ?? 0 }}</text><text class="unit"> / {{ result.totalScore }} 分</text>
+        </view>
+        <view v-else class="big">
+          <text class="num">{{ accuracy }}</text><text class="unit">% 正确率</text>
+        </view>
+        <view v-if="isExam && result.subjectiveCount" class="muted note">
+          含 {{ result.subjectiveCount }} 道主观题未计分，请对照参考答案自查
+        </view>
+        <view v-else-if="result.wrongQuestionIds.length" class="status-pill">
+          <view class="status-dot" />
+          <text>本次答错 {{ result.wrongQuestionIds.length }} 题，已收录至错题集</text>
+        </view>
+        <view v-else-if="result.mode === Mode.WRONG && result.correct" class="status-pill">
+          <view class="status-dot" />
+          <text>连续答对达标后将自动移出错题集</text>
+        </view>
+        <view v-else-if="result.mode === Mode.PUNCH" class="status-pill">
+          <view class="status-dot" />
+          <text>打卡已完成，返回活动页查看日历</text>
+        </view>
       </view>
-      <view v-else class="big">
-        <text class="num">{{ accuracy }}</text><text class="unit">% 正确率</text>
-      </view>
-      <view v-if="isExam && result.subjectiveCount" class="muted note">
-        含 {{ result.subjectiveCount }} 道主观题未计分，请对照参考答案自查
-      </view>
-    </view>
 
-    <view class="card stats">
-      <view class="stat"><view class="v">{{ result.total }}</view><view class="muted">总题数</view></view>
-      <view class="stat"><view class="v">{{ result.answered }}</view><view class="muted">已作答</view></view>
-      <view class="stat"><view class="v right">{{ result.correct }}</view><view class="muted">答对</view></view>
-      <view class="stat"><view class="v wrong">{{ result.wrongQuestionIds.length }}</view><view class="muted">答错</view></view>
-      <view class="stat"><view class="v">{{ formatSeconds(result.costSeconds) }}</view><view class="muted">用时</view></view>
+      <view class="stats">
+        <view class="stat"><view class="v">{{ result.total }}</view><view class="stat-label">总题数</view></view>
+        <view class="stat"><view class="v">{{ result.answered }}</view><view class="stat-label">已作答</view></view>
+        <view class="stat"><view class="v right">{{ result.correct }}</view><view class="stat-label">答对</view></view>
+        <view class="stat"><view class="v wrong">{{ result.wrongQuestionIds.length }}</view><view class="stat-label">答错</view></view>
+        <view class="stat"><view class="v">{{ formatSeconds(result.costSeconds) }}</view><view class="stat-label">用时</view></view>
+      </view>
     </view>
 
     <view class="actions">
-      <view v-if="firstWrongIndex >= 0" class="act-main" @click="review(firstWrongIndex)">查看错题</view>
+      <view v-if="firstWrongIndex >= 0" class="act-main" @click="review(firstWrongIndex)">查看 {{ result.wrongQuestionIds.length }} 道错题</view>
       <view v-else class="act-main" @click="review(0)">查看全部解析</view>
       <view class="act-row">
         <view v-if="firstWrongIndex >= 0" class="act-sub" @click="review(0)">查看全部解析</view>
@@ -85,24 +99,30 @@ function back() {
       </view>
       <view class="act-back" @click="back">返回</view>
     </view>
-    <view v-if="result.wrongQuestionIds.length" class="muted foot">答错的题已自动加入错题集</view>
-    <view v-else-if="result.mode === Mode.WRONG && result.correct" class="muted foot">连续答对达到设定次数的题会自动移出错题集</view>
-    <view v-else-if="result.mode === Mode.PUNCH" class="muted foot">打卡已完成，返回活动页可查看打卡日历</view>
   </view>
 </template>
 
 <style lang="scss" scoped>
-.hero {
+.result {
+  padding-top: 12rpx;
+}
+.summary-card {
+  padding: 0;
+  overflow: hidden;
+}
+.hero-block {
   text-align: center;
-  padding: 40rpx 28rpx;
+  padding: 52rpx 32rpx 44rpx;
 }
 .big {
-  margin-top: 20rpx;
+  margin-top: 18rpx;
 }
 .num {
-  font-size: 80rpx;
-  font-weight: 700;
-  color: $lemon-primary;
+  font-size: 92rpx;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -2rpx;
+  color: $lemon-text;
   font-variant-numeric: tabular-nums;
 }
 .unit {
@@ -110,20 +130,49 @@ function back() {
   color: $lemon-muted;
 }
 .note {
-  margin-top: 12rpx;
+  margin-top: 16rpx;
+  font-size: 24rpx;
+}
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10rpx;
+  margin-top: 24rpx;
+  padding: 8rpx 22rpx;
+  border-radius: 999rpx;
+  background: $lemon-spark-soft;
+  color: $lemon-spark-text;
+  font-size: 23rpx;
+}
+.status-dot {
+  width: 11rpx;
+  height: 11rpx;
+  border-radius: 50%;
+  background: $lemon-spark;
 }
 .stats {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding: 28rpx 8rpx;
+  border-top: 1px solid $lemon-line;
 }
 .stat {
-  flex: 1;
   text-align: center;
+  border-right: 1px solid $lemon-line;
+}
+.stat:last-child {
+  border-right: none;
 }
 .v {
-  font-size: 32rpx;
+  font-size: 30rpx;
   font-weight: 600;
+  color: $lemon-text;
   margin-bottom: 6rpx;
   font-variant-numeric: tabular-nums;
+}
+.stat-label {
+  font-size: 21rpx;
+  color: $lemon-muted-light;
 }
 .right {
   color: $lemon-success;
@@ -132,7 +181,7 @@ function back() {
   color: $lemon-danger;
 }
 .actions {
-  padding: 8rpx 32rpx;
+  padding: 12rpx 32rpx 48rpx;
 }
 .act-main,
 .act-sub {
@@ -141,12 +190,16 @@ function back() {
   justify-content: center;
   height: 88rpx;
   border-radius: 999rpx;
-  font-size: 30rpx;
+  font-size: 29rpx;
+  font-weight: 500;
+}
+.act-main:active,
+.act-sub:active {
+  opacity: 0.78;
 }
 .act-main {
-  background: $lemon-primary;
-  color: #fff;
-  font-weight: 600;
+  background: $lemon-btn-bg;
+  color: $lemon-btn-fg;
 }
 .act-row {
   display: flex;
@@ -159,17 +212,13 @@ function back() {
 .act-sub {
   flex: 1;
   background: $lemon-surface;
-  border: 1px solid $lemon-line;
   color: $lemon-text;
 }
 .act-back {
   margin-top: 28rpx;
   text-align: center;
-  font-size: 28rpx;
-  color: $lemon-muted;
+  font-size: 27rpx;
+  color: $lemon-muted-light;
   padding: 12rpx;
-}
-.foot {
-  text-align: center;
 }
 </style>

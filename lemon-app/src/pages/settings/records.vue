@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { clearRecords, getRecords, type BankRecord } from '@/api/mine'
 import { usePageTheme } from '@/utils/settings'
+import EmptyState from '@/components/EmptyState.vue'
 
 /** 小程序：页面配色（深浅色 / 后台配色），见 utils/settings.ts */
 const themeStyle = usePageTheme()
@@ -62,7 +63,13 @@ async function doClear(includeWrong: boolean) {
         </view>
       </view>
     </template>
-    <view v-if="loaded && !list.length" class="empty">还没有做题记录</view>
+    <EmptyState
+      v-if="loaded && !list.length"
+      icon="records"
+      title="还没有做题记录"
+      desc="刷过的题库进度会出现在这里，可按题库单独重置"
+      compact
+    />
 
     <view v-if="target" class="sheet-mask" @click="target = null">
       <view class="sheet" @click.stop>
@@ -132,7 +139,6 @@ async function doClear(includeWrong: boolean) {
 }
 .sheet-option {
   background: $lemon-surface;
-  border: 1px solid $lemon-line;
   border-radius: $lemon-radius;
   padding: 28rpx 32rpx;
   margin-bottom: 20rpx;

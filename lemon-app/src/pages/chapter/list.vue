@@ -7,6 +7,7 @@ import { goPractice } from '@/utils/nav'
 import ProgressBar from '@/components/ProgressBar.vue'
 import ChapterSections from '@/components/ChapterSections.vue'
 import AccessBanner from '@/components/AccessBanner.vue'
+import EmptyState from '@/components/EmptyState.vue'
 import { usePageTheme } from '@/utils/settings'
 
 /** 小程序：页面配色（深浅色 / 后台配色），见 utils/settings.ts */
@@ -43,13 +44,20 @@ const accuracy = computed(() => (total.value.done ? Math.round((total.value.corr
   <!-- #endif -->
   <view>
     <AccessBanner :module-id="moduleId" />
-    <view v-if="chapters.length" class="hero">
-      <view class="hero-label">本科目 · {{ chapters.length }} 章</view>
-      <view><text class="hero-num">{{ total.done }}</text><text class="hero-unit">/ {{ total.total }} 题</text></view>
-      <view class="hero-sub">{{ total.done ? `正确率 ${accuracy}%` : '还没开始，从第一章刷起' }} · 展开章节可按题型练习</view>
-    </view>
-    <view v-if="chapters.length" class="card">
-      <ProgressBar :total="total.total" :done="total.done" :correct="total.correct" />
+    <view v-if="chapters.length" class="hero-summary">
+      <view class="hero-top">
+        <view>
+          <view class="hero-label">本科目 · {{ chapters.length }} 章</view>
+          <view class="hero-fig"><text class="hero-num">{{ total.done }}</text><text class="hero-unit">/ {{ total.total }} 题</text></view>
+        </view>
+        <view class="hero-right">
+          <view v-if="total.done" class="hero-acc">正确率 {{ accuracy }}%</view>
+          <view class="hero-sub">{{ total.done ? '展开可按题型练习' : '从第一章开始刷' }}</view>
+        </view>
+      </view>
+      <view class="hero-bar">
+        <ProgressBar :total="total.total" :done="total.done" :correct="total.correct" :show-text="false" />
+      </view>
     </view>
     <view v-for="c in chapters" :key="c.id" class="card">
       <view class="name">{{ c.name }}</view>
@@ -65,20 +73,46 @@ const accuracy = computed(() => (total.value.done ? Math.round((total.value.corr
         </template>
       </ChapterSections>
     </view>
-    <view v-if="loaded && !chapters.length" class="empty">暂无章节</view>
+    <EmptyState v-if="loaded && !chapters.length" icon="book" title="暂无章节" desc="该科目下的章节内容正在整理中" />
   </view>
 </template>
 
 <style lang="scss" scoped>
+.hero-summary {
+  padding: 24rpx 32rpx 12rpx;
+}
+.hero-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+.hero-fig {
+  margin-top: 4rpx;
+}
+.hero-right {
+  text-align: right;
+  padding-bottom: 8rpx;
+}
+.hero-acc {
+  font-size: 24rpx;
+  font-weight: 500;
+  color: $lemon-spark-text;
+  font-variant-numeric: tabular-nums;
+}
+.hero-bar {
+  margin-top: 20rpx;
+}
 .name {
   font-size: 30rpx;
   font-weight: 600;
+  color: $lemon-text;
 }
 .progress {
-  margin-top: 20rpx;
+  margin-top: 18rpx;
 }
 .actions {
   display: flex;
-  gap: 16rpx;
+  gap: 14rpx;
 }
 </style>

@@ -254,24 +254,32 @@ const isToday = (d: CalendarDay) => d.day === localToday()
   margin-top: 4rpx;
 }
 .stats {
-  display: flex;
-  margin: 28rpx 0 8rpx;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 24rpx 0 8rpx;
+  padding: 20rpx 0;
+  border-radius: 20rpx;
+  background: $lemon-bg;
 }
 .stat {
-  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
+  border-right: 1px solid $lemon-line;
+}
+.stat:last-child {
+  border-right: none;
 }
 .stat-num {
-  font-size: 40rpx;
-  font-weight: 700;
-  color: $lemon-primary;
+  font-size: 36rpx;
+  font-weight: 600;
+  color: $lemon-text;
   font-variant-numeric: tabular-nums;
 }
 .stat-label {
   font-size: 22rpx;
-  color: $lemon-muted;
+  color: $lemon-muted-light;
+  margin-top: 4rpx;
 }
 .main-btn {
   margin-top: 24rpx;
@@ -279,7 +287,8 @@ const isToday = (d: CalendarDay) => d.day === localToday()
 .card-title {
   font-size: 30rpx;
   font-weight: 600;
-  margin-bottom: 16rpx;
+  color: $lemon-text;
+  margin-bottom: 18rpx;
 }
 
 /* ---------- 日历 ---------- */
@@ -287,16 +296,18 @@ const isToday = (d: CalendarDay) => d.day === localToday()
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 16rpx;
+  margin-bottom: 18rpx;
 }
 .cal-title {
-  font-size: 30rpx;
+  font-size: 29rpx;
   font-weight: 600;
+  color: $lemon-text;
+  font-variant-numeric: tabular-nums;
 }
 .cal-nav {
-  font-size: 40rpx;
+  font-size: 38rpx;
   padding: 0 24rpx;
-  color: $lemon-primary;
+  color: $lemon-muted;
 }
 .cal-nav.disabled {
   color: $lemon-line;
@@ -309,12 +320,12 @@ const isToday = (d: CalendarDay) => d.day === localToday()
 .cal-week {
   text-align: center;
   font-size: 22rpx;
-  color: $lemon-muted;
-  padding-bottom: 4rpx;
+  color: $lemon-muted-light;
+  padding-bottom: 6rpx;
 }
 .cal-cell {
-  height: 84rpx;
-  border-radius: 16rpx;
+  height: 80rpx;
+  border-radius: 18rpx;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -323,52 +334,65 @@ const isToday = (d: CalendarDay) => d.day === localToday()
 }
 .cal-day {
   font-size: 26rpx;
+  font-weight: 500;
   line-height: 1.2;
 }
 .cal-mark {
-  font-size: 20rpx;
+  font-size: 19rpx;
   line-height: 1.2;
-  min-height: 24rpx;
+  min-height: 22rpx;
 }
 /* 不在活动期内（或早于加入日期）的日子淡化；未到的日子保持正常颜色 */
 .is-out .cal-day {
-  color: $lemon-muted;
-  opacity: 0.5;
+  color: $lemon-muted-light;
+  opacity: 0.45;
 }
 .is-rest {
-  color: $lemon-muted;
+  color: $lemon-muted-light;
 }
 .is-done {
-  background: $lemon-success-soft;
-  color: $lemon-success;
+  background: $lemon-spark-soft;
+  color: $lemon-spark-text;
 }
 .is-doing {
-  background: $lemon-primary-light;
-  color: $lemon-primary;
+  background: $lemon-subtle;
+  color: $lemon-text;
 }
 .is-missed {
   background: $lemon-danger-soft;
   color: $lemon-danger;
 }
 .is-todo {
-  background: $lemon-primary-light;
-  color: $lemon-primary;
+  background: $lemon-subtle;
+  color: $lemon-text;
 }
 .is-today {
-  box-shadow: inset 0 0 0 2rpx $lemon-primary;
+  box-shadow: inset 0 0 0 3rpx $lemon-text;
 }
 .legend {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8rpx;
   font-size: 22rpx;
-  margin-top: 20rpx;
+  color: $lemon-muted-light;
+  margin-top: 22rpx;
 }
 .dot {
-  width: 18rpx;
-  height: 18rpx;
-  border-radius: 6rpx;
-  margin-left: 12rpx;
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  margin-left: 16rpx;
+}
+.dot.is-done {
+  background: $lemon-spark;
+}
+.dot.is-missed {
+  background: $lemon-danger;
+}
+.dot.is-todo {
+  background: transparent;
+  box-shadow: inset 0 0 0 3rpx $lemon-text;
 }
 
 /* ---------- 介绍 / 排行 ---------- */
@@ -382,28 +406,28 @@ const isToday = (d: CalendarDay) => d.day === localToday()
   display: flex;
   align-items: center;
   gap: 16rpx;
-  padding: 18rpx 0;
+  padding: 20rpx 0;
   border-bottom: 1px solid $lemon-line;
 }
 .rank-row:last-child {
   border-bottom: none;
 }
 .rank-row.mine {
-  background: $lemon-primary-light;
-  border-radius: 16rpx;
+  background: $lemon-spark-soft;
+  border-radius: 18rpx;
   padding: 18rpx 16rpx;
   border-bottom: none;
-  margin-bottom: 8rpx;
+  margin-bottom: 10rpx;
 }
 .rank-no {
   width: 56rpx;
   text-align: center;
-  font-weight: 700;
-  color: $lemon-muted;
+  font-weight: 600;
+  color: $lemon-muted-light;
   font-variant-numeric: tabular-nums;
 }
 .rank-no.top {
-  color: $lemon-primary;
+  color: $lemon-spark-text;
 }
 .avatar {
   width: 56rpx;

@@ -116,6 +116,10 @@ function openIcp() {
   // #endif
 }
 
+function goLogin() {
+  uni.navigateTo({ url: '/pages/login/index' })
+}
+
 function continueLast() {
   uni.navigateTo({ url: `/pages/practice/index?sessionId=${lastSession.value!.sessionId}` })
 }
@@ -136,6 +140,15 @@ function openCamp(c: CampCard) {
 function openModule(m: ExamModule) {
   uni.navigateTo({ url: `/pages/bank/list?moduleId=${m.id}&name=${encodeURIComponent(m.name)}` })
 }
+
+function continuePercent(s: LastSession) {
+  if (!s.total) return 0
+  return Math.min(100, Math.round(((s.currentIndex + 1) / s.total) * 100))
+}
+
+function remainCount(s: LastSession) {
+  return Math.max(0, s.total - (s.currentIndex + 1))
+}
 </script>
 
 <template>
@@ -143,75 +156,115 @@ function openModule(m: ExamModule) {
   <page-meta :page-style="themeStyle" />
   <!-- #endif -->
   <view class="page">
-    <view v-if="stats" class="hero">
-      <view class="hero-label">今日作答</view>
-      <view><text class="hero-num">{{ stats.todayCount }}</text><text class="hero-unit">次</text></view>
-      <view class="hero-sub">
-        做过 {{ stats.questionTotal }} 题 · 正确率 {{ stats.accuracy }}%<text v-if="stats.streakDays"> · 连续 {{ stats.streakDays }} 天</text>
+    <!-- 顶部学习节奏区：无外框直铺画布 -->
+    <view v-if="stats" class="hero-row">
+      <view class="hero-left">
+        <view class="hero-label">今日作答</view>
+        <view class="hero-fig">
+          <text class="hero-num">{{ stats.todayCount }}</text>
+          <text class="hero-unit">次</text>
+        </view>
+      </view>
+      <view class="hero-right">
+        <view v-if="stats.streakDays" class="streak-inline">
+          <view class="spark-dot" />
+          <text class="streak-text">连续 {{ stats.streakDays }} 天</text>
+        </view>
+        <view class="hero-sub">已做 {{ stats.questionTotal }} 题 · 正确率 {{ stats.accuracy }}%</view>
       </view>
     </view>
-    <view v-else class="hero">
-      <view class="hero-label">{{ homeSlogan }}</view>
-      <view class="brand">{{ appName }}</view>
-      <view class="hero-sub">每天刷一点，登录后记录进度</view>
+    <view v-else class="hero-guest">
+      <view class="guest-slogan">{{ homeSlogan }}</view>
+      <view class="brand-row">
+        <text class="brand">{{ appName }}</text>
+        <view class="brand-dot" />
+      </view>
+      <view class="guest-foot">
+        <text class="guest-tip">每天刷一点，登录后同步进度</text>
+        <view class="guest-login" @click="goLogin">
+          <text>去登录</text>
+          <view class="ic ic-chevron" />
+        </view>
+      </view>
     </view>
 
+    <!-- 可选运营 Banner -->
     <swiper v-if="banners.length" class="banner" circular autoplay :indicator-dots="banners.length > 1" indicator-active-color="#fff">
       <swiper-item v-for="b in banners" :key="b.id" @click="openBanner(b)">
         <image class="banner-img" :src="assetUrl(b.image)" mode="aspectFill" />
       </swiper-item>
     </swiper>
 
-    <view v-if="notices.length" class="card notice" @click="openNotice">
-      <text class="tag">公告</text>
+    <!-- 细公告条 -->
+    <view v-if="notices.length" class="notice" @click="openNotice">
+      <view class="ic ic-bell" />
+      <text class="notice-label">公告</text>
       <view class="notice-box">
         <view class="notice-track" :class="{ scrolling: noticeScroll }" :style="{ animationDuration: `${noticeDuration}s` }">
           <text class="notice-item">{{ noticeText() }}</text>
           <text v-if="noticeScroll" class="notice-item">{{ noticeText() }}</text>
         </view>
       </view>
+      <view class="ic ic-chevron" />
     </view>
 
-    <view v-if="lastSession" class="card continue">
-      <view class="continue-bar">
-        <view class="continue-fill" :style="{ width: `${Math.round(((lastSession.currentIndex + 1) / lastSession.total) * 100)}%` }" />
+    <!-- 继续上次练习：单卡直达 + 底部青柠细进度条 -->
+    <view v-if="lastSession" class="card continue" @click="continueLast">
+      <view class="continue-body">
+        <view class="continue-top">
+          <text class="continue-bank">上次{{ modeLabel[lastSession.mode].replace('模式', '') }} · {{ lastSession.bankName }}</text>
+          <text class="continue-count">{{ lastSession.currentIndex + 1 }} / {{ lastSession.total }}</text>
+        </view>
+        <view class="continue-main">
+          <view class="continue-info">
+            <view class="continue-title">{{ lastSession.chapterName }}</view>
+            <view class="continue-meta">
+              {{ modeLabel[lastSession.mode] }}<text v-if="remainCount(lastSession) > 0"> · 剩余 {{ remainCount(lastSession) }} 题</text>
+            </view>
+          </view>
+          <view class="continue-pill">继续</view>
+        </view>
       </view>
-      <view class="btn btn-primary btn-block" @click="continueLast">
-        继续{{ modeLabel[lastSession.mode].replace('模式', '') }}：{{ lastSession.chapterName }}
-      </view>
-      <view class="muted continue-sub">
-        {{ lastSession.bankName }} · 第 {{ lastSession.currentIndex + 1 }}/{{ lastSession.total }} 题
+      <view class="continue-rail">
+        <view class="continue-fill" :style="{ width: `${continuePercent(lastSession)}%` }" />
       </view>
     </view>
 
+    <!-- 选择科目 -->
+    <view class="section-label">选择科目</view>
+    <view class="card list-card">
+      <view v-for="m in modules" :key="m.id" class="list-row" @click="openModule(m)">
+        <view class="module-badge">{{ m.name.slice(0, 1) }}</view>
+        <view class="module-name">{{ m.name }}</view>
+        <view class="ic ic-chevron" />
+      </view>
+    </view>
+
+    <!-- 每日打卡 -->
     <template v-if="camps.length">
       <view class="section-label punch-label">
         <text>每日打卡</text>
-        <text v-if="camps.length > HOME_CAMPS" class="more" @click="openAllCamps">全部 ›</text>
+        <view v-if="camps.length > HOME_CAMPS" class="more" @click="openAllCamps">
+          <text>全部</text>
+          <view class="ic ic-chevron" />
+        </view>
       </view>
       <view class="card list-card">
         <view v-for="c in camps.slice(0, HOME_CAMPS)" :key="c.id" class="list-row" @click="openCamp(c)">
-          <view class="module-main">
-            <view class="module-name">{{ c.name }}</view>
-            <view class="muted">每天 {{ c.questionCount }} 题 · {{ c.memberCount }} 人参加</view>
+          <view class="camp-main">
+            <view class="camp-name">{{ c.name }}</view>
+            <view class="camp-meta">每天 {{ c.questionCount }} 题 · {{ c.memberCount }} 人参加</view>
           </view>
-          <text v-if="c.todayDone" class="tag tag-done">已打卡</text>
-          <text v-else-if="c.joined" class="tag">去打卡</text>
-          <text class="row-arrow">›</text>
+          <view v-if="c.todayDone" class="pill-done">
+            <view class="ic ic-check" />
+            <text>已打卡</text>
+          </view>
+          <view v-else-if="c.joined" class="pill-todo">去打卡</view>
+          <view v-else class="ic ic-chevron" />
         </view>
       </view>
     </template>
 
-    <view class="section-label">选择科目</view>
-    <view class="card list-card">
-      <view v-for="m in modules" :key="m.id" class="list-row" @click="openModule(m)">
-        <view class="module-main">
-          <view class="module-name">{{ m.name }}</view>
-          <view class="muted">题库 · 模拟卷 · 章节练习</view>
-        </view>
-        <text class="row-arrow">›</text>
-      </view>
-    </view>
     <!-- #ifdef H5 -->
     <view v-if="icpNo" class="icp" @click="openIcp">{{ icpNo }}</view>
     <!-- #endif -->
@@ -219,12 +272,98 @@ function openModule(m: ExamModule) {
 </template>
 
 <style lang="scss" scoped>
-.brand {
-  font-size: 52rpx;
-  font-weight: 700;
-  line-height: 1.3;
-  color: $lemon-primary;
+.page {
+  padding-bottom: 48rpx;
 }
+
+/* 顶部已登录节奏区 */
+.hero-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 24rpx 32rpx 12rpx;
+}
+.hero-fig {
+  display: flex;
+  align-items: baseline;
+  margin-top: 4rpx;
+}
+.hero-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8rpx;
+  padding-bottom: 8rpx;
+}
+.streak-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 10rpx;
+}
+.spark-dot {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: $lemon-spark;
+}
+.streak-text {
+  font-size: 24rpx;
+  font-weight: 500;
+  color: $lemon-text;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 顶部未登录区 */
+.hero-guest {
+  padding: 28rpx 32rpx 12rpx;
+}
+.guest-slogan {
+  font-size: 24rpx;
+  color: $lemon-muted-light;
+}
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-top: 6rpx;
+}
+.brand {
+  font-size: 50rpx;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -1rpx;
+  color: $lemon-text;
+}
+.brand-dot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  background: $lemon-spark;
+  margin-top: 4rpx;
+}
+.guest-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12rpx;
+}
+.guest-tip {
+  font-size: 25rpx;
+  color: $lemon-muted;
+}
+.guest-login {
+  display: inline-flex;
+  align-items: center;
+  gap: 4rpx;
+  font-size: 25rpx;
+  font-weight: 500;
+  color: $lemon-text;
+}
+.guest-login:active {
+  opacity: 0.7;
+}
+
+/* Banner */
 .banner {
   margin: 24rpx 32rpx 0;
   height: 280rpx;
@@ -235,20 +374,26 @@ function openModule(m: ExamModule) {
   width: 100%;
   height: 100%;
 }
+
+/* 公告条 */
 .notice {
   display: flex;
   align-items: center;
-  gap: 14rpx;
-  /* 细横幅：比普通卡片矮 */
-  padding: 14rpx 24rpx;
-  margin-top: 16rpx;
-  margin-bottom: 16rpx;
-  font-size: 26rpx;
-  box-shadow: none;
+  gap: 12rpx;
+  margin: 24rpx 32rpx 0;
+  padding: 20rpx 24rpx;
+  background: $lemon-surface;
+  border-radius: 22rpx;
+  font-size: 25rpx;
+  color: $lemon-muted;
 }
-.notice .tag {
-  font-size: 20rpx;
-  padding: 0 12rpx;
+.notice:active {
+  opacity: 0.78;
+}
+.notice-label {
+  font-weight: 500;
+  color: $lemon-text;
+  flex-shrink: 0;
 }
 .notice-box {
   flex: 1;
@@ -277,43 +422,167 @@ function openModule(m: ExamModule) {
     transform: translateX(-50%);
   }
 }
-.continue-bar {
-  height: 6rpx;
-  background: $lemon-line;
-  border-radius: 4rpx;
+
+/* 继续上次练习 */
+.continue {
+  padding: 0;
+  margin-top: 24rpx;
+  margin-bottom: 8rpx;
   overflow: hidden;
-  margin-bottom: 24rpx;
+}
+.continue:active {
+  opacity: 0.85;
+}
+.continue-body {
+  padding: 30rpx 32rpx 28rpx;
+}
+.continue-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  font-size: 24rpx;
+  color: $lemon-muted-light;
+}
+.continue-bank {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.continue-count {
+  flex-shrink: 0;
+  color: $lemon-muted;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.continue-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24rpx;
+  margin-top: 20rpx;
+}
+.continue-info {
+  flex: 1;
+  min-width: 0;
+}
+.continue-title {
+  font-size: 31rpx;
+  font-weight: 600;
+  color: $lemon-text;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.continue-meta {
+  font-size: 24rpx;
+  color: $lemon-muted-light;
+  margin-top: 6rpx;
+}
+.continue-pill {
+  flex-shrink: 0;
+  padding: 12rpx 32rpx;
+  border-radius: 999rpx;
+  background: $lemon-btn-bg;
+  color: $lemon-btn-fg;
+  font-size: 25rpx;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.continue-rail {
+  height: 6rpx;
+  background: $lemon-subtle;
 }
 .continue-fill {
   height: 100%;
-  background: $lemon-primary;
+  background: $lemon-spark;
 }
-.continue-sub {
-  text-align: center;
-  margin-top: 16rpx;
-}
-.module-main {
-  flex: 1;
+
+/* 选择科目 */
+.module-badge {
+  width: 68rpx;
+  height: 68rpx;
+  border-radius: 18rpx;
+  background: $lemon-subtle;
+  color: $lemon-text;
+  font-size: 28rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 .module-name {
+  flex: 1;
+  min-width: 0;
   font-size: 30rpx;
-  font-weight: 600;
+  font-weight: 500;
+  color: $lemon-text;
 }
+
+/* 每日打卡 */
 .punch-label {
   display: flex;
+  align-items: center;
   justify-content: space-between;
 }
 .more {
-  color: $lemon-primary;
+  display: inline-flex;
+  align-items: center;
+  gap: 2rpx;
+  font-size: 24rpx;
+  font-weight: 400;
+  color: $lemon-muted;
 }
-.tag-done {
-  background: $lemon-success-soft;
-  color: $lemon-success;
+.camp-main {
+  flex: 1;
+  min-width: 0;
 }
+.camp-name {
+  font-size: 29rpx;
+  font-weight: 500;
+  color: $lemon-text;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.camp-meta {
+  font-size: 24rpx;
+  color: $lemon-muted-light;
+  margin-top: 4rpx;
+  font-variant-numeric: tabular-nums;
+}
+.pill-done {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6rpx;
+  padding: 8rpx 20rpx;
+  border-radius: 999rpx;
+  background: $lemon-spark-soft;
+  color: $lemon-spark-text;
+  font-size: 23rpx;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.pill-todo {
+  flex-shrink: 0;
+  padding: 8rpx 22rpx;
+  border-radius: 999rpx;
+  border: 1px solid $lemon-line;
+  color: $lemon-text;
+  font-size: 23rpx;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
 .icp {
   text-align: center;
   font-size: 22rpx;
-  color: $lemon-muted;
+  color: $lemon-muted-light;
   padding: 48rpx 0 24rpx;
 }
 </style>

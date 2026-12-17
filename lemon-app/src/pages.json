@@ -49,8 +49,8 @@
     "selectedColor": "@tabSelectedColor",
     "backgroundColor": "@tabBgColor",
     "borderStyle": "@tabBorderStyle",
-    "fontSize": "16px",
-    "height": "56px",
+    "fontSize": "11px",
+    "height": "54px",
     "list": [
       // 小程序按 theme.json 自动切换深色图标；H5 不支持图标变量，用固定路径，深色时由 utils/theme.ts 的 applyTabBar 换图标
       // #ifdef MP-WEIXIN

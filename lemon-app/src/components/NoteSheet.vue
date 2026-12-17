@@ -165,12 +165,12 @@ async function remove() {
 .input {
   width: 100%;
   height: 320rpx;
-  font-size: 30rpx;
-  line-height: 1.6;
+  font-size: 29rpx;
+  line-height: 1.65;
+  color: $lemon-text;
   background: $lemon-surface;
-  border: 1px solid $lemon-line;
-  border-radius: 16rpx;
-  padding: 20rpx;
+  border-radius: 20rpx;
+  padding: 24rpx;
   box-sizing: border-box;
 }
 .count {
@@ -238,9 +238,10 @@ async function remove() {
 .submit {
   flex: 1;
   margin: 0;
-  background: $lemon-primary;
-  color: #fff;
+  background: $lemon-btn-bg;
+  color: $lemon-btn-fg;
   border-radius: 999rpx;
-  font-size: 30rpx;
+  font-size: 29rpx;
+  font-weight: 500;
 }
 </style>

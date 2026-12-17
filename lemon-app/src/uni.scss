@@ -1,14 +1,21 @@
 /*
  * 全局 SCSS 变量（uni-app 自动注入每个页面）
- * 主题：暖纸色 + 赭红强调色；实际色值是 App.vue 里定义的 CSS 变量，随系统深色模式切换
+ * 主题：素白墨青（浅灰白画布 + 纯白卡片 + 深墨主操作 + 克制青柠点缀）；实际色值是 App.vue 里定义的 CSS 变量
  */
 $lemon-primary: var(--accent);
 $lemon-primary-light: var(--accent-soft);
 $lemon-bg: var(--bg);
 $lemon-surface: var(--surface);
+$lemon-subtle: var(--subtle);
 $lemon-line: var(--line);
 $lemon-text: var(--text);
 $lemon-muted: var(--muted);
+$lemon-muted-light: var(--muted-light);
+$lemon-btn-bg: var(--btn-bg);
+$lemon-btn-fg: var(--btn-fg);
+$lemon-spark: var(--spark);
+$lemon-spark-text: var(--spark-text);
+$lemon-spark-soft: var(--spark-soft);
 $lemon-key: var(--key);
 $lemon-success: var(--g2);
 $lemon-warning: var(--g1);
@@ -16,4 +23,4 @@ $lemon-danger: var(--g0);
 $lemon-success-soft: var(--g2-soft);
 $lemon-danger-soft: var(--g0-soft);
 $lemon-shadow: var(--shadow);
-$lemon-radius: 24rpx;
+$lemon-radius: 28rpx;

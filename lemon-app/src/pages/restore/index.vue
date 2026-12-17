@@ -136,17 +136,17 @@ const goWrong = () => uni.redirectTo({ url: '/pages/wrong/index' })
   line-height: 1.7;
 }
 .em {
-  color: $lemon-primary;
+  color: $lemon-text;
   font-weight: 600;
 }
 .input {
   margin: 28rpx 0 24rpx;
   height: 88rpx;
-  padding: 0 24rpx;
-  border: 1px solid $lemon-line;
+  padding: 0 26rpx;
   border-radius: 20rpx;
   background: $lemon-bg;
-  font-size: 30rpx;
+  color: $lemon-text;
+  font-size: 29rpx;
   letter-spacing: 1rpx;
 }
 .disabled {

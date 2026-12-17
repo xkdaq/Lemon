@@ -25,27 +25,29 @@ const accuracy = computed(() => (props.done > 0 ? Math.round((props.correct / pr
       <view class="correct" :style="{ width: `${correctPct}%` }" />
     </view>
     <view v-if="showText" class="text">
-      <text><text class="dot dot-total" />共 {{ total }} 题</text>
-      <text><text class="dot dot-done" />已刷 {{ Math.min(done, total) }}</text>
-      <text><text class="dot dot-correct" />正确率 {{ done ? `${accuracy}%` : '--' }}</text>
+      <text>共 {{ total }} 题</text>
+      <text class="sep">·</text>
+      <text>已刷 {{ Math.min(done, total) }}</text>
+      <text class="sep">·</text>
+      <text class="acc">正确率 {{ done ? `${accuracy}%` : '--' }}</text>
     </view>
   </view>
 </template>
 
 <style lang="scss" scoped>
-$track: $lemon-line;
+$track: $lemon-subtle;
 $done: var(--done-color);
-$correct: $lemon-primary;
+$correct: $lemon-spark;
 
 .track {
   position: relative;
-  height: 16rpx;
-  border-radius: 8rpx;
+  height: 10rpx;
+  border-radius: 999rpx;
   background: $track;
   overflow: hidden;
 }
 .small .track {
-  height: 10rpx;
+  height: 8rpx;
 }
 .done,
 .correct {
@@ -53,7 +55,7 @@ $correct: $lemon-primary;
   left: 0;
   top: 0;
   bottom: 0;
-  border-radius: 14rpx;
+  border-radius: 999rpx;
   transition: width 0.3s;
 }
 .done {
@@ -64,34 +66,22 @@ $correct: $lemon-primary;
 }
 .text {
   display: flex;
-  gap: 24rpx;
+  align-items: center;
+  gap: 10rpx;
   margin-top: 12rpx;
   font-size: 22rpx;
-  color: $lemon-muted;
+  color: $lemon-muted-light;
+  font-variant-numeric: tabular-nums;
 }
 .small .text {
-  font-size: 20rpx;
-  gap: 16rpx;
+  font-size: 21rpx;
+  gap: 8rpx;
   margin-top: 8rpx;
 }
-.dot {
-  display: inline-block;
-  width: 14rpx;
-  height: 14rpx;
-  border-radius: 50%;
-  margin-right: 6rpx;
-  vertical-align: middle;
-  position: relative;
-  top: -2rpx;
+.sep {
+  opacity: 0.6;
 }
-.dot-total {
-  background: $track;
-  box-shadow: inset 0 0 0 1px $lemon-muted;
-}
-.dot-done {
-  background: $done;
-}
-.dot-correct {
-  background: $correct;
+.acc {
+  color: $lemon-muted;
 }
 </style>

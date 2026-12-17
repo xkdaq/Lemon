@@ -55,9 +55,10 @@ function copy() {
 .copy {
   padding: 12rpx 36rpx;
   border-radius: 999rpx;
-  background: $lemon-primary;
-  color: #fff;
-  font-size: 28rpx;
+  background: $lemon-btn-bg;
+  color: $lemon-btn-fg;
+  font-size: 26rpx;
+  font-weight: 500;
 }
 .note {
   margin-top: 24rpx;

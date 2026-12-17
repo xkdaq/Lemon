@@ -4,6 +4,7 @@ import { onLoad, onReachBottom, onUnload } from '@dcloudio/uni-app'
 import { NOTE_SAVED, listNotes, type NoteItem, type NoteSavedEvent } from '@/api/note'
 import { assetUrl } from '@/utils/html'
 import { usePageTheme } from '@/utils/settings'
+import EmptyState from '@/components/EmptyState.vue'
 
 /** 小程序：页面配色（深浅色 / 后台配色），见 utils/settings.ts */
 const themeStyle = usePageTheme()
@@ -47,6 +48,7 @@ onReachBottom(() => loadMore())
 function open(n: NoteItem) {
   uni.navigateTo({ url: `/pages/note/detail?questionId=${n.questionId}` })
 }
+const goHome = () => uni.switchTab({ url: '/pages/index/index' })
 </script>
 
 <template>
@@ -66,7 +68,14 @@ function open(n: NoteItem) {
         <text>{{ n.updatedAt }}</text>
       </view>
     </view>
-    <view v-if="loaded && !list.length" class="empty muted">还没有笔记</view>
+    <EmptyState
+      v-if="loaded && !list.length"
+      icon="note"
+      title="还没有笔记"
+      desc="做题查看解析时可以随时记笔记，支持文字与图片"
+      action-text="去刷题"
+      @action="goHome"
+    />
   </view>
 </template>
 

@@ -123,8 +123,7 @@ async function submit() {
 }
 .field {
   background: $lemon-bg;
-  border: 1px solid $lemon-line;
-  border-radius: 16rpx;
+  border-radius: 20rpx;
   padding: 24rpx 28rpx;
 }
 .code-input {
@@ -133,27 +132,33 @@ async function submit() {
 }
 .submit {
   margin-top: 32rpx;
-  background: $lemon-primary;
-  color: #fff;
+  background: $lemon-btn-bg;
+  color: $lemon-btn-fg;
   border-radius: 999rpx;
+  font-size: 29rpx;
+  font-weight: 500;
 }
 .grow {
   flex: 1;
 }
 .state {
-  font-size: 26rpx;
-  color: $lemon-muted;
+  font-size: 25rpx;
+  color: $lemon-muted-light;
 }
 .state.on {
-  color: $lemon-primary;
+  color: $lemon-spark-text;
+  font-weight: 500;
 }
 .focus {
-  background: var(--accent-soft);
+  background: $lemon-spark-soft;
+  margin: 0 -32rpx;
+  padding-left: 32rpx;
+  padding-right: 32rpx;
 }
 .code-link {
-  padding: 32rpx;
+  padding: 28rpx 34rpx;
   font-size: 26rpx;
-  color: $lemon-primary;
+  color: $lemon-muted;
 }
 .foot {
   padding: 8rpx 32rpx;

@@ -165,10 +165,10 @@ const goService = () => uni.navigateTo({ url: '/pages/service/index' })
   box-sizing: border-box;
   min-height: 160rpx;
   margin-top: 20rpx;
-  padding: 20rpx;
-  border: 1px solid $lemon-line;
-  border-radius: 16rpx;
+  padding: 22rpx;
+  border-radius: 20rpx;
   background: $lemon-bg;
+  color: $lemon-text;
   font-size: 28rpx;
 }
 .refund-entry {

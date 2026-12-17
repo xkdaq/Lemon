@@ -12,11 +12,20 @@ import { http } from './request'
 export interface Palette {
   bg: string
   surface: string
+  subtle?: string
   text: string
   muted: string
+  mutedLight?: string
   line: string
   accent: string
   accentSoft: string
+  btnBg?: string
+  btnFg?: string
+  spark?: string
+  sparkText?: string
+  sparkSoft?: string
+  tabBg?: string
+  tabSelected?: string
   key: string
   g0: string
   g1: string
@@ -35,18 +44,20 @@ interface Scheme {
 export const DEFAULT_THEME = 'paper'
 
 export const PRESETS: Record<string, Scheme> = {
-  /** 暖纸赭红（与 App.vue 默认值一致） */
+  /** 素白墨青（与 App.vue 默认值一致） */
   paper: {
     light: {
-      bg: '#f6f1e8', surface: '#fffdf8', text: '#2b2520', muted: '#8a7f73', line: '#e7dfd2',
-      accent: '#b4432f', accentSoft: '#f6e3dc', key: '#9a3412',
-      g0: '#c2410c', g1: '#b7791f', g2: '#2f855a', doneColor: '#ebc3b5', g2Soft: '#e3f1e8', g0Soft: '#fbe6dc',
-      shadow: '0 1px 2px rgba(60, 40, 20, 0.06), 0 4px 16px rgba(60, 40, 20, 0.05)',
+      bg: '#f5f6f5', surface: '#ffffff', subtle: '#eff1ee', text: '#181a18', muted: '#7c827c', mutedLight: '#969b96', line: '#eaece9',
+      accent: '#181a18', accentSoft: '#eff1ee', btnBg: '#181a18', btnFg: '#ffffff',
+      spark: '#b6cc26', sparkText: '#4e6b18', sparkSoft: '#f1f5e3', tabBg: '#ffffff', tabSelected: '#181a18',
+      key: '#4e6b18', g0: '#c5523b', g1: '#b7791f', g2: '#2f855a', doneColor: '#d6dec4', g2Soft: '#e6f2ea', g0Soft: '#fbeae7',
+      shadow: 'none',
     },
     dark: {
-      bg: '#171412', surface: '#221e1b', text: '#ece5dc', muted: '#9b9086', line: '#36302b',
-      accent: '#e0785f', accentSoft: '#3a2620', key: '#f0a07f',
-      g0: '#f08a5d', g1: '#e0b04d', g2: '#5fbf8a', doneColor: '#6b4236', g2Soft: '#1f3328', g0Soft: '#3a2620',
+      bg: '#111211', surface: '#1a1c1a', subtle: '#242624', text: '#eceeeb', muted: '#989d98', mutedLight: '#646964', line: '#272a27',
+      accent: '#739129', accentSoft: '#252b17', btnBg: '#eceeeb', btnFg: '#141614',
+      spark: '#c5db3a', sparkText: '#c5db3a', sparkSoft: '#252b17', tabBg: '#161816', tabSelected: '#eceeeb',
+      key: '#c5db3a', g0: '#e0745e', g1: '#e0b04d', g2: '#5fbf8a', doneColor: '#3a4622', g2Soft: '#1d3126', g0Soft: '#36221e',
       shadow: 'none',
     },
   },
@@ -215,8 +226,10 @@ export async function syncAppTheme(apply: () => void) {
 }
 
 export const vars = (p: Palette) =>
-  `--bg:${p.bg};--surface:${p.surface};--text:${p.text};--muted:${p.muted};--line:${p.line};` +
-  `--accent:${p.accent};--accent-soft:${p.accentSoft};--key:${p.key};--g0:${p.g0};--g1:${p.g1};--g2:${p.g2};` +
+  `--bg:${p.bg};--surface:${p.surface};--subtle:${p.subtle ?? p.bg};--text:${p.text};--muted:${p.muted};--muted-light:${p.mutedLight ?? p.muted};--line:${p.line};` +
+  `--accent:${p.accent};--accent-soft:${p.accentSoft};--btn-bg:${p.btnBg ?? p.accent};--btn-fg:${p.btnFg ?? '#ffffff'};` +
+  `--spark:${p.spark ?? p.accent};--spark-text:${p.sparkText ?? p.accent};--spark-soft:${p.sparkSoft ?? p.accentSoft};` +
+  `--key:${p.key};--g0:${p.g0};--g1:${p.g1};--g2:${p.g2};` +
   `--done-color:${p.doneColor};--g2-soft:${p.g2Soft};--g0-soft:${p.g0Soft};--shadow:${p.shadow};`
 
 /**
@@ -257,7 +270,13 @@ export function applyTabBar(theme: string, dark: boolean) {
   const retry = (run: (fail: () => void) => void, n = 0) =>
     run(() => n < 15 && setTimeout(() => retry(run, n + 1), 200))
   retry((fail) =>
-    uni.setTabBarStyle({ color: p.muted, selectedColor: p.accent, backgroundColor: p.surface, borderStyle: dark ? 'black' : 'white', fail }),
+    uni.setTabBarStyle({
+      color: p.mutedLight ?? p.muted,
+      selectedColor: p.tabSelected ?? p.accent,
+      backgroundColor: p.tabBg ?? p.surface,
+      borderStyle: dark ? 'black' : 'white',
+      fail,
+    }),
   )
   // 图标按深浅色切换（用户在设置里手动选了深浅色时，小程序的 theme.json 自动切换不够用，也要手动换）
   let base = 'static/tabbar'

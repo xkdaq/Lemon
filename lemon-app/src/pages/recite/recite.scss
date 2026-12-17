@@ -1,4 +1,4 @@
-/* 背诵模块四个页面共用的样式 */
+/* 背诵模块四个页面共用的样式（素白墨青） */
 .chips {
   white-space: nowrap;
   padding: 20rpx 32rpx 4rpx;
@@ -9,84 +9,105 @@
 .chip {
   display: inline-block;
   margin-right: 12rpx;
-  padding: 8rpx 22rpx;
+  padding: 10rpx 26rpx;
   border-radius: 999rpx;
-  border: 1px solid var(--line);
   background: var(--surface);
-  color: var(--text);
-  font-size: 26rpx;
+  color: var(--muted);
+  font-size: 25rpx;
+  font-weight: 500;
+}
+.chip:active {
+  opacity: 0.78;
 }
 .chip.on {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
+  background: var(--btn-bg);
+  color: var(--btn-fg);
 }
 .chip.toggle.on {
-  background: var(--text);
-  border-color: var(--text);
-  color: var(--bg);
+  background: var(--spark-soft);
+  color: var(--spark-text);
 }
 .tag {
   display: inline-block;
   margin-right: 10rpx;
   padding: 2rpx 14rpx;
-  border-radius: 999rpx;
-  background: var(--bg);
+  border-radius: 10rpx;
+  background: var(--subtle);
   color: var(--muted);
-  font-size: 22rpx;
+  font-size: 21rpx;
+  font-weight: 500;
   line-height: 1.6;
 }
 .subj {
   color: #fff;
 }
-/* 遮住答案：灰块，点一下显示 */
+/* 极简排版小标：替代杂乱 Emoji（核心 / 口诀 / 技巧） */
+.recite-badge {
+  display: inline-block;
+  margin-right: 12rpx;
+  padding: 2rpx 12rpx;
+  border-radius: 8rpx;
+  background: var(--subtle);
+  color: var(--muted);
+  font-size: 21rpx;
+  font-weight: 500;
+  line-height: 1.5;
+  vertical-align: 2rpx;
+}
+/* 遮住答案：浅灰块，点一下显示 */
 .ans {
-  color: var(--accent);
+  color: var(--text);
+  font-weight: 500;
 }
 .ans.hide {
   color: transparent;
-  background: var(--line);
-  border-radius: 6rpx;
+  background: var(--subtle);
+  border-radius: 8rpx;
 }
 .kv {
-  margin-top: 10rpx;
-  font-size: 28rpx;
-  line-height: 1.6;
+  margin-top: 12rpx;
+  font-size: 27rpx;
+  line-height: 1.65;
+  color: var(--text);
 }
 .box {
-  margin-top: 16rpx;
-  padding: 16rpx 20rpx;
-  border-radius: 14rpx;
+  margin-top: 18rpx;
+  padding: 20rpx 24rpx;
+  border-radius: 20rpx;
   background: var(--bg);
-  font-size: 26rpx;
+  font-size: 25rpx;
   line-height: 1.6;
 }
 .box-title {
-  font-weight: 600;
-  margin-bottom: 6rpx;
+  font-size: 23rpx;
+  font-weight: 500;
+  color: var(--muted-light);
+  margin-bottom: 10rpx;
 }
 .wrong {
-  font-weight: 600;
+  font-weight: 500;
+  color: var(--g0);
 }
 .why {
   color: var(--g2);
+  margin-top: 4rpx;
 }
 .tip {
-  margin-top: 8rpx;
-  color: var(--g1);
+  margin-top: 12rpx;
+  color: var(--muted);
   font-size: 26rpx;
-  line-height: 1.5;
+  line-height: 1.6;
 }
 .mn {
-  margin-top: 6rpx;
-  color: var(--g2);
+  margin-top: 12rpx;
+  color: var(--spark-text);
   font-size: 26rpx;
-  line-height: 1.5;
+  line-height: 1.6;
 }
 .drow {
   display: flex;
   gap: 16rpx;
-  padding: 10rpx 0;
+  padding: 12rpx 0;
   border-top: 1px solid var(--line);
 }
 .drow:first-of-type {
@@ -94,23 +115,24 @@
 }
 .dk {
   flex: 0 0 30%;
-  color: var(--accent);
+  color: var(--text);
   font-weight: 600;
 }
 .dv {
   flex: 1;
+  color: var(--muted);
 }
 .search {
-  margin: 16rpx 32rpx 0;
-  padding: 16rpx 24rpx;
-  border-radius: 16rpx;
-  border: 1px solid var(--line);
+  margin: 18rpx 32rpx 0;
+  padding: 18rpx 26rpx;
+  border-radius: 20rpx;
   background: var(--surface);
-  font-size: 28rpx;
+  color: var(--text);
+  font-size: 27rpx;
 }
 .src {
-  margin-top: 12rpx;
-  color: var(--muted);
+  margin-top: 14rpx;
+  color: var(--muted-light);
   font-size: 22rpx;
 }
 .empty {

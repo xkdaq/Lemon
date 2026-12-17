@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { getGroups, kindLabel, wrongExportUrl, type Group, type Kind, type Scope } from '@/api/collection'
 import { downloadFile } from '@/utils/download'
 import { isLoggedIn } from '@/utils/auth'
+import EmptyState from './EmptyState.vue'
 
 /**
  * 收藏集 / 错题集首页（两个 Tab 共用）：按模块切换，展示 题库 → 章节 分组和题数，
@@ -48,6 +49,7 @@ function openList(scope: Scope, title: string) {
 }
 
 const goLogin = () => uni.navigateTo({ url: '/pages/login/index' })
+const goHome = () => uni.switchTab({ url: '/pages/index/index' })
 
 /** 题库下的章节：有科目这一层时展开成 科目 → 章节 */
 function sections(bank: Group): { course: Group | null; chapters: Group[] }[] {
@@ -81,18 +83,24 @@ async function doExport(answers: 'inline' | 'end') {
 
 <template>
   <view>
-    <view v-if="!loggedIn && loaded" class="card empty">
-      <view class="empty-title">{{ label }}</view>
-      <view class="muted">登录后查看{{ label }}</view>
-      <button class="login-btn" @click="goLogin">去登录</button>
-    </view>
+    <EmptyState
+      v-if="!loggedIn && loaded"
+      icon="lock"
+      :title="`登录后查看${label}`"
+      desc="做题进度、收藏与错题会自动同步到你的账号"
+      action-text="去登录"
+      @action="goLogin"
+    />
 
-    <view v-else-if="loaded && !groups.length" class="card empty">
-      <view class="empty-icon">{{ kind === 'favorite' ? '☆' : '✓' }}</view>
-      <view class="muted">
-        {{ kind === 'favorite' ? '还没有收藏题目，做题时点“收藏”即可加入' : '暂无错题，继续保持！练习中答错的题会自动收录到这里' }}
-      </view>
-    </view>
+    <EmptyState
+      v-else-if="loaded && !groups.length"
+      :icon="kind === 'favorite' ? 'favorite' : 'wrong'"
+      :positive="kind === 'wrong'"
+      :title="kind === 'favorite' ? '还没有收藏题目' : '暂无错题'"
+      :desc="kind === 'favorite' ? '做题时点击底部「收藏」，重点题目会整理在这里' : '继续保持，练习中答错的题目会自动收录到这里'"
+      action-text="去刷题"
+      @action="goHome"
+    />
 
     <template v-else-if="activeModule">
       <!-- 模块切换 -->
@@ -163,45 +171,29 @@ async function doExport(answers: 'inline' | 'end') {
 </template>
 
 <style lang="scss" scoped>
-.empty {
-  text-align: center;
-  padding: 80rpx 32rpx;
-  line-height: 2;
-}
-.empty-title {
-  font-size: 32rpx;
-  font-weight: 600;
-}
-.empty-icon {
-  font-size: 80rpx;
-  color: $lemon-primary;
-}
-.login-btn {
-  margin-top: 24rpx;
-  width: 300rpx;
-  background: $lemon-primary;
-  color: #fff;
-  border-radius: 999rpx;
-  font-size: 28rpx;
-}
 .tabs {
   display: flex;
-  gap: 16rpx;
-  padding: 24rpx 24rpx 0;
+  flex-wrap: wrap;
+  gap: 14rpx;
+  padding: 20rpx 32rpx 0;
 }
 .tab {
-  padding: 12rpx 28rpx;
+  padding: 10rpx 28rpx;
   border-radius: 999rpx;
   background: $lemon-surface;
-  font-size: 28rpx;
+  color: $lemon-muted;
+  font-size: 25rpx;
+  font-weight: 500;
 }
 .tab.active {
-  background: $lemon-primary;
-  color: #fff;
+  background: $lemon-btn-bg;
+  color: $lemon-btn-fg;
 }
 .tab-count {
   font-size: 22rpx;
-  opacity: 0.8;
+  opacity: 0.72;
+  margin-left: 4rpx;
+  font-variant-numeric: tabular-nums;
 }
 .summary {
   display: flex;
@@ -209,9 +201,11 @@ async function doExport(answers: 'inline' | 'end') {
   justify-content: space-between;
 }
 .summary-num {
-  font-size: 52rpx;
-  font-weight: 700;
-  color: $lemon-primary;
+  font-size: 56rpx;
+  font-weight: 600;
+  line-height: 1.1;
+  color: $lemon-text;
+  font-variant-numeric: tabular-nums;
 }
 .summary-actions {
   display: flex;
@@ -219,40 +213,47 @@ async function doExport(answers: 'inline' | 'end') {
   gap: 24rpx;
 }
 .link {
-  color: $lemon-primary;
+  color: $lemon-muted;
   font-size: 26rpx;
 }
 .practice-btn {
   margin: 0;
-  background: $lemon-primary;
-  color: #fff;
+  background: $lemon-btn-bg;
+  color: $lemon-btn-fg;
   border-radius: 999rpx;
-  font-size: 28rpx;
+  font-size: 26rpx;
+  font-weight: 500;
   padding: 0 32rpx;
+  line-height: 68rpx;
 }
 .hint {
-  padding: 0 32rpx;
+  padding: 0 34rpx;
   margin-top: -8rpx;
+  font-size: 23rpx;
+  color: $lemon-muted-light;
 }
 .bank-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-bottom: 16rpx;
+  padding-bottom: 18rpx;
   border-bottom: 1px solid $lemon-line;
 }
 .bank-name {
   flex: 1;
+  min-width: 0;
   font-size: 30rpx;
   font-weight: 600;
+  color: $lemon-text;
 }
 .export-btn {
-  margin-right: 20rpx;
-  font-size: 24rpx;
-  color: $lemon-primary;
-  border: 1px solid $lemon-primary;
+  margin-right: 16rpx;
+  font-size: 22rpx;
+  color: $lemon-muted;
+  border: 1px solid $lemon-line;
   border-radius: 999rpx;
   padding: 4rpx 18rpx;
+  flex-shrink: 0;
 }
 .course-head {
   display: flex;
@@ -260,21 +261,22 @@ async function doExport(answers: 'inline' | 'end') {
   padding: 24rpx 0 8rpx;
 }
 .course-name {
-  font-size: 28rpx;
+  font-size: 26rpx;
   font-weight: 600;
-  color: $lemon-primary;
+  color: $lemon-muted;
 }
 .spacer {
   flex: 1;
 }
 .chapter.indented {
-  padding-left: 24rpx;
+  padding-left: 20rpx;
 }
 .chapter {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20rpx 0;
+  gap: 20rpx;
+  padding: 22rpx 0;
   border-bottom: 1px solid $lemon-line;
 }
 .chapter:last-child {
@@ -283,23 +285,30 @@ async function doExport(answers: 'inline' | 'end') {
 }
 .chapter-name {
   flex: 1;
+  min-width: 0;
   font-size: 28rpx;
+  color: $lemon-text;
 }
 .count {
-  margin-left: 12rpx;
+  margin-left: 10rpx;
+  font-size: 23rpx;
+  color: $lemon-muted-light;
+  font-variant-numeric: tabular-nums;
 }
 .mini-btn {
+  flex-shrink: 0;
   font-size: 24rpx;
-  padding: 8rpx 24rpx;
+  font-weight: 500;
+  padding: 8rpx 26rpx;
   border-radius: 999rpx;
-  background: $lemon-primary-light;
-  color: $lemon-primary;
+  background: $lemon-subtle;
+  color: $lemon-text;
 }
 .sheet-mask {
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: rgba(0, 0, 0, 0.4);
+  background: rgba(0, 0, 0, 0.42);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -309,31 +318,34 @@ async function doExport(answers: 'inline' | 'end') {
   max-width: 750px;
   box-sizing: border-box;
   background: $lemon-bg;
-  border-radius: 32rpx 32rpx 0 0;
+  border-radius: 36rpx 36rpx 0 0;
   padding: 36rpx 32rpx calc(32rpx + env(safe-area-inset-bottom));
 }
 .sheet-title {
   font-size: 32rpx;
-  font-weight: 700;
+  font-weight: 600;
   text-align: center;
+  color: $lemon-text;
 }
 .sheet-sub {
   text-align: center;
   margin: 8rpx 0 28rpx;
+  font-size: 24rpx;
+  color: $lemon-muted-light;
 }
 .sheet-option {
   background: $lemon-surface;
-  border: 1px solid $lemon-line;
   border-radius: $lemon-radius;
   padding: 28rpx 32rpx;
   margin-bottom: 20rpx;
 }
 .sheet-option:active {
-  border-color: $lemon-primary;
+  opacity: 0.78;
 }
 .option-title {
-  font-size: 30rpx;
+  font-size: 29rpx;
   font-weight: 600;
+  color: $lemon-text;
   margin-bottom: 6rpx;
 }
 .sheet-cancel {
@@ -341,6 +353,6 @@ async function doExport(answers: 'inline' | 'end') {
   padding: 24rpx 0;
   text-align: center;
   color: $lemon-muted;
-  font-size: 30rpx;
+  font-size: 29rpx;
 }
 </style>

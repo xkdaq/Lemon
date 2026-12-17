@@ -9,6 +9,7 @@ import {
 import { isLoggedIn } from '@/utils/auth'
 import { appName, homeSlogan, shareTitle } from '@/utils/features'
 import { usePageTheme } from '@/utils/settings'
+import EmptyState from '@/components/EmptyState.vue'
 
 /** 小程序：页面配色（深浅色 / 后台配色），见 utils/settings.ts */
 const themeStyle = usePageTheme()
@@ -133,12 +134,14 @@ async function makePoster() {
     canvas.width = W
     canvas.height = H
     const ctx = canvas.getContext('2d')
-    const color = brand.themeColor || '#b4432f'
-    // 背景
-    ctx.fillStyle = '#f6f1e8'
+    const color = brand.themeColor || '#181a18'
+    // 背景（素白墨青）
+    ctx.fillStyle = '#f5f6f5'
     ctx.fillRect(0, 0, W, H)
     ctx.fillStyle = color
     ctx.fillRect(0, 0, W, 240)
+    ctx.fillStyle = '#b6cc26'
+    ctx.fillRect(0, 234, W, 6)
     ctx.textAlign = 'center'
     ctx.fillStyle = '#ffffff'
     ctx.font = 'bold 52px sans-serif'
@@ -149,12 +152,12 @@ async function makePoster() {
     ctx.fillStyle = '#ffffff'
     roundRect(ctx, 50, 200, W - 100, 650, 28)
     ctx.fill()
-    ctx.fillStyle = '#2b2622'
+    ctx.fillStyle = '#181a18'
     ctx.font = 'bold 34px sans-serif'
     ctx.fillText('一起刷题备考', W / 2, 290)
     const qr = await loadImage(canvas, qrPath)
     ctx.drawImage(qr, (W - 340) / 2, 330, 340, 340)
-    ctx.fillStyle = '#8a7f73'
+    ctx.fillStyle = '#7c827c'
     ctx.font = '26px sans-serif'
     ctx.fillText('长按识别小程序码', W / 2, 730)
     ctx.font = '22px sans-serif'
@@ -178,10 +181,12 @@ const STATUS_W: Record<number, string> = { 0: '审核中', 1: '已打款', 2: '�
   <page-meta :page-style="themeStyle" />
   <!-- #endif -->
   <view class="page">
-    <view v-if="loaded && !me" class="card empty">
-      <view class="title">暂未开通分销</view>
-      <view class="muted sub">分销资格由管理员开通，如有需要请联系客服。</view>
-    </view>
+    <EmptyState
+      v-if="loaded && !me"
+      icon="lock"
+      title="暂未开通分销"
+      desc="分销资格由管理员开通，如有需要可在设置中联系客服"
+    />
 
     <template v-if="me">
       <view class="hero">
@@ -309,10 +314,11 @@ const STATUS_W: Record<number, string> = { 0: '审核中', 1: '已打款', 2: '�
   justify-content: space-between;
 }
 .code {
-  font-size: 40rpx;
-  font-weight: 700;
+  font-size: 38rpx;
+  font-weight: 600;
   letter-spacing: 6rpx;
-  color: $lemon-primary;
+  color: $lemon-text;
+  font-variant-numeric: tabular-nums;
 }
 .tip {
   margin-top: 12rpx;
@@ -350,19 +356,20 @@ const STATUS_W: Record<number, string> = { 0: '审核中', 1: '已打款', 2: '�
 }
 .tabs {
   display: flex;
-  gap: 16rpx;
+  gap: 14rpx;
   padding: 32rpx 32rpx 0;
 }
 .tab {
-  padding: 10rpx 24rpx;
+  padding: 10rpx 26rpx;
   border-radius: 999rpx;
-  border: 1px solid $lemon-line;
-  font-size: 26rpx;
+  background: $lemon-surface;
+  color: $lemon-muted;
+  font-size: 25rpx;
+  font-weight: 500;
 }
 .tab.on {
-  background: $lemon-primary;
-  border-color: $lemon-primary;
-  color: #fff;
+  background: $lemon-btn-bg;
+  color: $lemon-btn-fg;
 }
 .item {
   align-items: flex-start;

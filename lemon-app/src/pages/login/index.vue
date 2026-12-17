@@ -226,10 +226,9 @@ function goBack() {
 }
 .field {
   background: $lemon-surface;
-  border: 1px solid $lemon-line;
-  border-radius: 16rpx;
-  padding: 24rpx 28rpx;
-  margin-bottom: 24rpx;
+  border-radius: 22rpx;
+  padding: 26rpx 28rpx;
+  margin-bottom: 20rpx;
 }
 .code-field {
   display: flex;
@@ -241,27 +240,28 @@ function goBack() {
 }
 .get-code {
   flex-shrink: 0;
-  font-size: 26rpx;
-  color: $lemon-primary;
+  font-size: 25rpx;
+  font-weight: 500;
+  color: $lemon-text;
 }
 .get-code.off {
-  color: $lemon-muted;
+  color: $lemon-muted-light;
 }
 .row-links {
   display: flex;
   justify-content: flex-end;
-  margin-top: -8rpx;
+  margin-top: -6rpx;
 }
 .link {
-  font-size: 26rpx;
-  color: $lemon-primary;
+  font-size: 25rpx;
+  color: $lemon-muted;
 }
 .agree {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  margin-top: 8rpx;
-  font-size: 24rpx;
+  margin-top: 16rpx;
+  font-size: 23rpx;
   color: $lemon-muted;
 }
 .check {
@@ -269,29 +269,32 @@ function goBack() {
   height: 30rpx;
   line-height: 30rpx;
   margin-right: 10rpx;
-  border: 1px solid $lemon-muted;
-  border-radius: 6rpx;
+  border: 1px solid $lemon-muted-light;
+  border-radius: 8rpx;
   text-align: center;
-  font-size: 22rpx;
-  color: #fff;
+  font-size: 21rpx;
+  color: $lemon-btn-fg;
 }
 .check.on {
-  background: $lemon-primary;
-  border-color: $lemon-primary;
+  background: $lemon-btn-bg;
+  border-color: $lemon-btn-bg;
 }
 .doc-link {
-  color: $lemon-primary;
+  color: $lemon-text;
+  font-weight: 500;
 }
 .submit {
   margin-top: 40rpx;
-  background: $lemon-primary;
-  color: #fff;
+  background: $lemon-btn-bg;
+  color: $lemon-btn-fg;
   border-radius: 999rpx;
+  font-size: 29rpx;
+  font-weight: 500;
 }
 .switch {
   margin-top: 32rpx;
   text-align: center;
-  color: $lemon-primary;
-  font-size: 28rpx;
+  color: $lemon-muted;
+  font-size: 27rpx;
 }
 </style>

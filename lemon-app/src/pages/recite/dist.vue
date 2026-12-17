@@ -4,6 +4,7 @@ import { onLoad } from '@dcloudio/uni-app'
 import { SUBJECTS, getReciteBook, getReciteItems, setLabel, type ReciteBook, type ReciteItem } from '@/api/recite'
 import { subjectColor, useHideAnswer } from './shared'
 import { usePageTheme } from '@/utils/settings'
+import EmptyState from '@/components/EmptyState.vue'
 
 /** 小程序：页面配色（深浅色 / 后台配色），见 utils/settings.ts */
 const themeStyle = usePageTheme()
@@ -64,7 +65,7 @@ function openSeq(i: ReciteItem) {
       </view>
     </view>
 
-    <view v-if="loaded && !list.length" class="empty muted">没有匹配的辨析</view>
+    <EmptyState v-if="loaded && !list.length" icon="search" title="没有匹配的辨析" desc="换个关键词或切换科目试试" compact />
   </view>
 </template>
 

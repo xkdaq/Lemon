@@ -8,6 +8,7 @@ import { isLoggedIn } from '@/utils/auth'
 import { appName, showActivation, showPay } from '@/utils/features'
 import { payUnsupportedReason, purchase } from '@/utils/pay'
 import { usePageTheme } from '@/utils/settings'
+import EmptyState from '@/components/EmptyState.vue'
 
 /** 小程序：页面配色（深浅色 / 后台配色），见 utils/settings.ts */
 const themeStyle = usePageTheme()
@@ -117,11 +118,14 @@ const goActivate = () => uni.redirectTo({ url: `/pages/activate/index${moduleId.
   <!-- #endif -->
   <view class="page">
     <!-- 网页端（或后台关了购买）：不能在这里买 -->
-    <view v-if="!showPay" class="card empty-card">
-      <view class="title">请在微信小程序里购买</view>
-      <view class="muted sub">在微信里搜索「{{ appName }}」小程序，登录同一个账号后，在「我的 → 我的模块」购买。</view>
-      <view v-if="showActivation" class="link" @click="goActivate">有激活码？去激活 ›</view>
-    </view>
+    <EmptyState
+      v-if="!showPay"
+      icon="order"
+      title="请在微信小程序里购买"
+      :desc="`在微信里搜索「${appName}」小程序，登录同一账号后在「我的模块」购买`"
+      :action-text="showActivation ? '有激活码？去激活' : ''"
+      @action="goActivate"
+    />
 
     <template v-else-if="loaded">
       <view v-if="modules.length > 1" class="tabs">
@@ -144,11 +148,15 @@ const goActivate = () => uni.redirectTo({ url: `/pages/activate/index${moduleId.
           <view class="price"><text class="yen">¥</text>{{ yuan(p.price) }}</view>
         </view>
       </view>
-      <view v-else class="card empty-card">
-        <view class="title">暂不支持购买</view>
-        <view class="muted sub">{{ modules.length ? '这个模块暂时没有可购买的套餐。' : '目前没有可以购买的模块。' }}</view>
-        <view v-if="showActivation" class="link" @click="goActivate">有激活码？去激活 ›</view>
-      </view>
+      <EmptyState
+        v-else
+        icon="order"
+        title="暂不支持购买"
+        :desc="modules.length ? '这个模块暂时没有可购买的套餐' : '目前没有可以购买的模块'"
+        :action-text="showActivation ? '有激活码？去激活' : ''"
+        @action="goActivate"
+        compact
+      />
 
       <template v-if="data && data.plans.length">
         <view class="agree" @click="agreed = !agreed">
@@ -174,35 +182,36 @@ const goActivate = () => uni.redirectTo({ url: `/pages/activate/index${moduleId.
 }
 .tabs {
   display: flex;
-  gap: 16rpx;
-  padding: 24rpx 32rpx 0;
+  flex-wrap: wrap;
+  gap: 14rpx;
+  padding: 20rpx 32rpx 0;
 }
 .tab {
   padding: 10rpx 28rpx;
   border-radius: 999rpx;
-  border: 1px solid $lemon-line;
-  font-size: 26rpx;
-  color: $lemon-text;
+  background: $lemon-surface;
+  font-size: 25rpx;
+  font-weight: 500;
+  color: $lemon-muted;
 }
 .tab.on {
-  background: $lemon-primary;
-  border-color: $lemon-primary;
-  color: #fff;
+  background: $lemon-btn-bg;
+  color: $lemon-btn-fg;
 }
 .head .name {
   font-size: 36rpx;
   font-weight: 600;
+  color: $lemon-text;
   margin-bottom: 8rpx;
 }
 .plan {
   display: flex;
   align-items: center;
   gap: 20rpx;
-  border-width: 2px;
+  border: 3rpx solid transparent;
 }
 .plan.on {
-  border-color: $lemon-primary;
-  background: var(--accent-soft);
+  border-color: $lemon-text;
 }
 .plan.off {
   opacity: 0.55;
@@ -214,19 +223,21 @@ const goActivate = () => uni.redirectTo({ url: `/pages/activate/index${moduleId.
 .plan-name {
   font-size: 30rpx;
   font-weight: 600;
+  color: $lemon-text;
 }
 .plan-sub {
   margin-top: 6rpx;
-  font-size: 24rpx;
+  font-size: 23rpx;
+  color: $lemon-muted-light;
 }
 .price {
   font-size: 44rpx;
-  font-weight: 700;
-  color: $lemon-primary;
+  font-weight: 600;
+  color: $lemon-text;
   font-variant-numeric: tabular-nums;
 }
 .yen {
-  font-size: 26rpx;
+  font-size: 25rpx;
   margin-right: 2rpx;
 }
 .agree {
@@ -236,23 +247,24 @@ const goActivate = () => uni.redirectTo({ url: `/pages/activate/index${moduleId.
   padding: 24rpx 32rpx 8rpx;
 }
 .check {
-  width: 32rpx;
-  height: 32rpx;
+  width: 30rpx;
+  height: 30rpx;
   border-radius: 8rpx;
-  border: 1px solid $lemon-line;
+  border: 1px solid $lemon-muted-light;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 22rpx;
-  color: #fff;
+  font-size: 21rpx;
+  color: $lemon-btn-fg;
 }
 .check.on {
-  background: $lemon-primary;
-  border-color: $lemon-primary;
+  background: $lemon-btn-bg;
+  border-color: $lemon-btn-bg;
 }
 .doc-link {
-  color: $lemon-primary;
-  font-size: 26rpx;
+  color: $lemon-text;
+  font-weight: 500;
+  font-size: 25rpx;
 }
 .warn {
   margin: 8rpx 32rpx;
@@ -274,7 +286,7 @@ const goActivate = () => uni.redirectTo({ url: `/pages/activate/index${moduleId.
 .link {
   margin-top: 20rpx;
   font-size: 26rpx;
-  color: $lemon-primary;
+  color: $lemon-muted;
 }
 .link.center {
   text-align: center;

@@ -15,6 +15,7 @@ import {
 import { isLoggedIn } from '@/utils/auth'
 import { subjectColor } from './shared'
 import { usePageTheme } from '@/utils/settings'
+import EmptyState from '@/components/EmptyState.vue'
 
 /** 小程序：页面配色（深浅色 / 后台配色），见 utils/settings.ts */
 const themeStyle = usePageTheme()
@@ -111,7 +112,14 @@ function openSeq(i: ReciteItem) {
       </view>
     </view>
 
-    <view v-if="loaded && !list.length" class="empty muted">{{ hideDone ? '都掌握了' : '没有错误说法' }}</view>
+    <EmptyState
+      v-if="loaded && !list.length"
+      :icon="hideDone ? 'wrong' : 'search'"
+      :positive="hideDone"
+      :title="hideDone ? '这一组都掌握了' : '没有错误说法'"
+      :desc="hideDone ? '可以取消「隐藏已掌握」随时回头复盘' : '切换套数或科目看看其他干扰项'"
+      compact
+    />
   </view>
 </template>
 
@@ -147,11 +155,13 @@ function openSeq(i: ReciteItem) {
 .mark {
   flex: none;
   margin-right: 0;
-  font-size: 24rpx;
-  padding: 6rpx 18rpx;
+  font-size: 23rpx;
+  padding: 8rpx 22rpx;
+  background: var(--subtle);
+  color: var(--muted);
 }
 .mark.on {
-  background: var(--g2);
-  border-color: var(--g2);
+  background: var(--spark-soft);
+  color: var(--spark-text);
 }
 </style>

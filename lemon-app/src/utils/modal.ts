@@ -2,8 +2,8 @@
  * 确认弹窗：统一走主题色。
  * H5 的弹窗样式在 App.vue 里整体覆盖；小程序原生弹窗只能改按钮颜色，这里传主题色。
  */
-const CONFIRM_COLOR = '#b4432f'
-const CANCEL_COLOR = '#8a7f73'
+const CONFIRM_COLOR = '#5c7a1d'
+const CANCEL_COLOR = '#8c918c'
 
 export function confirmModal(options: UniApp.ShowModalOptions) {
   // H5 的默认按钮文字是英文（Cancel / OK），统一给中文

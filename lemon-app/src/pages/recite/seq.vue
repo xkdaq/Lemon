@@ -5,6 +5,7 @@ import { getReciteBook, getReciteItems, setLabel, typeLabel, type ReciteBook, ty
 import { goPractice } from '@/utils/nav'
 import { subjectColor, useHideAnswer } from './shared'
 import { usePageTheme } from '@/utils/settings'
+import EmptyState from '@/components/EmptyState.vue'
 
 /** 小程序：页面配色（深浅色 / 后台配色），见 utils/settings.ts */
 const themeStyle = usePageTheme()
@@ -147,16 +148,18 @@ const rightText = (i: ReciteItem) =>
       </view>
 
       <view class="kv">
-        正确选项：<text class="ans pre" :class="{ hide: hidden(`r${i.id}`) }" @click="reveal(`r${i.id}`)">{{ rightText(i) }}</text>
+        <text class="recite-badge">正确选项</text>
+        <text class="ans pre" :class="{ hide: hidden(`r${i.id}`) }" @click="reveal(`r${i.id}`)">{{ rightText(i) }}</text>
       </view>
       <view v-if="i.core" class="kv core">
-        📌 <text class="ans" :class="{ hide: hidden(`c${i.id}`) }" @click="reveal(`c${i.id}`)">{{ i.core }}</text>
+        <text class="recite-badge">核心</text>
+        <text class="ans" :class="{ hide: hidden(`c${i.id}`) }" @click="reveal(`c${i.id}`)">{{ i.core }}</text>
       </view>
       <view v-for="(c, ci) in i.cards" :key="ci" class="kv point">
         · {{ c.q }}　<text class="ans" :class="{ hide: hidden(`p${i.id}-${ci}`) }" @click="reveal(`p${i.id}-${ci}`)">{{ c.a }}</text>
       </view>
-      <view v-if="i.mnemonic" class="mn">💡 {{ i.mnemonic }}</view>
-      <view v-if="i.tip" class="tip">🎯 {{ i.tip }}</view>
+      <view v-if="i.mnemonic" class="mn"><text class="recite-badge">口诀</text>{{ i.mnemonic }}</view>
+      <view v-if="i.tip" class="tip"><text class="recite-badge">技巧</text>{{ i.tip }}</view>
 
       <view v-if="i.traps.length" class="box">
         <view class="box-title">错误说法</view>
@@ -175,7 +178,7 @@ const rightText = (i: ReciteItem) =>
       </view>
     </view>
 
-    <view v-if="loaded && !items.length" class="empty muted">这一套还没有内容</view>
+    <EmptyState v-if="loaded && !items.length" icon="book" title="这一套还没有内容" compact />
 
     <view v-if="items.length" class="pager">
       <view v-if="setIdx > 0" class="btn" @click="chooseSet(sets[setIdx - 1].no)">上一套</view>
@@ -218,18 +221,19 @@ const rightText = (i: ReciteItem) =>
   height: 56rpx;
   line-height: 56rpx;
   margin-right: 10rpx;
-  padding: 0 6rpx;
+  padding: 0 8rpx;
   text-align: center;
-  border-radius: 12rpx;
-  border: 1px solid var(--line);
+  border-radius: 14rpx;
   background: var(--surface);
+  color: var(--muted);
   font-size: 24rpx;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   box-sizing: border-box;
 }
 .qn.on {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
+  background: var(--btn-bg);
+  color: var(--btn-fg);
 }
 .head {
   display: flex;
@@ -244,11 +248,12 @@ const rightText = (i: ReciteItem) =>
   margin-right: 14rpx;
   padding: 0 8rpx;
   text-align: center;
-  border-radius: 10rpx;
-  background: var(--text);
-  color: var(--bg);
-  font-weight: 700;
-  font-size: 26rpx;
+  border-radius: 12rpx;
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  font-weight: 600;
+  font-size: 24rpx;
+  font-variant-numeric: tabular-nums;
 }
 .topic {
   margin-top: 8rpx;
@@ -279,11 +284,10 @@ const rightText = (i: ReciteItem) =>
   margin-top: 10rpx;
 }
 .item.focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent-soft);
+  box-shadow: inset 0 0 0 3rpx var(--spark);
 }
 .item {
-  transition: border-color 0.3s, box-shadow 0.3s;
+  transition: box-shadow 0.3s;
 }
 .pager {
   display: flex;
