@@ -67,6 +67,9 @@ springdoc:
     path: /v3/api-docs
 
 lemon:
+  # AI 解析：DeepSeek 接口地址（API Key、模型、单价在后台系统参数里配）；本地联调可以指到模拟服务
+  ai:
+    base-url: ${AI_BASE_URL:https://api.deepseek.com}
   # 品牌名（多品牌部署时每个实例用 BRAND_NAME 指定），用于飞书日报等服务端文字
   brand:
     name: ${BRAND_NAME:柠檬题海}

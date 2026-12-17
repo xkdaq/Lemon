@@ -18,7 +18,10 @@ import com.lemon.common.R;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -140,6 +143,16 @@ public class AdminContentController {
     @PutMapping("/banks/{id}/status")
     public R<Void> updateBankStatus(@PathVariable Long id, @Valid @RequestBody StatusUpdate req) {
         service.updateBankStatus(id, req.status());
+        return R.ok();
+    }
+
+    public record AiSwitchReq(@NotNull @Min(0) @Max(1) Integer aiAnalysis) {
+    }
+
+    @Operation(summary = "题库开关「AI解析」（1 显示 0 不显示）")
+    @PutMapping("/banks/{id}/ai")
+    public R<Void> updateBankAi(@PathVariable Long id, @Valid @RequestBody AiSwitchReq req) {
+        service.updateBankAi(id, req.aiAnalysis());
         return R.ok();
     }
 

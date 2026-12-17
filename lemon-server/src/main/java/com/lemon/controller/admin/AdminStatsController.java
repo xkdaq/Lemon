@@ -1,5 +1,7 @@
 package com.lemon.controller.admin;
 
+import com.lemon.biz.ai.service.AiAdminService;
+import com.lemon.biz.ai.service.AiAdminService.AiStats;
 import com.lemon.biz.stats.service.StatsService;
 import com.lemon.biz.stats.service.StatsService.Content;
 import com.lemon.biz.stats.service.StatsService.DayStat;
@@ -25,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminStatsController {
 
     private final StatsService service;
+    private final AiAdminService aiAdminService;
 
     @Operation(summary = "每日趋势：新增、活跃、答题、做题人数、正确率、激活、笔记")
     @GetMapping("/trend")
@@ -42,5 +45,11 @@ public class AdminStatsController {
     @GetMapping("/content")
     public R<Content> content(@RequestParam(defaultValue = "7") @Min(1) @Max(90) int days) {
         return R.ok(service.content(days));
+    }
+
+    @Operation(summary = "AI 解析：查看次数、缓存命中、调用次数、tokens 和费用（每天）")
+    @GetMapping("/ai")
+    public R<AiStats> ai(@RequestParam(defaultValue = "30") @Min(1) @Max(180) int days) {
+        return R.ok(aiAdminService.stats(days));
     }
 }

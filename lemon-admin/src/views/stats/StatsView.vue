@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import * as api from '@/api/stats'
 import LineChart from '@/components/LineChart.vue'
+import AiStatsCard from './AiStatsCard.vue'
 
 /**
  * 数据统计：每日趋势（新增 / 活跃 / 做题人数 / 答题数）、新用户留存、内容热度。
@@ -163,6 +164,8 @@ const pct = (n: number | null, total: number) => (n == null ? '—' : total ? `$
       </el-table>
       <div class="hint">错误率特别高的题，可能是题目或答案有误，可以到「题目搜索」按题号查看。</div>
     </div>
+
+    <AiStatsCard style="margin-top: 16px" />
   </div>
 </template>
 

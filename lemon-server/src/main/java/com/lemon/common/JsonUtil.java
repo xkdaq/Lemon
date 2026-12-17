@@ -1,6 +1,7 @@
 package com.lemon.common;
 
 import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -19,5 +20,10 @@ public final class JsonUtil {
 
     public static <T> T parse(String json, TypeReference<T> type) {
         return json == null || json.isBlank() ? null : MAPPER.readValue(json, type);
+    }
+
+    /** 解析成树（读第三方接口的返回用） */
+    public static JsonNode readTree(String json) {
+        return MAPPER.readTree(json);
     }
 }

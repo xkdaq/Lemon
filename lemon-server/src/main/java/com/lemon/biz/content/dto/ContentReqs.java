@@ -42,7 +42,9 @@ public final class ContentReqs {
             @Size(max = 255) String cover,
             @Size(max = 500) String intro,
             Integer sort,
-            @Min(0) @Max(1) Integer status) {
+            @Min(0) @Max(1) Integer status,
+            /** 用户端显示「AI解析」：1 显示 0 不显示；不传时新建为 0、修改时保持不变 */
+            @Min(0) @Max(1) Integer aiAnalysis) {
     }
 
     @Data

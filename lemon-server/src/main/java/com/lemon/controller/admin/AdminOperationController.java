@@ -54,6 +54,7 @@ public class AdminOperationController {
     private final BannerService bannerService;
     private final SmsLogAdminService smsLogService;
     private final com.lemon.biz.document.service.AppDocumentService documentService;
+    private final com.lemon.biz.ai.service.AiAnalysisService aiAnalysisService;
 
     @Operation(summary = "工作台统计")
     @GetMapping("/dashboard")
@@ -188,6 +189,12 @@ public class AdminOperationController {
     public R<Void> updateConfig(@PathVariable String key, @Valid @RequestBody ConfigUpdate req) {
         configService.update(key, req.value() == null ? "" : req.value().trim());
         return R.ok();
+    }
+
+    @Operation(summary = "测试 DeepSeek 连接（用系统参数里的 API Key 和模型发一句话）")
+    @PostMapping("/configs/ai-test")
+    public R<String> testAi() {
+        return R.ok(aiAnalysisService.test());
     }
 
     // -------- 协议文档 --------
