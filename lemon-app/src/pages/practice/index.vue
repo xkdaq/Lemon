@@ -222,6 +222,12 @@ function copyAnalysis() {
 /** 正在看 AI 解析的题目（底部弹框） */
 const aiQid = ref<number | null>(null)
 const aiQuestion = computed(() => (aiQid.value != null ? questions[aiQid.value] : undefined))
+/** AI 弹框顶部列出的选项，正确的标出来 */
+const aiOptions = computed(() => {
+  const q = aiQuestion.value
+  if (!q) return []
+  return q.options.map((o) => ({ key: o.key, content: o.content, correct: !!q.answer?.includes(o.key) }))
+})
 function openAi() {
   if (current.value?.ai && revealed.value) aiQid.value = current.value.id
 }
@@ -632,6 +638,7 @@ function onTouchEnd(e: TouchEvent) {
       :question-id="aiQid"
       :stem-text="aiQuestion ? htmlText(aiQuestion.stem) : ''"
       :answer-text="aiQuestion?.answer ? answerText(aiQuestion) : ''"
+      :options="aiOptions"
       @close="aiQid = null"
     />
     <NoteSheet :question-id="noteQid" :note="noteQid != null ? questions[noteQid]?.note : null" @close="noteQid = null" @saved="onNoteSheetSaved" />
