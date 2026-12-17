@@ -18,7 +18,7 @@ export const deleteCategory = (id: number) => http.delete<void>(`/categories/${i
 export const sortCategories = (ids: number[]) => http.put<void>('/categories/sort', { ids })
 
 // ---- 题库 ----
-export type BankSave = Pick<QuestionBank, 'moduleId' | 'categoryId' | 'name' | 'type' | 'cover' | 'intro' | 'sort' | 'status'>
+export type BankSave = Pick<QuestionBank, 'moduleId' | 'categoryId' | 'name' | 'type' | 'cover' | 'intro' | 'sort' | 'status' | 'aiAnalysis'>
 export interface BankQuery {
   pageNum: number
   pageSize: number
@@ -33,6 +33,8 @@ export const getBank = (id: number) => http.get<QuestionBank>(`/banks/${id}`)
 export const createBank = (data: BankSave) => http.post<number>('/banks', data)
 export const updateBank = (id: number, data: BankSave) => http.put<void>(`/banks/${id}`, data)
 export const updateBankStatus = (id: number, status: number) => http.put<void>(`/banks/${id}/status`, { status })
+/** 开关「AI解析」 */
+export const updateBankAi = (id: number, aiAnalysis: number) => http.put<void>(`/banks/${id}/ai`, { aiAnalysis })
 export const deleteBank = (id: number) => http.delete<void>(`/banks/${id}`)
 /** 拖动排序：同一模块下全部题库 id 的新顺序 */
 export const sortBanks = (ids: number[]) => http.put<void>('/banks/sort', { ids })

@@ -49,9 +49,18 @@ public class SysConfigService {
     /** 小程序消息推送的 Token、EncodingAESKey（安全模式解密用） */
     public static final String WX_MSG_TOKEN = "wx.msg_token";
     public static final String WX_MSG_AES_KEY = "wx.msg_aes_key";
+    /** AI 解析：DeepSeek API Key（留空 = 关闭）、模型、每人每天限额、单价（元 / 百万 tokens，高峰价） */
+    public static final String AI_API_KEY = "ai.deepseek_api_key";
+    public static final String AI_MODEL = "ai.model";
+    public static final String AI_DAILY_LIMIT = "ai.daily_limit";
+    public static final String AI_PRICE_INPUT_HIT = "ai.price_input_hit";
+    public static final String AI_PRICE_INPUT_MISS = "ai.price_input_miss";
+    public static final String AI_PRICE_OUTPUT = "ai.price_output";
     /** 密钥类参数：列表里只返回后 4 位，管理端只能覆盖、不能读出原值 */
     private static final java.util.Set<String> SECRET_KEYS = java.util.Set.of(WX_SECRET, XPAY_APP_KEY, XPAY_SANDBOX_APP_KEY,
-            WX_MSG_AES_KEY);
+            WX_MSG_AES_KEY, AI_API_KEY);
+    private static final String PRICE = "^(0|[1-9][0-9]{0,3})(\\.[0-9]{1,4})?$";
+    private static final String PRICE_HINT = "请填写单价（元 / 百万 tokens），如 2 或 0.04";
 
     private record Rule(Predicate<String> check, String hint) {
     }
@@ -84,7 +93,13 @@ public class SysConfigService {
             Map.entry(XPAY_ENV, new Rule(v -> v.matches("^[01]$"), "请填 0（现网）或 1（沙箱）")),
             Map.entry("dist.min_withdraw", new Rule(v -> v.matches("^[1-9][0-9]{0,4}$"), "请输入 1~99999 的整数（元）")),
             Map.entry(WX_MSG_TOKEN, new Rule(v -> v.matches("^([0-9A-Za-z]{3,32})?$"), "Token 是 3~32 位字母和数字")),
-            Map.entry(WX_MSG_AES_KEY, new Rule(v -> v.matches("^[0-9A-Za-z]{43}$"), "EncodingAESKey 是 43 位字母和数字")));
+            Map.entry(WX_MSG_AES_KEY, new Rule(v -> v.matches("^[0-9A-Za-z]{43}$"), "EncodingAESKey 是 43 位字母和数字")),
+            Map.entry(AI_API_KEY, new Rule(v -> v.isEmpty() || v.matches("^sk-[0-9A-Za-z_-]{16,120}$"), "API Key 以 sk- 开头；留空表示关闭 AI 解析")),
+            Map.entry(AI_MODEL, new Rule(v -> v.matches("^[0-9A-Za-z._-]{1,64}$"), "请填写 DeepSeek 的模型名，如 deepseek-flash")),
+            Map.entry(AI_DAILY_LIMIT, new Rule(v -> v.matches("^([0-9]|[1-9][0-9]{1,3})$"), "请输入 0~9999 的整数，0 表示不限")),
+            Map.entry(AI_PRICE_INPUT_HIT, new Rule(v -> v.matches(PRICE), PRICE_HINT)),
+            Map.entry(AI_PRICE_INPUT_MISS, new Rule(v -> v.matches(PRICE), PRICE_HINT)),
+            Map.entry(AI_PRICE_OUTPUT, new Rule(v -> v.matches(PRICE), PRICE_HINT)));
 
     private final SysConfigMapper mapper;
 

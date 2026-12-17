@@ -1,4 +1,4 @@
-import { http, type PageResult } from '@/utils/request'
+import { http, request, type PageResult } from '@/utils/request'
 
 export interface Dashboard {
   userTotal: number
@@ -93,6 +93,8 @@ export interface SysConfig {
 }
 export const listConfigs = () => http.get<SysConfig[]>('/configs')
 export const updateConfig = (key: string, value: string) => http.put<void>(`/configs/${key}`, { value })
+/** 测试 DeepSeek 连接：返回结果说明 */
+export const testAi = () => request<string>({ url: '/configs/ai-test', method: 'post', timeout: 60000 })
 
 // ---- 协议文档（用户协议、隐私政策） ----
 export interface AppDocument {

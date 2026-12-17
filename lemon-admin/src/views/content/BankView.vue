@@ -99,13 +99,14 @@ const emptyForm = (): api.BankSave => ({
   intro: '',
   sort: 0,
   status: 1,
+  aiAnalysis: 0,
 })
 const form = reactive<api.BankSave>(emptyForm())
 
 function openDialog(row?: QuestionBank) {
   editingId.value = row?.id ?? null
   Object.assign(form, row
-    ? { moduleId: row.moduleId, categoryId: row.categoryId, name: row.name, type: row.type, cover: row.cover, intro: row.intro, sort: row.sort, status: row.status }
+    ? { moduleId: row.moduleId, categoryId: row.categoryId, name: row.name, type: row.type, cover: row.cover, intro: row.intro, sort: row.sort, status: row.status, aiAnalysis: row.aiAnalysis ?? 0 }
     : emptyForm())
   dialogVisible.value = true
 }
@@ -126,6 +127,14 @@ async function save() {
 /** 进入题库工作台：左侧目录、右侧题目 */
 function enter(row: QuestionBank) {
   router.push(`/content/banks/${row.id}`)
+}
+
+/** 列表里直接开关 AI 解析 */
+async function toggleAi(row: QuestionBank, on: boolean) {
+  const v = on ? 1 : 0
+  await api.updateBankAi(row.id, v)
+  row.aiAnalysis = v
+  ElMessage.success(on ? '已开启 AI 解析' : '已关闭 AI 解析')
 }
 
 async function toggleStatus(row: QuestionBank) {
@@ -194,6 +203,16 @@ async function remove(row: QuestionBank) {
           <el-tag :type="row.status === 1 ? 'success' : 'info'">{{ row.status === 1 ? '上架' : '下架' }}</el-tag>
         </template>
       </el-table-column>
+      <el-table-column width="96" align="center">
+        <template #header>
+          <el-tooltip content="开启后，用户做完这个题库的选择题可以点「AI解析」" placement="top">
+            <span>AI 解析</span>
+          </el-tooltip>
+        </template>
+        <template #default="{ row }">
+          <el-switch :model-value="row.aiAnalysis === 1" size="small" @change="(v: string | number | boolean) => toggleAi(row as QuestionBank, !!v)" />
+        </template>
+      </el-table-column>
       <el-table-column label="操作" width="240">
         <template #default="{ row }">
           <el-button link type="primary" @click="enter(row as QuestionBank)">进入</el-button>
@@ -250,6 +269,10 @@ async function remove(row: QuestionBank) {
         <el-form-item label="状态">
           <el-switch v-model="form.status" :active-value="1" :inactive-value="0" active-text="上架" inactive-text="下架" />
         </el-form-item>
+        <el-form-item label="AI 解析">
+          <el-switch v-model="form.aiAnalysis" :active-value="1" :inactive-value="0" />
+          <span class="form-hint">开启后，用户做完本题库的选择题可以点「AI解析」</span>
+        </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
@@ -260,6 +283,11 @@ async function remove(row: QuestionBank) {
 </template>
 
 <style scoped>
+.form-hint {
+  margin-left: 10px;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
 .sort-tip {
   color: var(--el-text-color-secondary);
   font-size: 12px;

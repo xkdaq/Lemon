@@ -13,6 +13,7 @@ import { goActivate } from '@/utils/access'
 import { showActivation } from '@/utils/features'
 import { NOTE_SAVED, type Note, type NoteSavedEvent } from '@/api/note'
 import NoteSheet from '@/components/NoteSheet.vue'
+import AiSheet from '@/components/AiSheet.vue'
 import { assetUrl } from '@/utils/html'
 import { usePageTheme } from '@/utils/settings'
 
@@ -214,6 +215,15 @@ function copyAnalysis() {
   const text = htmlText(q.analysis)
   const ans = q.type !== QType.SUBJECTIVE && q.answer ? `正确答案：${answerText(q)}\n` : ''
   uni.setClipboardData({ data: ans + text, success: () => uni.showToast({ title: '解析已复制', icon: 'none' }) })
+}
+
+// ==================== AI 解析 ====================
+
+/** 正在看 AI 解析的题目（底部弹框） */
+const aiQid = ref<number | null>(null)
+const aiQuestion = computed(() => (aiQid.value != null ? questions[aiQid.value] : undefined))
+function openAi() {
+  if (current.value?.ai && revealed.value) aiQid.value = current.value.id
 }
 
 function htmlText(html: string) {
@@ -537,6 +547,9 @@ function onTouchEnd(e: TouchEvent) {
             <view class="analysis-head">
               <text class="analysis-title">{{ current.type === QType.SUBJECTIVE ? '参考答案' : '解析' }}</text>
               <text v-if="current.analysis" class="copy-btn" @click="copyAnalysis">复制解析</text>
+              <view v-if="current.ai" class="ai-btn" :class="{ alone: !current.analysis }" @click="openAi">
+                <text class="ai-spark">✦</text><text>AI解析</text>
+              </view>
             </view>
             <rich-text v-if="current.analysis" :nodes="renderHtml(current.analysis)" />
             <text v-else class="muted">暂无解析</text>
@@ -614,6 +627,13 @@ function onTouchEnd(e: TouchEvent) {
         </button>
       </view>
     </view>
+    <AiSheet
+      :session-id="session.id"
+      :question-id="aiQid"
+      :stem-text="aiQuestion ? htmlText(aiQuestion.stem) : ''"
+      :answer-text="aiQuestion?.answer ? answerText(aiQuestion) : ''"
+      @close="aiQid = null"
+    />
     <NoteSheet :question-id="noteQid" :note="noteQid != null ? questions[noteQid]?.note : null" @close="noteQid = null" @saved="onNoteSheetSaved" />
   </view>
 </template>
@@ -853,6 +873,25 @@ function onTouchEnd(e: TouchEvent) {
   font-size: 24rpx;
   color: $lemon-muted-light;
   padding: 4rpx 0 4rpx 24rpx;
+}
+/* 「AI解析」：跟在「复制解析」后面；没有「复制解析」时自己靠右 */
+.ai-btn {
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+  margin-left: 20rpx;
+  padding: 6rpx 18rpx;
+  border-radius: 999rpx;
+  background: $lemon-spark-soft;
+  color: $lemon-spark-text;
+  font-size: 24rpx;
+  font-weight: 500;
+}
+.ai-btn.alone {
+  margin-left: auto;
+}
+.ai-spark {
+  font-size: 20rpx;
 }
 .stat-line {
   margin-bottom: 14rpx;

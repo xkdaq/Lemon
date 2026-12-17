@@ -241,6 +241,7 @@ public class ContentAdminService {
         QuestionBank b = new QuestionBank();
         b.setType(req.type());
         b.setQuestionCount(0);
+        b.setAiAnalysis(0);
         copy(req, b);
         bankMapper.insert(b);
         return b.getId();
@@ -259,6 +260,13 @@ public class ContentAdminService {
     public void updateBankStatus(Long id, int status) {
         QuestionBank b = getBank(id);
         b.setStatus(status);
+        bankMapper.updateById(b);
+    }
+
+    /** 题库列表里直接开关「AI解析」 */
+    public void updateBankAi(Long id, int aiAnalysis) {
+        QuestionBank b = getBank(id);
+        b.setAiAnalysis(aiAnalysis);
         bankMapper.updateById(b);
     }
 
@@ -318,6 +326,9 @@ public class ContentAdminService {
         b.setIntro(req.intro());
         b.setSort(Objects.requireNonNullElse(req.sort(), 0));
         b.setStatus(Objects.requireNonNullElse(req.status(), Status.ON));
+        if (req.aiAnalysis() != null) {
+            b.setAiAnalysis(req.aiAnalysis());
+        }
     }
 
     // ==================== 科目 ====================

@@ -63,6 +63,8 @@ export interface QuestionItem {
   note?: Note | null
   /** 全站作答统计，还没人做过为 null */
   stat?: { answerCount: number; correctRate: number } | null
+  /** 可以看「AI解析」（题库开了且是选择题） */
+  ai?: boolean
 }
 
 export interface AnswerResult {

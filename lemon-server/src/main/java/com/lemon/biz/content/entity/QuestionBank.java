@@ -44,6 +44,9 @@ public class QuestionBank extends BaseEntity {
     /** 1 上架 0 下架 */
     private Integer status;
 
+    /** 用户端显示「AI解析」：1 显示 0 不显示 */
+    private Integer aiAnalysis;
+
     /** 题量（冗余） */
     private Integer questionCount;
 

@@ -1,6 +1,7 @@
 package com.lemon.biz.practice.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.lemon.biz.ai.service.AiAnalysisService;
 import com.lemon.biz.content.dto.QuestionReqs.OptionItem;
 import com.lemon.biz.content.entity.Chapter;
 import com.lemon.biz.content.entity.Question;
@@ -90,6 +91,7 @@ public class PracticeService {
     private final ApplicationEventPublisher events;
     private final AccessService accessService;
     private final com.lemon.biz.miniapp.service.MiniAppService miniApps;
+    private final AiAnalysisService aiAnalysis;
 
     // ==================== 开始 / 查询 ====================
 
@@ -246,6 +248,7 @@ public class PracticeService {
         riskGuard.onQuestionsViewed(userId, ids);
         Set<Long> favorited = favoriteService.favoritedIn(userId, ids);
         Map<Long, NoteService.NoteVO> notes = noteService.notesIn(userId, ids);
+        Set<Long> aiBanks = aiAnalysis.enabledBanks(questions.values().stream().map(Question::getBankId).toList());
         Map<Long, QuestionStat> stats = recordMapper.countByQuestions(ids).stream()
                 .filter(c -> c.getTotal() > 0)
                 .collect(Collectors.toMap(AnswerRecordMapper.QuestionCount::getQuestionId,
@@ -255,19 +258,38 @@ public class PracticeService {
         for (Long id : ids) {
             Question q = questions.get(id);
             if (q == null) {
-                items.add(new QuestionItem(id, null, null, null, null, null, null, false, true, null, null));
+                items.add(new QuestionItem(id, null, null, null, null, null, null, false, true, null, null, null));
                 continue;
             }
-            // 练习模式：作答后公布；主观题没有可“泄露”的标准答案，先看参考答案再自评，所以直接给
-            boolean reveal = finished || mode == PracticeMode.RECITE
-                    || (mode.judgesImmediately()
-                        && (answers.containsKey(id.toString()) || q.getType() == QuestionType.SUBJECTIVE.getCode()));
+            boolean reveal = revealed(finished, mode, answers, q);
             List<OptionItem> options = JsonUtil.parse(q.getOptions(), OPTIONS_TYPE);
             items.add(new QuestionItem(q.getId(), q.getType(), q.getStem(), options == null ? List.of() : options,
                     q.getScore(), reveal ? q.getAnswer() : null, reveal ? q.getAnalysis() : null,
-                    favorited.contains(id), null, notes.get(id), stats.get(id)));
+                    favorited.contains(id), null, notes.get(id), stats.get(id),
+                    aiBanks.contains(q.getBankId()) && AiAnalysisService.supports(q) ? Boolean.TRUE : null));
         }
         return items;
+    }
+
+    /** 练习模式：作答后公布；主观题没有可“泄露”的标准答案，先看参考答案再自评，所以直接给 */
+    private static boolean revealed(boolean finished, PracticeMode mode, Map<String, Ans> answers, Question q) {
+        return finished || mode == PracticeMode.RECITE
+                || (mode.judgesImmediately()
+                    && (answers.containsKey(q.getId().toString()) || q.getType() == QuestionType.SUBJECTIVE.getCode()));
+    }
+
+    /**
+     * 这道题在这次会话里已经可以看答案和解析（规则与 {@link #questions} 一致），返回题目；否则报错。
+     * AI 解析用：没公布答案的题（考试中、练习还没作答、不在会话里）不能看。
+     */
+    public Question revealedQuestion(Long userId, Long sessionId, Long questionId) {
+        PracticeSession s = owned(userId, sessionId, false);
+        checkAccess(s);
+        BizException.throwIf(!questionIds(s).contains(questionId), "题目不属于本次练习");
+        Question q = BizException.notNull(questionMapper.selectById(questionId), "题目已被删除");
+        BizException.throwIf(!revealed(s.getStatus() != IN_PROGRESS, PracticeMode.of(s.getMode()), answers(s), q),
+                "作答后才能查看 AI 解析");
+        return q;
     }
 
     // ==================== 作答 ====================

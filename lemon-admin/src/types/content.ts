@@ -48,6 +48,8 @@ export interface QuestionBank extends Base {
   sort: number
   status: number
   questionCount: number
+  /** 用户端显示「AI解析」：1 显示 0 不显示 */
+  aiAnalysis: number
 }
 
 export interface Course extends Base {

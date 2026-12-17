@@ -93,7 +93,9 @@ public final class PracticeDtos {
             /** 自己的笔记，没有为 null */
             com.lemon.biz.note.service.NoteService.NoteVO note,
             /** 全站作答统计，还没人做过为 null */
-            QuestionStat stat) {
+            QuestionStat stat,
+            /** 可以看「AI解析」（题库开了且是选择题）；否则为 null */
+            Boolean ai) {
     }
 
     /** 一道题的全站作答次数和正确率（%） */

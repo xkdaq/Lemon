@@ -75,6 +75,12 @@ export const menuRoutes: RouteRecordRaw[] = [
     meta: { title: '背诵资料', icon: 'Reading', group: '内容' },
   },
   {
+    path: 'content/ai-analyses',
+    name: 'aiAnalyses',
+    component: () => import('@/views/content/AiAnalysisView.vue'),
+    meta: { title: 'AI 解析', icon: 'MagicStick', group: '内容' },
+  },
+  {
     path: 'operation/users',
     name: 'appUsers',
     component: () => import('@/views/operation/UserView.vue'),

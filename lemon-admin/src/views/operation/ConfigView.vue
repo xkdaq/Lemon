@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import * as api from '@/api/operation'
 import AppThemeCard from './AppThemeCard.vue'
 import DocumentCard from './DocumentCard.vue'
@@ -17,7 +17,9 @@ const SWITCHES: Record<string, [string, string]> = {
 }
 const isSwitch = (key: string) => key in SWITCHES
 /** 密钥参数：后端只返回后 4 位，输入框留空，填新值覆盖 */
-const SECRET_KEYS: string[] = []
+const SECRET_KEYS: string[] = ['ai.deepseek_api_key']
+/** 可以清空的密钥（清空 DeepSeek API Key = 关闭 AI 解析） */
+const CLEARABLE: string[] = ['ai.deepseek_api_key']
 const isSecret = (key: string) => SECRET_KEYS.includes(key)
 const themeValue = computed(() => list.value.find((c) => c.configKey === THEME_KEY)?.configValue ?? 'paper')
 const plainList = computed(() => list.value.filter((c) => c.configKey !== THEME_KEY))
@@ -59,6 +61,23 @@ async function save(row: Row) {
   ElMessage.success('已保存')
   load()
 }
+
+async function clearSecret(row: Row) {
+  await ElMessageBox.confirm('清空后 AI 解析会对所有用户关闭（已生成的内容保留），确定吗？', '清空 API Key', { type: 'warning', confirmButtonText: '清空' })
+  await api.updateConfig(row.configKey, '')
+  ElMessage.success('已清空')
+  load()
+}
+
+const aiTesting = ref(false)
+async function testAi() {
+  aiTesting.value = true
+  try {
+    ElMessage.success({ message: await api.testAi(), duration: 6000 })
+  } finally {
+    aiTesting.value = false
+  }
+}
 </script>
 
 <template>
@@ -88,9 +107,10 @@ async function save(row: Row) {
           <el-input v-else v-model="row.draft" />
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="100">
+      <el-table-column label="操作" width="120">
         <template #default="{ row }">
           <el-button v-if="!isSwitch(row.configKey)" link type="primary" :disabled="!canSave(row as Row)" @click="save(row as Row)">保存</el-button>
+          <el-button v-if="CLEARABLE.includes(row.configKey) && row.configValue" link type="danger" @click="clearSecret(row as Row)">清空</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -102,6 +122,15 @@ async function save(row: Row) {
       <div class="notify-btns">
         <el-button :loading="sending === 'test'" @click="feishu('test')">发送测试消息</el-button>
         <el-button :loading="sending === 'report'" @click="feishu('report')">推送昨天的日报</el-button>
+      </div>
+    </div>
+    <div class="notify-card">
+      <div>
+        <div class="notify-title">AI 解析（DeepSeek）</div>
+        <div class="notify-sub">在上面填好 DeepSeek API Key（ai.deepseek_api_key）并保存后，点这里用当前的 Key 和模型试一下；哪些题库显示「AI解析」在「题库管理」里开关。</div>
+      </div>
+      <div class="notify-btns">
+        <el-button :loading="aiTesting" @click="testAi">测试 DeepSeek 连接</el-button>
       </div>
     </div>
     <DocumentCard />
