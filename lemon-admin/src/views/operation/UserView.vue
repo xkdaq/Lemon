@@ -68,18 +68,33 @@ const row = (r: unknown) => r as api.AppUser
       <el-button icon="Search" @click="search">查询</el-button>
     </div>
 
-    <el-table v-loading="loading" :data="list" border row-class-name="clickable" @row-click="(r: unknown) => openDetail(row(r))">
-      <el-table-column label="用户" min-width="150">
+    <!-- table-layout auto：列宽交给浏览器按内容分配，页面多宽都铺满（不依赖表格脚本重新计算列宽） -->
+    <el-table
+      v-loading="loading"
+      :data="list"
+      table-layout="auto"
+      row-class-name="clickable"
+      class="user-table"
+      @row-click="(r: unknown) => openDetail(row(r))"
+    >
+      <el-table-column label="用户" min-width="170">
         <template #default="{ row: r }">
-          <div class="name">
-            <span>{{ row(r).nickname || row(r).username || '-' }}</span>
-            <el-tag v-if="row(r).status !== 1" type="danger" size="small">禁用</el-tag>
+          <div class="user">
+            <el-avatar :size="32" :src="row(r).avatar || undefined" class="avatar">
+              {{ (row(r).nickname || row(r).username || '?').slice(0, 1) }}
+            </el-avatar>
+            <div class="who">
+              <div class="name">
+                <span>{{ row(r).nickname || row(r).username || '-' }}</span>
+                <el-tag v-if="row(r).status !== 1" type="danger" size="small">禁用</el-tag>
+              </div>
+              <div class="sub">{{ row(r).username }} · #{{ row(r).id }}</div>
+            </div>
           </div>
-          <div class="sub">{{ row(r).username }} · #{{ row(r).id }}</div>
         </template>
       </el-table-column>
-      <el-table-column prop="phone" label="手机号" width="110" />
-      <el-table-column label="来源" width="108">
+      <el-table-column prop="phone" label="手机号" min-width="112" />
+      <el-table-column label="来源" min-width="96">
         <template #default="{ row: r }">
           <div>{{ appName(row(r).registerAppId, row(r).registerFrom) }}</div>
           <div v-if="row(r).lastAppId != null && row(r).lastAppId !== row(r).registerAppId" class="sub">
@@ -87,21 +102,21 @@ const row = (r: unknown) => r as api.AppUser
           </div>
         </template>
       </el-table-column>
-      <el-table-column label="注册" width="106">
+      <el-table-column label="注册" min-width="100">
         <template #default="{ row: r }">
           <span class="nowrap" :title="row(r).createdAt">{{ row(r).createdAt?.slice(0, 10) }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="最近登录" width="88">
+      <el-table-column label="最近登录" min-width="84">
         <template #default="{ row: r }">
           <span class="nowrap" :title="row(r).lastLoginAt ?? ''">{{ api.relTime(row(r).lastLoginAt) }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="100">
+      <el-table-column label="操作" width="96" align="right">
         <template #default="{ row: r }">
           <div class="ops">
             <el-button link type="primary" @click.stop="openDetail(row(r))">详情</el-button>
-            <el-button link :type="row(r).status === 1 ? 'danger' : 'primary'" @click.stop="toggle(row(r))">
+            <el-button link :class="row(r).status === 1 ? 'muted-danger' : ''" :type="row(r).status === 1 ? undefined : 'primary'" @click.stop="toggle(row(r))">
               {{ row(r).status === 1 ? '禁用' : '启用' }}
             </el-button>
           </div>
@@ -122,6 +137,21 @@ const row = (r: unknown) => r as api.AppUser
 </template>
 
 <style scoped>
+.user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.avatar {
+  flex: none;
+  background: var(--admin-subtle);
+  color: var(--admin-secondary);
+  font-size: 13px;
+}
+.who {
+  min-width: 0;
+}
 .name {
   display: flex;
   align-items: center;
@@ -146,8 +176,18 @@ const row = (r: unknown) => r as api.AppUser
 }
 .ops {
   display: flex;
-  gap: 10px;
+  justify-content: flex-end;
+  gap: 12px;
   white-space: nowrap;
+}
+.ops .muted-danger {
+  color: var(--admin-muted);
+}
+.ops .muted-danger:hover {
+  color: var(--el-color-danger);
+}
+.user-table :deep(td.el-table__cell) {
+  padding: 10px 0;
 }
 .ops .el-button + .el-button {
   margin-left: 0;
