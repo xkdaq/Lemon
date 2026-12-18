@@ -81,6 +81,7 @@ def load_config() -> dict[str, str]:
         "BRAND": "kaoyan",
         "MYSQL_CONTAINER": "lemon-mysql-1",
         "SERVER_CONTAINER": "lemon-server-1",
+        "WEB_CONTAINER": "lemon-web-1",
         "HEALTH_URLS": "",
     }
     f = ROOT / "deploy/ship.env.local"
@@ -109,6 +110,13 @@ class Remote:
 
     def exec(self, script: str, timeout: int = 120, check: bool = True) -> str:
         """在服务器上用 bash 执行一段脚本，返回输出；脚本经 base64 传过去，避免引号问题"""
+        code, body = self.run(script, timeout)
+        if check and code != 0:
+            die(f"服务器上执行失败（退出码 {code}）：\n{body.strip()[-3000:]}")
+        return body
+
+    def run(self, script: str, timeout: int = 120) -> tuple[int, str]:
+        """同 exec，但不退出，返回（退出码, 输出）；Workbench 连接断开、拿不到退出码时退出码是 -1"""
         b64 = base64.b64encode(script.encode()).decode()
         cmd = (
             f"echo {b64} | base64 -d > /root/.ship-step.sh && bash /root/.ship-step.sh; "
@@ -123,9 +131,7 @@ class Remote:
         m = re.search(r"@@EXIT=(\d+)", out)
         code = int(m.group(1)) if m else -1
         body = out[: m.start()] if m else out
-        if check and code != 0:
-            die(f"服务器上执行失败（退出码 {code}）：\n{body.strip()[-3000:]}")
-        return body
+        return code, body
 
     def sql(self, sql: str, timeout: int = 60) -> list[list[str]]:
         """执行 SQL，返回每行按制表符拆开的结果（只取 @@ROWS 之后的行）"""
@@ -315,8 +321,48 @@ def switch(remote: Remote, service: str, sha: str, tar: Path, digest: str, cfg: 
         for u in urls:
             lines.append(f'c=$(curl -s -o /dev/null -w "%{{http_code}}" {shlex.quote(u)}); echo "{u} $c"; '
                          f'[ "$c" = 200 ] || exit 5')
-    out = remote.exec("\n".join(lines) + "\n", timeout=420)
+    code, out = remote.run("\n".join(lines) + "\n", timeout=420)
     print("   " + "\n   ".join(ln for ln in out.strip().splitlines() if ln.strip()))
+    if code == -1:
+        # Workbench 连接中途断了（比如同时还有别的 workbench 命令在跑），服务器上的脚本可能已经做完：单独再查一次
+        print("   Workbench 连接断开，单独检查切换结果…")
+        verify_switch(remote, service, sha, cfg)
+    elif code != 0:
+        die(f"切换 {service} 失败（退出码 {code}），看上面的输出；回滚用 lemon-{service}:prev")
+
+
+def verify_switch(remote: Remote, service: str, sha: str, cfg: dict[str, str]) -> None:
+    """确认容器已经换成 deploy-<sha> 的镜像：后端等到 healthy，前端检查域名返回 200。查不了或不对就停下"""
+    c = shlex.quote(cfg["SERVER_CONTAINER"] if service == "server" else cfg["WEB_CONTAINER"])
+    lines = [
+        f"want=$(docker image inspect -f '{{{{.Id}}}}' lemon-{service}:deploy-{sha})",
+        f"have=$(docker inspect -f '{{{{.Image}}}}' {c})",
+        '[ "$want" = "$have" ] || { echo "容器还不是新镜像"; exit 6; }',
+    ]
+    if service == "server":
+        lines += [
+            "for i in $(seq 1 30); do",
+            f"  s=$(docker inspect -f '{{{{.State.Health.Status}}}}' {c} 2>/dev/null || echo none)",
+            '  [ "$s" = healthy ] && { echo "已是新镜像，后端 healthy"; exit 0; }',
+            "  sleep 4",
+            "done",
+            'echo "后端还没变成 healthy"; exit 4',
+        ]
+    else:
+        for u in cfg["HEALTH_URLS"].split():
+            lines.append(f'c=$(curl -s -o /dev/null -w "%{{http_code}}" {shlex.quote(u)}); echo "{u} $c"; '
+                         f'[ "$c" = 200 ] || exit 5')
+        lines.append('echo "已是新镜像"')
+    for attempt in range(1, 6):
+        code, out = remote.run("\n".join(lines) + "\n", timeout=180)
+        if code == 0:
+            print("   " + "\n   ".join(ln for ln in out.strip().splitlines() if ln.strip()))
+            return
+        if code != -1:
+            die(f"切换后检查不通过（退出码 {code}）：{out.strip()[-500:]}；回滚用 lemon-{service}:prev")
+        print(f"   第 {attempt} 次检查连接又断了，10 秒后重试")
+        time.sleep(10)
+    die(f"连不上服务器，确认不了 {service} 有没有切换成功；请到服务器上看 docker ps，再决定要不要手动登记发布记录")
 
 
 # ---------------------------------------------------------------- 主流程
