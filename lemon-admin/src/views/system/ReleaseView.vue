@@ -247,23 +247,28 @@ async function remove(row: api.Release) {
       </div>
 
       <el-table v-loading="loading" :data="list" border>
-        <el-table-column label="端" min-width="130">
-          <template #default="{ row }">{{ (row as api.Release).targetName }}</template>
-        </el-table-column>
-        <el-table-column label="版本" width="150">
+        <el-table-column label="端 / 版本" min-width="140">
           <template #default="{ row }">
-            <span class="mono">{{ row.version }}</span>
-            <el-tag v-if="row.online" size="small" type="success" effect="dark" class="online-tag">线上</el-tag>
-            <div v-if="row.commitHash" class="sub mono">{{ short(row.commitHash) }}</div>
+            <div class="r-target">{{ (row as api.Release).targetName }}</div>
+            <div class="r-ver">
+              <span class="mono">{{ row.version }}</span>
+              <span v-if="row.commitHash" class="sub mono">{{ short(row.commitHash) }}</span>
+              <el-tag v-if="row.online" size="small" type="success" effect="dark">线上</el-tag>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="状态" width="96">
+        <el-table-column label="状态" width="84">
           <template #default="{ row }">
             <el-tag size="small" :type="STATUS[(row as api.Release).status]?.type">{{ STATUS[(row as api.Release).status]?.text }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="content" label="更新内容" min-width="220" show-overflow-tooltip />
-        <el-table-column label="时间" width="200">
+        <el-table-column label="更新内容 / 备注" min-width="150">
+          <template #default="{ row }">
+            <div class="clip" :title="row.content ?? ''">{{ row.content || '—' }}</div>
+            <div v-if="row.remark" class="clip sub" :title="row.remark">备注：{{ row.remark }}</div>
+          </template>
+        </el-table-column>
+        <el-table-column label="时间" width="160">
           <template #default="{ row }">
             <div v-if="row.submittedAt" class="time-line"><span class="sub">提审</span> {{ md(row.submittedAt) }}</div>
             <div v-if="row.reviewedAt" class="time-line">
@@ -271,25 +276,24 @@ async function remove(row: api.Release) {
               <span v-if="row.submittedAt" class="sub">（{{ span(row.submittedAt, row.reviewedAt) }}）</span>
             </div>
             <div v-if="row.releasedAt" class="time-line"><span class="sub">发布</span> {{ md(row.releasedAt) }}</div>
+            <div v-if="row.adminName" class="sub">{{ row.adminName }} 登记</div>
           </template>
         </el-table-column>
-        <el-table-column prop="remark" label="备注" min-width="140" show-overflow-tooltip />
-        <el-table-column label="登记人" width="90">
-          <template #default="{ row }">{{ row.adminName ?? '—' }}</template>
-        </el-table-column>
-        <el-table-column label="操作" width="210">
+        <el-table-column label="操作" width="150" fixed="right">
           <template #default="{ row }">
-            <template v-if="row.status === ST.REVIEWING">
-              <el-button link type="primary" @click="setStatus(row as api.Release, ST.APPROVED)">通过</el-button>
-              <el-button link type="danger" @click="reject(row as api.Release)">未通过</el-button>
-            </template>
-            <el-button v-if="row.status === ST.APPROVED || row.status === ST.REVIEWING" link type="success" @click="release(row as api.Release)">
-              发布
-            </el-button>
-            <el-button v-if="row.status === ST.APPROVED" link @click="withdraw(row as api.Release)">撤回</el-button>
-            <el-button v-if="row.online" link type="warning" @click="rollback(row as api.Release)">回退</el-button>
-            <el-button link type="primary" @click="openDialog(row as api.Release)">编辑</el-button>
-            <el-button link type="danger" @click="remove(row as api.Release)">删除</el-button>
+            <div class="r-ops">
+              <template v-if="row.status === ST.REVIEWING">
+                <el-button link type="primary" @click="setStatus(row as api.Release, ST.APPROVED)">通过</el-button>
+                <el-button link type="danger" @click="reject(row as api.Release)">未通过</el-button>
+              </template>
+              <el-button v-if="row.status === ST.APPROVED || row.status === ST.REVIEWING" link type="success" @click="release(row as api.Release)">
+                发布
+              </el-button>
+              <el-button v-if="row.status === ST.APPROVED" link @click="withdraw(row as api.Release)">撤回</el-button>
+              <el-button v-if="row.online" link type="warning" @click="rollback(row as api.Release)">回退</el-button>
+              <el-button link type="primary" @click="openDialog(row as api.Release)">编辑</el-button>
+              <el-button link type="danger" @click="remove(row as api.Release)">删除</el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -436,8 +440,27 @@ async function remove(row: api.Release) {
   top: 12px;
   right: 12px;
 }
-.online-tag {
-  margin-left: 6px;
+.r-target {
+  font-weight: 600;
+}
+.r-ver {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.clip {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.r-ops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+.r-ops .el-button {
+  margin-left: 0;
 }
 .time-line {
   font-size: 12.5px;
