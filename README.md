@@ -9,7 +9,7 @@
 | `lemon-app` | 用户端 | uni-app（Vue 3）：`build:h5` 出网站，`build:mp-weixin` 出小程序 | http://localhost:5174 |
 | `lemon-site` | 官网（静态页） | 纯 HTML，宝塔直接托管 | 直接打开 `index.html` |
 
-其他目录：`brands/` 品牌配置包，`deploy/` 部署（Docker Compose、Nginx 模板、备份），`scripts/` 脚本（品牌切换、端到端回归、老系统题库同步、批量开通），`docs/` 文档。
+其他目录：`brands/` 品牌配置包，`deploy/` 部署（Docker Compose、Nginx 模板、备份、发布脚本 `ship.py`），`scripts/` 脚本（品牌切换、端到端回归、老系统题库同步、批量开通），`docs/` 文档。
 
 ## 文档
 
