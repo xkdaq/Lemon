@@ -17,6 +17,7 @@ import com.lemon.biz.user.entity.AppUser;
 import com.lemon.biz.user.sms.SmsLog;
 import com.lemon.biz.user.sms.SmsLogAdminService;
 import com.lemon.biz.user.service.AppUserAdminService;
+import com.lemon.biz.user.service.AppUserDetailService;
 import com.lemon.biz.user.service.AppUserAdminService.UserQuery;
 import com.lemon.common.PageQuery;
 import com.lemon.common.PageResult;
@@ -24,6 +25,7 @@ import com.lemon.common.R;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -48,6 +50,7 @@ public class AdminOperationController {
 
     private final DashboardService dashboardService;
     private final AppUserAdminService userService;
+    private final AppUserDetailService userDetailService;
     private final NoticeService noticeService;
     private final SysConfigService configService;
     private final FeedbackService feedbackService;
@@ -77,13 +80,42 @@ public class AdminOperationController {
         return R.ok();
     }
 
-    public record ResetPasswordResp(String password) {
+    @Operation(summary = "用户详情：基本信息、学习、在线时长、订单汇总（手机号脱敏）")
+    @GetMapping("/app-users/{id}")
+    public R<AppUserDetailService.UserDetail> userDetail(@PathVariable Long id) {
+        return R.ok(userDetailService.detail(id));
     }
 
-    @Operation(summary = "重置用户密码：返回一次性临时密码，用户所有设备下线，登录后提示修改")
-    @PostMapping("/app-users/{id}/reset-password")
-    public R<ResetPasswordResp> resetUserPassword(@PathVariable Long id) {
-        return R.ok(new ResetPasswordResp(userService.resetPassword(id)));
+    @Operation(summary = "用户的登录记录（新的在前）")
+    @GetMapping("/app-users/{id}/logins")
+    public R<PageResult<AppUserDetailService.LoginVO>> userLogins(@PathVariable Long id,
+                                                                  @RequestParam(defaultValue = "1") long pageNum,
+                                                                  @RequestParam(defaultValue = "20") long pageSize) {
+        return R.ok(userDetailService.logins(id, pageNum, pageSize));
+    }
+
+    @Operation(summary = "用户最近 50 笔订单")
+    @GetMapping("/app-users/{id}/orders")
+    public R<List<AppUserDetailService.OrderVO>> userOrders(@PathVariable Long id) {
+        return R.ok(userDetailService.orders(id));
+    }
+
+    @Operation(summary = "查看用户完整手机号（记日志）")
+    @GetMapping("/app-users/{id}/phone")
+    public R<String> userPhone(@PathVariable Long id) {
+        return R.ok(userService.fullPhone(id));
+    }
+
+    /** mustChange：用户用这个密码登录后要求修改 */
+    public record PasswordReq(@NotBlank @Size(min = 6, max = 32, message = "长度需为 6-32 位") String password,
+                              boolean mustChange) {
+    }
+
+    @Operation(summary = "修改用户密码：原密码失效，用户所有设备下线")
+    @PutMapping("/app-users/{id}/password")
+    public R<Void> userPassword(@PathVariable Long id, @Valid @RequestBody PasswordReq req) {
+        userService.setPassword(id, req.password(), req.mustChange());
+        return R.ok();
     }
 
     // -------- 短信记录 --------

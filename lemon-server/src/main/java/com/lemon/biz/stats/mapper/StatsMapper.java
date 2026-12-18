@@ -45,6 +45,43 @@ public interface StatsMapper {
     @Insert("INSERT IGNORE INTO user_active_day (user_id, active_date) VALUES (#{userId}, #{day})")
     void markActive(@Param("userId") Long userId, @Param("day") LocalDate day);
 
+    /** 某个用户的活跃汇总：活跃天数、最近活跃日、累计在线秒数 */
+    @Data
+    class UserActive {
+        private long days;
+        private LocalDate lastDay;
+        private long onlineTotal;
+    }
+
+    @Select("SELECT COUNT(*) AS days, MAX(active_date) AS last_day, COALESCE(SUM(online_seconds), 0) AS online_total "
+            + "FROM user_active_day WHERE user_id = #{userId}")
+    UserActive userActive(@Param("userId") Long userId);
+
+    /** 某个用户某天起每天的在线秒数（只有活跃的日子） */
+    @Data
+    class OnlineDay {
+        private LocalDate activeDate;
+        private long onlineSeconds;
+    }
+
+    @Select("SELECT active_date, online_seconds FROM user_active_day WHERE user_id = #{userId} AND active_date >= #{from} "
+            + "ORDER BY active_date")
+    List<OnlineDay> onlineDays(@Param("userId") Long userId, @Param("from") LocalDate from);
+
+    /** 在线时长增量（秒） */
+    record OnlineAdd(Long userId, int seconds) {
+    }
+
+    /** 累加某天的在线时长；当天还没有活跃记录的顺便补上 */
+    @Insert("""
+            <script>
+            INSERT INTO user_active_day (user_id, active_date, online_seconds) VALUES
+            <foreach collection="rows" item="r" separator=",">(#{r.userId}, #{day}, #{r.seconds})</foreach>
+            AS n ON DUPLICATE KEY UPDATE online_seconds = user_active_day.online_seconds + n.online_seconds
+            </script>
+            """)
+    void addOnline(@Param("day") LocalDate day, @Param("rows") List<OnlineAdd> rows);
+
     @Select("SELECT COUNT(*) FROM user_active_day WHERE active_date = #{day}")
     long activeOn(@Param("day") LocalDate day);
 

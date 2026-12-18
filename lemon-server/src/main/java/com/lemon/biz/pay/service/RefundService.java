@@ -14,6 +14,7 @@ import com.lemon.biz.pay.wx.XpayClient;
 import com.lemon.biz.user.entity.AppUser;
 import com.lemon.biz.user.mapper.AppUserMapper;
 import com.lemon.common.BizException;
+import com.lemon.common.PhoneMask;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -126,7 +127,7 @@ public class RefundService {
         PayOrder o = orderMapper.selectById(created.getOrderId());
         AppUser u = userMapper.selectById(userId);
         notifier.send(FeishuNotifier.Level.WARN, "新的退款申请",
-                "用户：" + (u == null ? userId : u.getUsername() + (u.getPhone() == null ? "" : "（" + u.getPhone() + "）"))
+                "用户：" + (u == null ? userId : u.getUsername() + (u.getPhone() == null ? "" : "（" + PhoneMask.mask(u.getPhone()) + "）"))
                         + "\n订单：" + o.getOrderNo() + " · " + orderService.moduleName(o.getModuleId()) + "「" + o.getPlanName() + "」"
                         + "\n金额：" + yuan(created.getAmount()) + " 元\n原因：" + created.getReason() + "\n请到后台「退款申请」处理");
     }

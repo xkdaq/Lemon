@@ -15,6 +15,7 @@ import com.lemon.biz.system.mapper.SysAdminMapper;
 import com.lemon.biz.user.entity.AppUser;
 import com.lemon.biz.user.mapper.AppUserMapper;
 import com.lemon.common.BizException;
+import com.lemon.common.PhoneMask;
 import com.lemon.common.PageQuery;
 import com.lemon.common.PageResult;
 import java.nio.charset.StandardCharsets;
@@ -177,7 +178,7 @@ public class PayAdminService {
         for (PayOrder o : rows) {
             AppUser u = c.users.get(o.getUserId());
             sb.append(String.join(",", o.getOrderNo(), csv(u == null ? null : u.getUsername()),
-                    csv(u == null ? null : u.getPhone()), csv(c.modules.get(o.getModuleId())), csv(o.getPlanName()),
+                    csv(u == null ? null : PhoneMask.mask(u.getPhone())), csv(c.modules.get(o.getModuleId())), csv(o.getPlanName()),
                     RefundService.yuan(o.getAmount()), o.getPaidAmount() == null ? "" : RefundService.yuan(o.getPaidAmount()),
                     RefundService.yuan(o.getRefundAmount()), AppOrderService.statusText(o, null), channelText(o.getPayChannel()),
                     csv(o.getPlatform()), time(o.getCreatedAt()), time(o.getPaidAt()), time(o.getAccessBefore()),

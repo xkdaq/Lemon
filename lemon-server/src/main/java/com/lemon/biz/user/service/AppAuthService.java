@@ -7,6 +7,8 @@ import com.lemon.biz.miniapp.entity.UserWxBind;
 import com.lemon.biz.miniapp.mapper.UserWxBindMapper;
 import com.lemon.biz.miniapp.service.MiniAppService;
 import com.lemon.biz.user.entity.AppUser;
+import com.lemon.biz.user.login.AppLoginLog;
+import com.lemon.biz.user.login.LoginLogService;
 import com.lemon.biz.user.mapper.AppUserMapper;
 import com.lemon.biz.user.sms.SmsCodeService;
 import com.lemon.biz.user.sms.SmsLog;
@@ -57,6 +59,7 @@ public class AppAuthService {
     private final MiniAppService miniApps;
     private final UserWxBindMapper bindMapper;
     private final com.lemon.biz.dist.service.DistService distService;
+    private final LoginLogService loginLog;
 
     /** 发验证码。register：注册（手机号不能已注册）；reset：找回密码（手机号必须已注册） */
     public void sendCode(String phone, String purpose, String ip) {
@@ -95,6 +98,7 @@ public class AppAuthService {
         insertWithUsername(user);
         activationService.grantRegister(user.getId());
         bindWx(user.getId(), wxCode);
+        loginLog.record(user.getId(), AppLoginLog.METHOD_REGISTER);
         StpAppUtil.login(user.getId());
         return StpAppUtil.token();
     }
@@ -113,6 +117,7 @@ public class AppAuthService {
                 .eq(AppUser::getId, user.getId()));
         StpAppUtil.LOGIC.logout(user.getId());
         bindWx(user.getId(), wxCode);
+        loginLog.record(user.getId(), AppLoginLog.METHOD_RESET);
         StpAppUtil.login(user.getId());
         return StpAppUtil.token();
     }
@@ -129,6 +134,7 @@ public class AppAuthService {
         BizException.throwIf(user.getStatus() != Status.ON, "账号已被禁用");
         touchLogin(user.getId());
         bindWx(user.getId(), wxCode);
+        loginLog.record(user.getId(), AppLoginLog.METHOD_PASSWORD);
         StpAppUtil.login(user.getId());
         return StpAppUtil.token();
     }
@@ -186,6 +192,7 @@ public class AppAuthService {
             return null;
         }
         touchLogin(user.getId());
+        loginLog.record(user.getId(), AppLoginLog.METHOD_WX_SILENT);
         StpAppUtil.login(user.getId());
         return StpAppUtil.token();
     }
@@ -219,7 +226,9 @@ public class AppAuthService {
         }
 
         AppUser user = findByPhone(phone);
+        int method = AppLoginLog.METHOD_WX_PHONE;
         if (user == null) {
+            method = AppLoginLog.METHOD_WX_REGISTER;
             user = new AppUser();
             user.setPhone(phone);
             user.setPhoneVerified(1);
@@ -249,6 +258,7 @@ public class AppAuthService {
                 StpAppUtil.LOGIC.logout(user.getId());
             }
         }
+        loginLog.record(user.getId(), method);
         StpAppUtil.login(user.getId());
         return StpAppUtil.token();
     }

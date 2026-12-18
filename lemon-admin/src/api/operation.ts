@@ -16,6 +16,7 @@ export const getDashboard = () => http.get<Dashboard>('/dashboard')
 export interface AppUser {
   id: number
   username: string | null
+  /** 后台返回的都是脱敏号码（198****5659），完整号码用 getAppUserPhone 单独查看 */
   phone: string | null
   nickname: string | null
   avatar: string | null
@@ -32,8 +33,102 @@ export interface AppUser {
 export const pageAppUsers = (params: { pageNum: number; pageSize: number; keyword?: string; status?: number; registerAppId?: number }) =>
   http.get<PageResult<AppUser>>('/app-users', params)
 export const updateAppUserStatus = (id: number, status: number) => http.put<void>(`/app-users/${id}/status`, { status })
-/** 重置密码：返回一次性临时密码 */
-export const resetAppUserPassword = (id: number) => http.post<{ password: string }>(`/app-users/${id}/reset-password`)
+/** 修改密码：原密码失效、用户所有设备下线；mustChange = 用户用这个密码登录后要求修改 */
+export const setAppUserPassword = (id: number, body: { password: string; mustChange: boolean }) =>
+  http.put<void>(`/app-users/${id}/password`, body)
+/** 完整手机号（每次查看都会记日志） */
+export const getAppUserPhone = (id: number) => http.get<string>(`/app-users/${id}/phone`)
+
+// ---- 用户详情 ----
+export interface UserDetail {
+  user: AppUser & {
+    hasPassword: boolean
+    /** 1 = 后台改过密码，用户登录后要求修改 */
+    mustChangePassword: number | null
+    inviterId: number | null
+    invitedAt: string | null
+  }
+  inviter: { id: number; username: string | null; nickname: string | null; phone: string | null } | null
+  /** distributor：是不是分销用户；inviteeCount：他邀请注册的人数 */
+  dist: { distributor: boolean; status: number | null; inviteCode: string | null; inviteeCount: number }
+  /** 绑定了微信的小程序 */
+  wxBinds: { appId: number | null; appName: string; boundAt: string }[]
+  study: {
+    answerTotal: number
+    questionTotal: number
+    accuracy: number
+    streakDays: number
+    todayCount: number
+    wrongCount: number
+    favoriteCount: number
+    noteCount: number
+    activeDays: number
+    lastActiveDay: string | null
+  }
+  /** 在线秒数：今天、近 7 天、近 30 天、累计；days 是最近 30 天每天 */
+  online: { today: number; last7: number; last30: number; total: number; days: { date: string; seconds: number }[] }
+  /** 已付款订单数、实付合计、退款合计（分） */
+  orders: { paidCount: number; paidAmount: number; refundAmount: number }
+  loginCount: number
+}
+export interface LoginRecord {
+  id: number
+  createdAt: string
+  appId: number | null
+  appName: string | null
+  method: string
+  ip: string | null
+  platform: string | null
+  os: string | null
+  device: string | null
+  client: string | null
+  userAgent: string | null
+}
+export interface UserOrder {
+  id: number
+  orderNo: string
+  moduleName: string | null
+  planName: string
+  amount: number
+  paidAmount: number | null
+  refundAmount: number | null
+  status: number
+  statusText: string
+  /** 1 微信支付 2 苹果 */
+  payChannel: number | null
+  appName: string
+  createdAt: string
+  paidAt: string | null
+}
+export const getAppUserDetail = (id: number) => http.get<UserDetail>(`/app-users/${id}`)
+export const pageAppUserLogins = (id: number, params: { pageNum: number; pageSize: number }) =>
+  http.get<PageResult<LoginRecord>>(`/app-users/${id}/logins`, params)
+export const listAppUserOrders = (id: number) => http.get<UserOrder[]>(`/app-users/${id}/orders`)
+
+/** 秒数 → 「2 小时 5 分」「12 分」「不到 1 分」 */
+export function duration(seconds: number) {
+  if (!seconds) return '0'
+  if (seconds < 60) return '不到 1 分'
+  const h = Math.floor(seconds / 3600)
+  const m = Math.floor((seconds % 3600) / 60)
+  return h ? `${h} 小时${m ? ` ${m} 分` : ''}` : `${m} 分`
+}
+
+/** 相对时间：刚刚 / 5 分钟前 / 3 小时前 / 昨天 / 3 天前 / 12-11 / 2025-12-11 */
+export function relTime(s: string | null) {
+  if (!s) return '-'
+  const t = new Date(s.replace(' ', 'T'))
+  if (Number.isNaN(t.getTime())) return s
+  const diff = (Date.now() - t.getTime()) / 1000
+  if (diff < 60) return '刚刚'
+  if (diff < 3600) return `${Math.floor(diff / 60)} 分钟前`
+  const today = new Date(new Date().toDateString()).getTime()
+  if (t.getTime() >= today) return `${Math.floor(diff / 3600)} 小时前`
+  const days = Math.ceil((today - t.getTime()) / 86400000)
+  if (days === 1) return '昨天'
+  if (days < 7) return `${days} 天前`
+  return t.getFullYear() === new Date().getFullYear() ? s.slice(5, 10) : s.slice(0, 10)
+}
 
 // ---- 短信记录 ----
 export interface SmsLog {

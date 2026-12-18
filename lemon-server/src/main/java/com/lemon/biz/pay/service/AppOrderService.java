@@ -135,7 +135,7 @@ public class AppOrderService {
                 can, refundService.deadline(o), hint);
     }
 
-    static String statusText(PayOrder o, PayRefund latest) {
+    public static String statusText(PayOrder o, PayRefund latest) {
         return switch (o.getStatus()) {
             case PayOrder.PENDING -> "待支付";
             case PayOrder.PAID -> latest != null && latest.getStatus() == PayRefund.REVIEWING ? "退款审核中"

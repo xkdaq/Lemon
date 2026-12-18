@@ -150,7 +150,7 @@ async function loadCommissions() {
 
 onMounted(() => {
   load()
-  // 从用户管理「设为分销」跳过来：?add=<userId>&kw=<手机号或用户名>
+  // 从用户详情「设为分销」跳过来：?add=<userId>&kw=<用户名>
   const add = Number(route.query.add)
   if (add) openAdd(String(route.query.kw ?? ''), add)
 })

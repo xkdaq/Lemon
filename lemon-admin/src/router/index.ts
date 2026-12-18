@@ -87,6 +87,12 @@ export const menuRoutes: RouteRecordRaw[] = [
     meta: { title: '用户管理', icon: 'Postcard', group: '用户', roles: SUPER },
   },
   {
+    path: 'operation/users/:id',
+    name: 'appUserDetail',
+    component: () => import('@/views/operation/UserDetailView.vue'),
+    meta: { title: '用户详情', hidden: true, group: '用户', roles: SUPER, activeMenu: '/operation/users' },
+  },
+  {
     path: 'operation/module-users',
     name: 'moduleUsers',
     component: () => import('@/views/operation/ModuleUserView.vue'),

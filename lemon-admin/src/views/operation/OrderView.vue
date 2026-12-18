@@ -1,22 +1,24 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import * as api from '@/api/pay'
 import { listModules } from '@/api/content'
 import type { ExamModule } from '@/types/content'
 
 /**
- * 订单管理：小程序虚拟支付的订单。发货以微信推送为准，另有每 5 分钟的对账兜底；
+ * 订单管理：小程序虚拟支付的订单。发货以微信推送为准，另有每分钟的对账兜底；
  * 详情里可以「同步微信状态」立即查一次，或直接发起退款（苹果支付的订单只能由用户向 Apple 申请）。
+ * 地址带 ?kw= 时（从用户详情跳过来）预填搜索词。
  */
 const router = useRouter()
+const route = useRoute()
 const modules = ref<ExamModule[]>([])
 const summary = ref<api.Summary | null>(null)
 const query = reactive({
   pageNum: 1,
   pageSize: 20,
-  keyword: '',
+  keyword: typeof route.query.kw === 'string' ? route.query.kw : '',
   moduleId: undefined as number | undefined,
   status: undefined as number | undefined,
   payChannel: undefined as number | undefined,

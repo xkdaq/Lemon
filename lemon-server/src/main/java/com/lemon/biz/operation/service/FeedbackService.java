@@ -8,6 +8,7 @@ import com.lemon.biz.operation.mapper.FeedbackMapper;
 import com.lemon.biz.user.entity.AppUser;
 import com.lemon.biz.user.mapper.AppUserMapper;
 import com.lemon.common.BizException;
+import com.lemon.common.PhoneMask;
 import com.lemon.common.HtmlUtil;
 import com.lemon.common.PageResult;
 import com.fasterxml.jackson.annotation.JsonFormat;
@@ -118,7 +119,7 @@ public class FeedbackService {
             Question q = f.getQuestionId() == null ? null : questions.get(f.getQuestionId());
             String stem = f.getQuestionId() == null ? null : q == null ? "该题已被删除" : preview(q.getStem());
             AppUser u = f.getUserId() == null ? null : users.get(f.getUserId());
-            String user = u == null ? null : Objects.toString(u.getNickname(), "") + (u.getPhone() == null ? "" : "（" + u.getPhone() + "）");
+            String user = u == null ? null : Objects.toString(u.getNickname(), "") + (u.getPhone() == null ? "" : "（" + PhoneMask.mask(u.getPhone()) + "）");
             return new FeedbackVO(f.getId(), f.getType(), f.getQuestionId(), stem, f.getContent(), f.getStatus(),
                     f.getReply(), withUser ? user : null, f.getCreatedAt(), f.getUpdatedAt());
         });

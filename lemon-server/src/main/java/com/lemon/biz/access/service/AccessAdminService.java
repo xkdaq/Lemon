@@ -15,6 +15,7 @@ import com.lemon.biz.system.mapper.SysAdminMapper;
 import com.lemon.biz.user.entity.AppUser;
 import com.lemon.biz.user.mapper.AppUserMapper;
 import com.lemon.common.BizException;
+import com.lemon.common.PhoneMask;
 import com.lemon.common.PageQuery;
 import com.lemon.common.PageResult;
 import com.fasterxml.jackson.annotation.JsonFormat;
@@ -113,7 +114,7 @@ public class AccessAdminService {
                     csv(validityText(c)),
                     statusText(c.getStatus()),
                     csv(u == null ? null : u.getUsername()),
-                    csv(u == null ? null : u.getPhone()),
+                    csv(u == null ? null : PhoneMask.mask(u.getPhone())),
                     time(c.getUsedAt()),
                     time(c.getAccessUntil()),
                     time(c.getCreatedAt()))).append('\n');

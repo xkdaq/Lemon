@@ -296,7 +296,7 @@ public class DistService {
         });
         AppUser u = userMapper.selectById(userId);
         notifier.send(FeishuNotifier.Level.WARN, "新的分销提现申请",
-                "用户：" + displayName(u) + (u == null || u.getPhone() == null ? "" : "（" + u.getPhone() + "）")
+                "用户：" + displayName(u) + (u == null || u.getPhone() == null ? "" : "（" + maskPhone(u.getPhone()) + "）")
                         + "\n金额：" + yuan(amount) + " 元\n收款：" + (method == Withdrawal.METHOD_WECHAT ? "微信 " : "支付宝 ") + acc
                         + (name.isEmpty() ? "" : "（" + name + "）") + "\n请到后台「提现审核」处理");
         return created.getId();

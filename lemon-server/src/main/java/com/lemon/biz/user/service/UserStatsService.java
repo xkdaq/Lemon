@@ -46,8 +46,17 @@ public class UserStatsService {
                         long wrongCount, long favoriteCount) {
     }
 
+    /** 用户端「我的」页：只算当前小程序显示的模块 */
     public Stats get(Long userId) {
-        Set<Long> filter = miniApps.moduleFilter();
+        return get(userId, miniApps.moduleFilter());
+    }
+
+    /** 后台用户详情：不分小程序，算全部模块 */
+    public Stats getAll(Long userId) {
+        return get(userId, null);
+    }
+
+    private Stats get(Long userId, Set<Long> filter) {
         LocalDate today = LocalDate.now();
         long total;
         long correct;

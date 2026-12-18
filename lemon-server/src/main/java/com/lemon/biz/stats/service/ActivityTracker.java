@@ -22,6 +22,7 @@ import org.springframework.web.servlet.HandlerInterceptor;
  * <ul>
  *   <li>记录活跃日：每天第一次请求写一条 user_active_day（Redis 去重，每人每天只写一次库）。用于工作台日活和数据统计里的活跃、留存</li>
  *   <li>记录最近使用的端（app_user.last_app_id）：Redis 里记着上次的端，换了端才写库</li>
+ *   <li>估算在线时长：两次请求间隔不超过 5 分钟算在线，先在 Redis 里按天累计，{@link OnlineFlushJob} 定时写库（规则见 {@link OnlineTime}）</li>
  * </ul>
  * 失败不影响正常请求。
  */
@@ -31,6 +32,10 @@ import org.springframework.web.servlet.HandlerInterceptor;
 public class ActivityTracker implements HandlerInterceptor {
 
     private static final Duration LAST_APP_TTL = Duration.ofDays(7);
+    /** 上一次请求时间的保存时长：比 5 分钟长一点就够 */
+    private static final Duration LAST_SEEN_TTL = Duration.ofMinutes(10);
+    /** 没写库的在线时长最多留 3 天（写库任务长时间不跑时兜底清理） */
+    private static final Duration PENDING_TTL = Duration.ofDays(3);
 
     private final StringRedisTemplate redis;
     private final StatsMapper mapper;
@@ -48,11 +53,25 @@ public class ActivityTracker implements HandlerInterceptor {
                     mapper.markActive(userId, today);
                 }
                 trackApp(userId);
+                trackOnline(userId, today);
             }
         } catch (Exception e) {
             log.warn("记录活跃失败: {}", e.getMessage());
         }
         return true;
+    }
+
+    private void trackOnline(Long userId, LocalDate today) {
+        long now = System.currentTimeMillis();
+        String key = OnlineTime.lastKey(userId);
+        String previous = redis.opsForValue().get(key);
+        redis.opsForValue().set(key, String.valueOf(now), LAST_SEEN_TTL);
+        long credit = OnlineTime.creditMillis(previous, now);
+        if (credit > 0) {
+            String pending = OnlineTime.pendingKey(today);
+            redis.opsForHash().increment(pending, String.valueOf(userId), credit);
+            redis.expire(pending, PENDING_TTL);
+        }
     }
 
     private void trackApp(Long userId) {
