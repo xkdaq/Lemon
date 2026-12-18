@@ -204,17 +204,17 @@ async function remove(row: api.Release) {
         <h4 class="section-title">当前线上</h4>
         <span class="muted">每个端「已发布」里发布时间最新的一条；标记回退后自动变回上一条。点卡片只看这个端的记录。</span>
       </div>
-      <div class="targets">
+      <div class="targets" :style="{ gridTemplateColumns: `repeat(${summary.length || 1}, minmax(0, 1fr))` }">
         <div
           v-for="s in summary"
           :key="s.target.key"
           class="target"
           :class="{ active: query.key === s.target.key }"
+          :title="`${s.target.name}（${KIND_TEXT[s.target.kind]}）`"
           @click="filterBy(s.target.key)"
         >
           <div class="t-head">
             <span class="t-name">{{ s.target.name }}</span>
-            <span class="t-kind">{{ KIND_TEXT[s.target.kind] }}</span>
           </div>
           <template v-if="s.online">
             <div class="t-ver">
@@ -229,7 +229,7 @@ async function remove(row: api.Release) {
             <span class="mono">{{ p.version }}</span>
             <span class="muted">{{ pendingText(p) }}</span>
           </div>
-          <el-button class="t-add" link type="primary" icon="Plus" @click.stop="openDialog(undefined, s.target.key)">登记</el-button>
+          <el-button class="t-add" link type="primary" icon="Plus" title="登记" @click.stop="openDialog(undefined, s.target.key)" />
         </div>
       </div>
     </div>
@@ -374,15 +374,15 @@ async function remove(row: api.Release) {
 }
 .targets {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
   gap: 12px;
 }
 .target {
   position: relative;
   border: 1px solid var(--admin-border);
   border-radius: 10px;
-  padding: 14px 16px 12px;
+  padding: 12px 14px;
   cursor: pointer;
+  min-width: 0;
   transition: border-color 0.15s, background 0.15s;
 }
 .target:hover {
@@ -395,23 +395,23 @@ async function remove(row: api.Release) {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding-right: 48px;
+  padding-right: 22px;
 }
 .t-name {
   font-weight: 600;
   font-size: 14px;
-}
-.t-kind {
-  font-size: 12px;
-  color: var(--admin-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .t-ver {
-  margin-top: 10px;
-  font-size: 22px;
+  margin-top: 8px;
+  font-size: 20px;
   font-weight: 600;
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px;
+  column-gap: 8px;
 }
 .t-commit {
   font-size: 12px;
@@ -431,14 +431,15 @@ async function remove(row: api.Release) {
 .t-pending {
   margin-top: 8px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   font-size: 13px;
 }
 .t-add {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: 10px;
+  right: 10px;
 }
 .r-target {
   font-weight: 600;

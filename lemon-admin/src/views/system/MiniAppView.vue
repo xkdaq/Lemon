@@ -70,9 +70,9 @@ async function remove(row: api.MiniApp) {
 
         <dl class="a-fields">
           <dt>用户端</dt>
-          <dd>
-            <i v-if="themeColor(row.theme)" class="swatch" :style="{ background: themeColor(row.theme) }" />
-            <span>{{ row.brandName || brand.name }}<span class="sub"> · {{ themeName(row.theme) }}</span></span>
+          <dd class="plain">
+            <i v-if="themeColor(row.theme)" class="swatch" :style="{ background: themeColor(row.theme) }" />{{ row.brandName || brand.name
+            }}<span class="sub"> · {{ themeName(row.theme) }}</span>
           </dd>
           <dt>显示模块</dt>
           <dd>{{ moduleText(row) }}</dd>
@@ -121,7 +121,7 @@ async function remove(row: api.MiniApp) {
 }
 .apps {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 12px;
   min-height: 120px;
 }
@@ -185,7 +185,13 @@ async function remove(row: api.MiniApp) {
   display: flex;
   justify-content: flex-end;
 }
+.a-fields dd.plain {
+  display: block;
+}
 .swatch {
+  display: inline-block;
+  vertical-align: -1px;
+  margin-right: 6px;
   width: 12px;
   height: 12px;
   border-radius: 3px;
