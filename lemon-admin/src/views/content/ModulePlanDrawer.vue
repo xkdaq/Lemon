@@ -136,7 +136,7 @@ async function remove(p: api.Plan) {
           <el-alert type="warning" :closable="false" class="tip">
             <template #title>
               每个套餐要先在微信小程序后台「虚拟支付 → 基本配置 → 道具配置」建一个<b>价格相同</b>的道具并发布，再把道具 ID 填到这里；价格不一致用户会下单失败。
-              小程序端是否显示购买入口还受系统参数 <code>app.mp_pay</code> 控制。
+              显示这个模块的每个小程序都要建好这些道具，并在「系统 → 小程序管理」里打开它的「购买入口」，才会显示购买。
             </template>
           </el-alert>
 

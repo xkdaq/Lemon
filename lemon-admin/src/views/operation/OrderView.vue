@@ -198,6 +198,7 @@ const platformText = (p: string | null) =>
         <template #default="{ row }">
           <div>{{ (row as api.Order).moduleName }}</div>
           <div class="sub">{{ (row as api.Order).planName }}</div>
+          <div v-if="(row as api.Order).appName" class="sub">{{ (row as api.Order).appName }}</div>
         </template>
       </el-table-column>
       <el-table-column label="金额" width="100">
@@ -259,6 +260,7 @@ const platformText = (p: string | null) =>
             <el-descriptions-item label="用户" :span="2">
               <template v-if="detail.order.user">{{ detail.order.user.nickname }}（{{ detail.order.user.username }}）{{ detail.order.user.phone }}</template>
             </el-descriptions-item>
+            <el-descriptions-item label="小程序" :span="2">{{ detail.order.appName ?? '—' }}</el-descriptions-item>
             <el-descriptions-item label="模块">{{ detail.order.moduleName }}</el-descriptions-item>
             <el-descriptions-item label="套餐">{{ detail.order.planName }}（{{ api.validityText(detail.order) }}）</el-descriptions-item>
             <el-descriptions-item label="订单金额">¥{{ api.yuan(detail.order.amount) }}</el-descriptions-item>

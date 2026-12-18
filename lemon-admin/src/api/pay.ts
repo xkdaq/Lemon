@@ -80,6 +80,8 @@ export interface Order {
   closeReason: string | null
   openid: string
   hasPendingRefund: boolean
+  /** 在哪个小程序下的单（显示名称；没记 AppID 的老单算默认小程序） */
+  appName: string | null
 }
 export interface OrderQuery {
   pageNum: number
