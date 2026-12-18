@@ -79,8 +79,13 @@ export interface Order {
 export const getPlans = (moduleId: number) => http.get<ModulePlans>(`/modules/${moduleId}/plans`)
 export const createOrder = (data: { planId: number; wxCode: string; platform?: string }) =>
   http.post<{ orderNo: string; payParams: PayParams }>('/orders', data)
-export const listOrders = (pageNum = 1) =>
-  http.get<{ list: Order[]; total: number }>('/orders', { pageNum, pageSize: 20 })
+/** 我的订单的分类：全部（不含已取消）/ 待支付 / 已支付 / 退款 */
+export type OrderTab = 'all' | 'pending' | 'paid' | 'refund'
+export const listOrders = (pageNum = 1, tab: OrderTab = 'all') =>
+  http.get<{ list: Order[]; total: number }>('/orders', { pageNum, pageSize: 20, tab })
+/** 取消支付或支付失败后关闭这笔待支付的单（后端先向微信确认没付款）；errCode 是 wx.requestVirtualPayment 的错误码 */
+export const closeOrder = (orderNo: string, errCode?: number) =>
+  http.post<void>(`/orders/${orderNo}/close`, errCode != null ? { errCode } : {})
 export const getOrder = (orderNo: string, sync = false) =>
   http.get<Order>(`/orders/${orderNo}`, sync ? { sync: true } : undefined)
 export const applyRefund = (orderNo: string, reason: string) => http.post<void>(`/orders/${orderNo}/refund`, { reason })

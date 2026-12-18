@@ -73,7 +73,7 @@ const goService = () => uni.navigateTo({ url: '/pages/service/index' })
       <view class="hero-num">¥{{ yuan(order.paidAmount ?? order.amount) }}</view>
       <view v-if="order.refundAmount > 0" class="hero-sub">已退款 ¥{{ yuan(order.refundAmount) }}</view>
       <view v-else-if="order.status === 1 && order.accessAfter" class="hero-sub">「{{ order.moduleName }}」有效期至 {{ day(order.accessAfter) }}</view>
-      <view v-else-if="order.status === 0" class="hero-sub">还没有收到支付结果；如果已付款，几分钟内会自动开通</view>
+      <view v-else-if="order.status === 0" class="hero-sub">还没有收到支付结果；如果已付款，几分钟内会自动开通，10 分钟内没有付款会自动取消</view>
     </view>
 
     <view class="card list-card">

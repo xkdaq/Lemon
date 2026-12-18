@@ -104,4 +104,16 @@ class PayRulesTest {
         o.setAccessAfter(after);
         return o;
     }
+
+    @Test
+    void closeReasonFromPayError() {
+        assertThat(AppOrderService.closeReason(null)).isEqualTo("用户取消支付");
+        assertThat(AppOrderService.closeReason(-2)).isEqualTo("用户取消支付");
+        assertThat(AppOrderService.closeReason(-15001)).isEqualTo("支付失败（-15001）");
+    }
+
+    @Test
+    void pendingTimeoutIsTenMinutes() {
+        assertThat(PayOrderService.PENDING_TIMEOUT_MINUTES).isEqualTo(10);
+    }
 }

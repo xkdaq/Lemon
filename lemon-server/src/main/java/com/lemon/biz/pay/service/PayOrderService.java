@@ -257,8 +257,12 @@ public class PayOrderService {
         return Boolean.TRUE.equals(first) ? sync(o) : o;
     }
 
+    /** 待支付的单超过这么久还没付款就关闭（对账任务每分钟跑一次，先向微信查单确认没付才关） */
+    public static final int PENDING_TIMEOUT_MINUTES = 10;
+
     /**
-     * 对账：3 分钟 ~ 24 小时内的待支付单逐个查单（补发货）；超过 2 小时仍未支付的关闭；超过 24 小时的直接关闭。
+     * 对账：3 分钟 ~ 24 小时内的待支付单逐个查单（补发货）；超过 {@link #PENDING_TIMEOUT_MINUTES} 分钟仍未支付的关闭；
+     * 超过 24 小时的直接关闭。已关闭的单之后再收到支付推送照样发货（见 {@link #fulfill}）。
      */
     public void reconcilePending() {
         LocalDateTime now = LocalDateTime.now();
@@ -273,7 +277,7 @@ public class PayOrderService {
                 .orderByAsc(PayOrder::getId).last("LIMIT 200"));
         for (PayOrder o : pending) {
             PayOrder after = sync(o);
-            if (after.getStatus() == PayOrder.PENDING && o.getCreatedAt().isBefore(now.minusHours(2))) {
+            if (after.getStatus() == PayOrder.PENDING && o.getCreatedAt().isBefore(now.minusMinutes(PENDING_TIMEOUT_MINUTES))) {
                 close(o.getId(), "超时未支付");
             }
         }

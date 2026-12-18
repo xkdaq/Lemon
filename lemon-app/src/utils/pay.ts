@@ -1,4 +1,4 @@
-import { createOrder, getOrder, mockPay, yuan, type Order, type Plan } from '@/api/pay'
+import { closeOrder, createOrder, getOrder, mockPay, yuan, type Order, type Plan } from '@/api/pay'
 import { clearAccessCache } from './access'
 import { getWxCode } from './wxAuth'
 
@@ -84,7 +84,7 @@ function requestPayment(params: { mode: string; signData: string; paySig: string
       success: () => resolve('ok'),
       fail: (err: { errCode?: number; errMsg?: string }) => {
         if (err.errCode === -2) return resolve('cancel')
-        reject(new Error(failText(err.errCode, err.errMsg)))
+        reject(Object.assign(new Error(failText(err.errCode, err.errMsg)), { errCode: err.errCode }))
       },
     })
     // #endif
@@ -130,10 +130,24 @@ export async function purchase(plan: Plan): Promise<{ result: PayResult; order: 
   if (!wxCode) throw new Error('获取微信登录状态失败，请重试')
   const { orderNo, payParams } = await createOrder({ planId: plan.id, wxCode, platform: platform() || undefined })
   if (payParams.mock) {
-    if (!(await confirmMock(plan))) return { result: 'cancel', order: null, orderNo }
+    if (!(await confirmMock(plan))) {
+      closeOrder(orderNo).catch(() => {})
+      return { result: 'cancel', order: null, orderNo }
+    }
     await mockPay(orderNo)
-  } else if ((await requestPayment(payParams)) === 'cancel') {
-    return { result: 'cancel', order: null, orderNo }
+  } else {
+    // 没付成的单马上关掉，「我的订单」里不留一堆待支付（后端会先向微信确认确实没付款）
+    let paid: 'ok' | 'cancel'
+    try {
+      paid = await requestPayment(payParams)
+    } catch (e) {
+      closeOrder(orderNo, (e as { errCode?: number }).errCode ?? -1).catch(() => {})
+      throw e
+    }
+    if (paid === 'cancel') {
+      closeOrder(orderNo).catch(() => {})
+      return { result: 'cancel', order: null, orderNo }
+    }
   }
   uni.showLoading({ title: '确认支付结果', mask: true })
   try {

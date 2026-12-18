@@ -56,10 +56,23 @@ public class AppOrderService {
                           @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime refundDeadline, String refundHint) {
     }
 
-    /** 小程序里只列在这个小程序下的单（没记 AppID 的老单算默认小程序的）；网页端不能下单，列全部 */
-    public PageResult<OrderVO> page(Long userId, long pageNum, long pageSize) {
+    /**
+     * 我的订单。小程序里只列在这个小程序下的单（没记 AppID 的老单算默认小程序的）；网页端不能下单，列全部。
+     *
+     * @param tab 空或 all：除已关闭外的全部；pending 待支付；paid 已支付（没退过款）；refund 退款中、已退款、部分退款
+     */
+    public PageResult<OrderVO> page(Long userId, String tab, long pageNum, long pageSize) {
         var query = Wrappers.<PayOrder>lambdaQuery()
                 .eq(PayOrder::getUserId, userId).ne(PayOrder::getStatus, PayOrder.CLOSED).orderByDesc(PayOrder::getId);
+        switch (tab == null ? "" : tab) {
+            case "pending" -> query.eq(PayOrder::getStatus, PayOrder.PENDING);
+            case "paid" -> query.eq(PayOrder::getStatus, PayOrder.PAID)
+                    .and(w -> w.isNull(PayOrder::getRefundAmount).or().eq(PayOrder::getRefundAmount, 0));
+            case "refund" -> query.and(w -> w.in(PayOrder::getStatus, PayOrder.REFUNDING, PayOrder.REFUNDED)
+                    .or().gt(PayOrder::getRefundAmount, 0));
+            default -> {
+            }
+        }
         MiniApp app = miniApps.current();
         if (app != null && app.isMini()) {
             String appid = app.getAppid() == null ? "" : app.getAppid();
@@ -75,6 +88,25 @@ public class AppOrderService {
                         .in(PayRefund::getOrderId, ids).ne(PayRefund::getStatus, PayRefund.CANCELED).orderByAsc(PayRefund::getId))
                 .stream().collect(Collectors.toMap(PayRefund::getOrderId, Function.identity(), (a, b) -> b));
         return PageResult.of(page, o -> toVO(o, modules.get(o.getModuleId()), latest.get(o.getId()), false));
+    }
+
+    /**
+     * 用户取消支付或支付失败后关闭这笔待支付的单。先向微信查一次，真付了就照常发货不关。
+     *
+     * @param errCode wx.requestVirtualPayment 的错误码；空或 -2 是用户取消
+     */
+    public void close(Long userId, String orderNo, Integer errCode) {
+        PayOrder o = BizException.notNull(orderService.findForUser(userId, orderNo), "订单不存在");
+        if (o.getStatus() != PayOrder.PENDING) {
+            return;
+        }
+        if (orderService.sync(o).getStatus() == PayOrder.PENDING) {
+            orderService.close(o.getId(), closeReason(errCode));
+        }
+    }
+
+    static String closeReason(Integer errCode) {
+        return errCode == null || errCode == -2 ? "用户取消支付" : "支付失败（" + errCode + "）";
     }
 
     /** 详情；sync = true 且待支付时先向微信查一次（支付完成后前端轮询用） */

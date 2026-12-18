@@ -61,11 +61,22 @@ public class AppPayController {
         return R.ok(orderService.create(StpAppUtil.userId(), req.planId(), req.wxCode(), req.platform()));
     }
 
-    @Operation(summary = "我的订单（不含已关闭的未支付单）")
+    @Operation(summary = "我的订单（不含已关闭的未支付单）；tab：all 全部、pending 待支付、paid 已支付、refund 退款")
     @GetMapping("/orders")
-    public R<PageResult<OrderVO>> orders(@RequestParam(defaultValue = "1") @Min(1) long pageNum,
+    public R<PageResult<OrderVO>> orders(@RequestParam(required = false) @Size(max = 16) String tab,
+                                        @RequestParam(defaultValue = "1") @Min(1) long pageNum,
                                         @RequestParam(defaultValue = "20") @Min(1) @Max(50) long pageSize) {
-        return R.ok(appOrderService.page(StpAppUtil.userId(), pageNum, pageSize));
+        return R.ok(appOrderService.page(StpAppUtil.userId(), tab, pageNum, pageSize));
+    }
+
+    public record CloseReq(Integer errCode) {
+    }
+
+    @Operation(summary = "取消支付或支付失败后关闭这笔待支付的单（errCode 是 wx.requestVirtualPayment 的错误码，取消时不传）")
+    @PostMapping("/orders/{orderNo}/close")
+    public R<Void> close(@PathVariable String orderNo, @RequestBody(required = false) CloseReq req) {
+        appOrderService.close(StpAppUtil.userId(), orderNo, req == null ? null : req.errCode());
+        return R.ok();
     }
 
     @Operation(summary = "订单详情；sync=true 时待支付的单先向微信查一次（支付后轮询用）")
