@@ -35,6 +35,7 @@ onMounted(load)
 
 const itemsText = (r: api.PaperRule) => r.items.map((i) => `${typeLabel(i.type)} ${i.count}`).join(' · ')
 const ratioText = (r: api.PaperRule) => (r.difficultyRatio ? r.difficultyRatio.join(' : ') : '不限')
+const R = (r: unknown) => r as api.PaperRule
 
 async function remove(row: api.PaperRule) {
   await ElMessageBox.confirm(`确定删除组卷规则「${row.name}」吗？`, '提示', { type: 'warning' })
@@ -211,34 +212,51 @@ async function preview(row?: api.PaperRule) {
       <el-button type="primary" icon="Plus" @click="openDialog()">新建规则</el-button>
     </div>
 
-    <el-table v-loading="loading" :data="list" border>
-      <el-table-column prop="id" label="ID" width="70" />
-      <el-table-column prop="name" label="名称" min-width="180" />
-      <el-table-column prop="bankName" label="题库" min-width="160" />
-      <el-table-column label="抽题范围" width="120">
-        <template #default="{ row }">
-          {{ (row as api.PaperRule).chapterIds ? `${(row as api.PaperRule).chapterIds!.length} 个章节` : '整个题库' }}
+    <!-- table-layout auto：列宽交给浏览器按内容分配，页面多宽都铺满；点一行编辑 -->
+    <el-table
+      v-loading="loading"
+      :data="list"
+      table-layout="auto"
+      class="rule-table"
+      row-class-name="clickable"
+      @row-click="(r: unknown) => openDialog(R(r))"
+    >
+      <el-table-column label="规则">
+        <template #default="{ row: r }">
+          <div class="name">{{ R(r).name }}</div>
+          <div class="meta">
+            <el-tag :type="R(r).status === 1 ? 'success' : 'info'" size="small">{{ R(r).status === 1 ? '启用' : '停用' }}</el-tag>
+            <span class="sub nowrap">#{{ R(r).id }}</span>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column label="题型" min-width="200">
-        <template #default="{ row }">{{ itemsText(row as api.PaperRule) }}</template>
-      </el-table-column>
-      <el-table-column label="难度 易:中:难" width="120">
-        <template #default="{ row }">{{ ratioText(row as api.PaperRule) }}</template>
-      </el-table-column>
-      <el-table-column prop="questionCount" label="题数" width="70" />
-      <el-table-column label="状态" width="80">
-        <template #default="{ row }">
-          <el-tag :type="(row as api.PaperRule).status === 1 ? 'success' : 'info'" size="small">
-            {{ (row as api.PaperRule).status === 1 ? '启用' : '停用' }}
-          </el-tag>
+      <el-table-column label="题库 / 抽题范围">
+        <template #default="{ row: r }">
+          <div class="bank">{{ R(r).bankName || '-' }}</div>
+          <div class="sub nowrap">{{ R(r).chapterIds ? `${R(r).chapterIds!.length} 个章节` : '整个题库' }}</div>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="170" fixed="right">
-        <template #default="{ row }">
-          <el-button link type="primary" @click="preview(row as api.PaperRule)">试抽</el-button>
-          <el-button link type="primary" @click="openDialog(row as api.PaperRule)">编辑</el-button>
-          <el-button link type="danger" @click="remove(row as api.PaperRule)">删除</el-button>
+      <el-table-column label="题数 / 题型">
+        <template #default="{ row: r }">
+          <div class="nowrap">共 {{ R(r).questionCount }} 题</div>
+          <div class="items sub" :title="itemsText(R(r))">
+            <span v-for="i in R(r).items" :key="i.type" class="nowrap">{{ typeLabel(i.type) }} {{ i.count }}</span>
+          </div>
+        </template>
+      </el-table-column>
+      <el-table-column label="难度">
+        <template #default="{ row: r }">
+          <div class="nowrap">{{ ratioText(R(r)) }}</div>
+          <div v-if="R(r).difficultyRatio" class="sub nowrap">易 : 中 : 难</div>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="136" align="right">
+        <template #default="{ row: r }">
+          <div class="ops">
+            <el-button link type="primary" @click.stop="preview(R(r))">试抽</el-button>
+            <el-button link type="primary" @click.stop="openDialog(R(r))">编辑</el-button>
+            <el-button link class="muted-danger" @click.stop="remove(R(r))">删除</el-button>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -356,5 +374,63 @@ async function preview(row?: api.PaperRule) {
 }
 .ratio :deep(.el-input-number) {
   width: 90px;
+}
+.nowrap {
+  white-space: nowrap;
+}
+.sub {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+/* 名称、题库名最多两行，允许换行计算，不会把列撑宽 */
+.name,
+.bank {
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-all;
+}
+.name {
+  min-width: 130px;
+  font-weight: 500;
+  color: var(--admin-ink);
+}
+.bank {
+  min-width: 100px;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-top: 2px;
+}
+.items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+.ops {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  white-space: nowrap;
+}
+.ops .el-button + .el-button {
+  margin-left: 0;
+}
+.ops .muted-danger {
+  color: var(--admin-muted);
+}
+.ops .muted-danger:hover {
+  color: var(--el-color-danger);
+}
+.rule-table :deep(.clickable) {
+  cursor: pointer;
+}
+.rule-table :deep(td.el-table__cell) {
+  padding: 10px 0;
 }
 </style>

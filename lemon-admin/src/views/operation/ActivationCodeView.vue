@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import * as api from '@/api/access'
 import { listModules } from '@/api/content'
@@ -61,6 +62,15 @@ onMounted(async () => {
 
 const validityText = (c: api.ActivationCode) =>
   c.validityType === 1 ? `激活后 ${c.validDays} 天` : `至 ${c.expireAt?.slice(0, 10)}`
+
+const router = useRouter()
+const R = (r: unknown) => r as api.ActivationCode
+const day = (t: string | null) => (t ? t.slice(0, 10) : '-')
+/** 激活码下面那行：批次 + 生成日期，完整内容放在提示里 */
+const codeTip = (c: api.ActivationCode) => `${c.batchName ? `批次：${c.batchName}\n` : ''}生成时间：${c.createdAt}\n点击激活码复制`
+const userName = (u: api.UserBrief) => u.nickname || u.username || `ID ${u.id}`
+const userTip = (u: api.UserBrief) => `${u.nickname ?? ''}（${u.username ?? ''}）${u.phone ? ' ' + u.phone : ''}`
+const openUser = (u: api.UserBrief) => router.push({ name: 'appUserDetail', params: { id: u.id } })
 
 async function copy(text: string) {
   try {
@@ -172,40 +182,49 @@ const queryBatch = (q: string, cb: (items: { value: string }[]) => void) =>
       <el-button type="primary" icon="Plus" @click="openGenerate">生成激活码</el-button>
     </div>
 
-    <el-table v-loading="loading" :data="list" border>
-      <el-table-column label="激活码" width="170">
-        <template #default="{ row }">
-          <span class="code" @click="copy((row as api.ActivationCode).code)">{{ (row as api.ActivationCode).code }}</span>
+    <!-- table-layout auto：列宽交给浏览器按内容分配，页面多宽都铺满 -->
+    <el-table v-loading="loading" :data="list" table-layout="auto" class="code-table">
+      <el-table-column label="激活码">
+        <template #default="{ row: r }">
+          <div class="code-line">
+            <span class="code" title="点击复制" @click="copy(R(r).code)">{{ R(r).code }}</span>
+            <el-tag :type="STATUS[R(r).status]?.type" size="small">{{ STATUS[R(r).status]?.label }}</el-tag>
+          </div>
+          <div class="sub clamp1" :title="codeTip(R(r))">
+            {{ R(r).batchName ? `${R(r).batchName} · ` : '' }}{{ day(R(r).createdAt) }} 生成
+          </div>
         </template>
       </el-table-column>
-      <el-table-column prop="moduleName" label="模块" width="90" />
-      <el-table-column label="有效期" width="130">
-        <template #default="{ row }">{{ validityText(row as api.ActivationCode) }}</template>
-      </el-table-column>
-      <el-table-column label="状态" width="80">
-        <template #default="{ row }">
-          <el-tag :type="STATUS[(row as api.ActivationCode).status]?.type" size="small">
-            {{ STATUS[(row as api.ActivationCode).status]?.label }}
-          </el-tag>
+      <el-table-column label="模块">
+        <template #default="{ row: r }">
+          <div class="nowrap">{{ R(r).moduleName || '-' }}</div>
+          <div class="sub nowrap">{{ validityText(R(r)) }}</div>
         </template>
       </el-table-column>
-      <el-table-column label="使用者" min-width="170">
-        <template #default="{ row }">
-          <template v-if="(row as api.ActivationCode).user">
-            <div>{{ (row as api.ActivationCode).user!.nickname }}（{{ (row as api.ActivationCode).user!.username }}）</div>
-            <div class="sub">{{ (row as api.ActivationCode).user!.phone }}</div>
+      <el-table-column label="使用者">
+        <template #default="{ row: r }">
+          <div v-if="R(r).user" class="who" :title="userTip(R(r).user!)">
+            <a class="name" @click="openUser(R(r).user!)">{{ userName(R(r).user!) }}</a>
+            <div class="sub nowrap">{{ R(r).user!.phone || R(r).user!.username || `ID ${R(r).user!.id}` }}</div>
+          </div>
+          <span v-else class="sub">—</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="激活 / 到期">
+        <template #default="{ row: r }">
+          <template v-if="R(r).usedAt || R(r).accessUntil">
+            <div class="nowrap" :title="`激活时间 ${R(r).usedAt ?? '-'}`">{{ day(R(r).usedAt) }}</div>
+            <div class="sub nowrap" :title="`模块到期 ${R(r).accessUntil ?? '-'}`">到期 {{ day(R(r).accessUntil) }}</div>
           </template>
           <span v-else class="sub">—</span>
         </template>
       </el-table-column>
-      <el-table-column prop="usedAt" label="激活时间" width="165" />
-      <el-table-column prop="accessUntil" label="模块到期" width="165" />
-      <el-table-column prop="batchName" label="批次" min-width="110" show-overflow-tooltip />
-      <el-table-column prop="createdAt" label="生成时间" width="165" />
-      <el-table-column label="操作" width="110" fixed="right">
-        <template #default="{ row }">
-          <el-button link type="primary" @click="copy((row as api.ActivationCode).code)">复制</el-button>
-          <el-button v-if="(row as api.ActivationCode).status === 0" link type="danger" @click="voidCode(row as api.ActivationCode)">作废</el-button>
+      <el-table-column label="操作" width="96" align="right">
+        <template #default="{ row: r }">
+          <div class="ops">
+            <el-button link type="primary" @click="copy(R(r).code)">复制</el-button>
+            <el-button v-if="R(r).status === 0" link class="muted-danger" @click="voidCode(R(r))">作废</el-button>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -274,9 +293,64 @@ const queryBatch = (q: string, cb: (items: { value: string }[]) => void) =>
   font-family: ui-monospace, Menlo, monospace;
   cursor: pointer;
 }
+.code:hover {
+  color: var(--el-color-primary);
+}
+.code-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
 .sub {
   font-size: 12px;
   color: var(--el-text-color-secondary);
+}
+.nowrap {
+  white-space: nowrap;
+}
+/* 最多一行，多余省略；允许换行计算，所以不会把列撑宽 */
+.clamp1 {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-all;
+}
+.who {
+  min-width: 0;
+}
+.who .name {
+  display: block;
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--admin-ink);
+  cursor: pointer;
+}
+.who .name:hover {
+  color: var(--el-color-primary);
+  text-decoration: underline;
+}
+.ops {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  white-space: nowrap;
+}
+.ops .el-button + .el-button {
+  margin-left: 0;
+}
+.ops .muted-danger {
+  color: var(--admin-muted);
+}
+.ops .muted-danger:hover {
+  color: var(--el-color-danger);
+}
+.code-table :deep(td.el-table__cell) {
+  padding: 10px 0;
 }
 .hint {
   margin-left: 12px;

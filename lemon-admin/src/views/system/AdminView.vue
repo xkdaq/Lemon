@@ -85,6 +85,8 @@ async function remove(row: api.AdminItem) {
   ElMessage.success('已删除')
   load()
 }
+
+const R = (r: unknown) => r as api.AdminItem
 </script>
 
 <template>
@@ -96,28 +98,49 @@ async function remove(row: api.AdminItem) {
       <el-button type="primary" icon="Plus" @click="openDialog()">新建管理员</el-button>
     </div>
 
-    <el-table v-loading="loading" :data="list" border>
-      <el-table-column prop="id" label="ID" width="70" />
-      <el-table-column prop="username" label="用户名" />
-      <el-table-column prop="nickname" label="昵称" />
+    <!-- table-layout auto：列宽交给浏览器按内容分配，页面多宽都铺满；点一行编辑 -->
+    <el-table
+      v-loading="loading"
+      :data="list"
+      table-layout="auto"
+      class="admin-table"
+      row-class-name="clickable"
+      @row-click="(r: unknown) => openDialog(R(r))"
+    >
+      <el-table-column label="管理员">
+        <template #default="{ row: r }">
+          <div class="who">
+            <div class="name">
+              <span :title="R(r).nickname || R(r).username">{{ R(r).nickname || R(r).username }}</span>
+              <el-tag :type="R(r).status === 1 ? 'success' : 'info'" size="small">{{ R(r).status === 1 ? '正常' : '禁用' }}</el-tag>
+            </div>
+            <div class="sub">{{ R(r).username }} · #{{ R(r).id }}</div>
+          </div>
+        </template>
+      </el-table-column>
       <el-table-column label="角色">
-        <template #default="{ row }">
-          <el-tag v-for="r in (row as api.AdminItem).roles" :key="r" size="small" style="margin-right: 4px">{{ roleName(r) }}</el-tag>
+        <template #default="{ row: r }">
+          <div class="roles">
+            <el-tag v-for="code in R(r).roles" :key="code" size="small">{{ roleName(code) }}</el-tag>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column label="状态" width="80">
-        <template #default="{ row }">
-          <el-tag :type="(row as api.AdminItem).status === 1 ? 'success' : 'info'" size="small">
-            {{ (row as api.AdminItem).status === 1 ? '正常' : '禁用' }}
-          </el-tag>
+      <el-table-column label="最后登录">
+        <template #default="{ row: r }">
+          <template v-if="R(r).lastLoginAt">
+            <div class="nowrap" :title="R(r).lastLoginAt!">{{ R(r).lastLoginAt!.slice(0, 10) }}</div>
+            <div class="sub nowrap">{{ R(r).lastLoginAt!.slice(11, 16) }}</div>
+          </template>
+          <span v-else class="sub">-</span>
         </template>
       </el-table-column>
-      <el-table-column prop="lastLoginAt" label="最后登录" width="170" />
-      <el-table-column label="操作" width="200">
-        <template #default="{ row }">
-          <el-button link type="primary" @click="openDialog(row as api.AdminItem)">编辑</el-button>
-          <el-button link type="primary" @click="resetPassword(row as api.AdminItem)">重置密码</el-button>
-          <el-button link type="danger" :disabled="isSelf(row as api.AdminItem)" @click="remove(row as api.AdminItem)">删除</el-button>
+      <el-table-column label="操作" width="152" align="right">
+        <template #default="{ row: r }">
+          <div class="ops">
+            <el-button link type="primary" @click.stop="openDialog(R(r))">编辑</el-button>
+            <el-button link type="primary" @click.stop="resetPassword(R(r))">重置密码</el-button>
+            <el-button link class="muted-danger" :disabled="isSelf(R(r))" @click.stop="remove(R(r))">删除</el-button>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -167,5 +190,62 @@ async function remove(row: api.AdminItem) {
   color: var(--el-text-color-secondary);
   font-size: 12px;
   line-height: 1.6;
+}
+.nowrap {
+  white-space: nowrap;
+}
+.sub {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+.who {
+  min-width: 90px;
+}
+.name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+  color: var(--admin-ink);
+  white-space: nowrap;
+}
+.name span {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* 用户名最长 32 位：允许断行，不把列撑宽 */
+.who .sub {
+  word-break: break-all;
+}
+.roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.ops {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  white-space: nowrap;
+}
+.ops .el-button + .el-button {
+  margin-left: 0;
+}
+.ops .muted-danger {
+  color: var(--admin-muted);
+}
+.ops .muted-danger:not(.is-disabled):hover {
+  color: var(--el-color-danger);
+}
+/* 不能删除自己：灰得更浅 */
+.ops .muted-danger.is-disabled {
+  color: var(--el-text-color-disabled);
+}
+.admin-table :deep(.clickable) {
+  cursor: pointer;
+}
+.admin-table :deep(td.el-table__cell) {
+  padding: 10px 0;
 }
 </style>

@@ -101,6 +101,13 @@ function answerText(q: Question) {
 const editDialog = ref<InstanceType<typeof QuestionEditDialog>>()
 const importDialog = ref<InstanceType<typeof QuestionImportDialog>>()
 
+const R = (r: unknown) => r as Question
+/** 点一行打开编辑；点勾选框那一格不算 */
+function onRowClick(r: unknown, column: { type?: string } | null) {
+  if (column?.type === 'selection') return
+  editDialog.value?.open(R(r).id)
+}
+
 function create() {
   editDialog.value?.open(undefined, { chapterId: props.scope?.chapterId, type: filters.type })
 }
@@ -208,41 +215,44 @@ defineExpose({
       <el-button size="small" link @click="tableRef?.clearSelection()">取消选择</el-button>
     </div>
 
-    <el-table ref="tableRef" v-loading="loading" :data="list" border row-key="id" @selection-change="(rows: Question[]) => (selected = rows)">
-      <el-table-column type="selection" width="44" />
-      <el-table-column prop="id" label="ID" width="70" />
-      <el-table-column label="题型" width="100">
-        <template #default="{ row }">
-          <el-tag :type="typeTag[(row as Question).type]" size="small">{{ questionTypeLabel[(row as Question).type] }}</el-tag>
-          <div v-if="(row as Question).section" class="section-name">{{ (row as Question).section }}</div>
+    <!-- table-layout auto：列宽交给浏览器按内容分配，页面多宽都铺满；点一行编辑 -->
+    <el-table
+      ref="tableRef"
+      v-loading="loading"
+      :data="list"
+      row-key="id"
+      table-layout="auto"
+      class="q-table"
+      row-class-name="clickable"
+      @selection-change="(rows: Question[]) => (selected = rows)"
+      @row-click="onRowClick"
+    >
+      <el-table-column type="selection" width="40" />
+      <el-table-column label="题目">
+        <template #default="{ row: r }">
+          <div class="stem" :title="htmlToText(R(r).stem)">{{ htmlToText(R(r).stem) }}</div>
+          <div class="meta">
+            <el-tag :type="typeTag[R(r).type]" size="small">{{ questionTypeLabel[R(r).type] }}</el-tag>
+            <el-tag v-if="R(r).status !== 1" type="info" size="small">已下架</el-tag>
+            <span v-if="R(r).section" class="sub">{{ R(r).section }}</span>
+            <span class="sub nowrap">#{{ R(r).id }}</span>
+            <span v-if="R(r).type !== QuestionType.SUBJECTIVE" class="sub nowrap">答案 {{ answerText(R(r)) ?? '—' }}</span>
+            <span v-if="difficultyLabel[R(r).difficulty]" class="sub nowrap">难度 {{ difficultyLabel[R(r).difficulty] }}</span>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column label="题干" min-width="280">
-        <template #default="{ row }">
-          <div class="stem" :title="htmlToText((row as Question).stem)">{{ htmlToText((row as Question).stem) }}</div>
+      <el-table-column v-if="showLocation" label="所属">
+        <template #default="{ row: r }">
+          <div class="loc" :title="location(R(r))">{{ location(R(r)) }}</div>
         </template>
       </el-table-column>
-      <el-table-column label="答案" width="80">
-        <template #default="{ row }">{{ answerText(row as Question) }}</template>
-      </el-table-column>
-      <el-table-column v-if="showLocation" label="所属" min-width="180" show-overflow-tooltip>
-        <template #default="{ row }">{{ location(row as Question) }}</template>
-      </el-table-column>
-      <el-table-column label="难度" width="70">
-        <template #default="{ row }">{{ difficultyLabel[(row as Question).difficulty] }}</template>
-      </el-table-column>
-      <el-table-column label="状态" width="80">
-        <template #default="{ row }">
-          <el-tag :type="(row as Question).status === 1 ? 'success' : 'info'" size="small">
-            {{ (row as Question).status === 1 ? '上架' : '下架' }}
-          </el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" width="170" fixed="right">
-        <template #default="{ row }">
-          <el-button link type="primary" @click="editDialog?.open((row as Question).id)">编辑</el-button>
-          <el-button link type="primary" @click="toggleStatus(row as Question)">{{ (row as Question).status === 1 ? '下架' : '上架' }}</el-button>
-          <el-button link type="danger" @click="remove(row as Question)">删除</el-button>
+      <!-- 编辑：点一行打开（题库详情页左边有章节树，表格只有 400px 左右，省掉一个按钮才放得下） -->
+      <el-table-column label="操作" width="96" align="right">
+        <template #default="{ row: r }">
+          <div class="ops">
+            <el-button link type="primary" @click.stop="toggleStatus(R(r))">{{ R(r).status === 1 ? '下架' : '上架' }}</el-button>
+            <el-button link class="muted-danger" @click.stop="remove(R(r))">删除</el-button>
+          </div>
         </template>
       </el-table-column>
       <template #empty>
@@ -276,11 +286,6 @@ defineExpose({
 </template>
 
 <style scoped>
-.section-name {
-  margin-top: 4px;
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
-}
 .toolbar {
   flex-wrap: wrap;
 }
@@ -288,12 +293,57 @@ defineExpose({
   color: var(--el-text-color-secondary);
   font-size: 13px;
 }
-.stem {
+.nowrap {
+  white-space: nowrap;
+}
+.sub {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+/* 题干最多两行、所属最多两行；允许换行计算，不会把列撑宽 */
+.stem,
+.loc {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  word-break: break-all;
   line-height: 1.5;
+}
+.stem {
+  min-width: 120px;
+  color: var(--admin-ink);
+}
+.loc {
+  min-width: 80px;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 4px;
+}
+.ops {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  white-space: nowrap;
+}
+.ops .el-button + .el-button {
+  margin-left: 0;
+}
+.ops .muted-danger {
+  color: var(--admin-muted);
+}
+.ops .muted-danger:hover {
+  color: var(--el-color-danger);
+}
+.q-table :deep(.clickable) {
+  cursor: pointer;
+}
+.q-table :deep(td.el-table__cell) {
+  padding: 10px 0;
 }
 .batch-bar {
   display: flex;

@@ -78,6 +78,8 @@ function pickDay(day: string) {
   query.range = [day, day]
   search()
 }
+
+const R = (r: unknown) => r as api.SmsLog
 </script>
 
 <template>
@@ -142,26 +144,31 @@ function pickDay(day: string) {
         <el-button icon="Search" @click="search">查询</el-button>
       </div>
 
-      <el-table v-loading="loading" :data="list" border>
-        <el-table-column prop="createdAt" label="时间" width="170" />
-        <el-table-column prop="phone" label="手机号" width="130" />
-        <el-table-column label="用途" width="100">
-          <template #default="{ row }">{{ SCENE[(row as api.SmsLog).scene] ?? '-' }}</template>
-        </el-table-column>
-        <el-table-column label="状态" width="110">
-          <template #default="{ row }">
-            <el-tag :type="STATUS[(row as api.SmsLog).status]?.type ?? 'info'" size="small">
-              {{ STATUS[(row as api.SmsLog).status]?.label ?? '-' }}
-            </el-tag>
+      <!-- table-layout auto：列宽交给浏览器按内容分配，页面多宽都铺满 -->
+      <el-table v-loading="loading" :data="list" table-layout="auto" class="sms-table">
+        <el-table-column label="时间 / IP">
+          <template #default="{ row: r }">
+            <div class="nowrap">{{ R(r).createdAt }}</div>
+            <div class="sub ip">{{ R(r).ip || '-' }}</div>
           </template>
         </el-table-column>
-        <el-table-column prop="requestId" label="请求 ID" width="190">
-          <template #default="{ row }">{{ (row as api.SmsLog).requestId ?? '-' }}</template>
+        <el-table-column label="手机号 / 用途">
+          <template #default="{ row: r }">
+            <div class="nowrap">{{ R(r).phone }}</div>
+            <div class="sub nowrap">{{ SCENE[R(r).scene] ?? '-' }}</div>
+          </template>
         </el-table-column>
-        <el-table-column label="失败原因" min-width="200" show-overflow-tooltip>
-          <template #default="{ row }">{{ (row as api.SmsLog).error ?? '' }}</template>
+        <el-table-column label="状态 / 失败原因">
+          <template #default="{ row: r }">
+            <el-tag :type="STATUS[R(r).status]?.type ?? 'info'" size="small">{{ STATUS[R(r).status]?.label ?? '-' }}</el-tag>
+            <div v-if="R(r).error" class="sub error clamp2" :title="R(r).error!">{{ R(r).error }}</div>
+          </template>
         </el-table-column>
-        <el-table-column prop="ip" label="IP" width="150" />
+        <el-table-column label="请求 ID">
+          <template #default="{ row: r }">
+            <div class="mono req">{{ R(r).requestId ?? '-' }}</div>
+          </template>
+        </el-table-column>
       </el-table>
 
       <el-pagination
@@ -262,5 +269,41 @@ function pickDay(day: string) {
   margin-top: 12px;
   font-size: 12px;
   color: var(--el-text-color-secondary);
+}
+.nowrap {
+  white-space: nowrap;
+}
+.sub {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+/* IPv6 可能很长：允许断行，不把列撑宽 */
+.ip {
+  word-break: break-all;
+}
+/* 失败原因最多两行（悬停看全文）；允许换行计算，所以不会把列撑宽 */
+.clamp2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-all;
+}
+.error {
+  min-width: 140px;
+  margin-top: 4px;
+  line-height: 1.5;
+}
+.mono {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 12px;
+}
+.req {
+  min-width: 110px;
+  word-break: break-all;
+  line-height: 1.5;
+}
+.sms-table :deep(td.el-table__cell) {
+  padding: 10px 0;
 }
 </style>

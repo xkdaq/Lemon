@@ -50,6 +50,14 @@ async function save() {
 function editQuestion(row: api.Feedback) {
   router.push({ name: 'questions', query: { questionId: row.questionId } })
 }
+
+const R = (r: unknown) => r as api.Feedback
+/** 提交人是「昵称（脱敏手机号）」，拆成两行显示 */
+function who(user?: string) {
+  const m = user?.match(/^(.*)（([^（）]*)）$/)
+  if (!m) return { name: user || '-', phone: '' }
+  return m[1] ? { name: m[1], phone: m[2] } : { name: m[2] || '-', phone: '' }
+}
 </script>
 
 <template>
@@ -66,37 +74,57 @@ function editQuestion(row: api.Feedback) {
       </el-select>
     </div>
 
-    <el-table v-loading="loading" :data="list" border>
-      <el-table-column prop="id" label="ID" width="70" />
-      <el-table-column label="类型" width="100">
-        <template #default="{ row }">
-          <el-tag :type="(row as api.Feedback).type === 1 ? 'danger' : 'info'" size="small">
-            {{ (row as api.Feedback).type === 1 ? '题目纠错' : '意见建议' }}
-          </el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="内容" min-width="260">
-        <template #default="{ row }">
-          <div v-if="(row as api.Feedback).stemText" class="stem">
-            题目 #{{ (row as api.Feedback).questionId }}：{{ (row as api.Feedback).stemText }}
+    <!-- table-layout auto：列宽交给浏览器按内容分配，页面多宽都铺满；点一行处理 -->
+    <el-table
+      v-loading="loading"
+      :data="list"
+      table-layout="auto"
+      class="fb-table"
+      row-class-name="clickable"
+      @row-click="(r: unknown) => openHandle(R(r))"
+    >
+      <el-table-column label="内容">
+        <template #default="{ row: r }">
+          <div class="fb">
+            <div class="text">
+              <el-tag :type="R(r).type === 1 ? 'danger' : 'info'" size="small" class="type">
+                {{ R(r).type === 1 ? '题目纠错' : '意见建议' }}
+              </el-tag>
+              {{ R(r).content }}
+            </div>
+            <div v-if="R(r).stemText" class="stem clamp1">题目 #{{ R(r).questionId }}：{{ R(r).stemText }}</div>
+            <div v-if="R(r).reply" class="reply clamp1">回复：{{ R(r).reply }}</div>
           </div>
-          <div>{{ (row as api.Feedback).content }}</div>
-          <div v-if="(row as api.Feedback).reply" class="reply">回复：{{ (row as api.Feedback).reply }}</div>
         </template>
       </el-table-column>
-      <el-table-column prop="user" label="提交人" width="150" show-overflow-tooltip />
-      <el-table-column prop="createdAt" label="提交时间" width="150" />
-      <el-table-column label="状态" width="80">
-        <template #default="{ row }">
-          <el-tag :type="(row as api.Feedback).status === 1 ? 'success' : 'warning'" size="small">
-            {{ (row as api.Feedback).status === 1 ? '已处理' : '待处理' }}
+      <el-table-column label="提交人">
+        <template #default="{ row: r }">
+          <div class="who" :title="R(r).user ?? ''">
+            <div class="name">{{ who(R(r).user).name }}</div>
+            <div v-if="who(R(r).user).phone" class="sub nowrap">{{ who(R(r).user).phone }}</div>
+          </div>
+        </template>
+      </el-table-column>
+      <el-table-column label="提交时间">
+        <template #default="{ row: r }">
+          <div class="nowrap" :title="R(r).createdAt">{{ R(r).createdAt.slice(0, 10) }}</div>
+          <div class="sub nowrap">{{ R(r).createdAt.slice(11, 16) }}</div>
+        </template>
+      </el-table-column>
+      <el-table-column label="状态">
+        <template #default="{ row: r }">
+          <el-tag :type="R(r).status === 1 ? 'success' : 'warning'" size="small">
+            {{ R(r).status === 1 ? '已处理' : '待处理' }}
           </el-tag>
+          <div class="sub nowrap">#{{ R(r).id }}</div>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="120" fixed="right">
-        <template #default="{ row }">
-          <el-button v-if="(row as api.Feedback).questionId" link type="primary" @click="editQuestion(row as api.Feedback)">改题</el-button>
-          <el-button link type="primary" @click="openHandle(row as api.Feedback)">处理</el-button>
+      <el-table-column label="操作" width="96" align="right">
+        <template #default="{ row: r }">
+          <div class="ops">
+            <el-button v-if="R(r).questionId" link type="primary" @click.stop="editQuestion(R(r))">改题</el-button>
+            <el-button link type="primary" @click.stop="openHandle(R(r))">处理</el-button>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -144,6 +172,70 @@ function editQuestion(row: api.Feedback) {
   margin-top: 6px;
   color: var(--el-color-success);
   font-size: 13px;
+}
+.fb .stem {
+  margin: 2px 0 0;
+}
+.fb .reply {
+  margin-top: 2px;
+  font-size: 12px;
+}
+.sub {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+.nowrap {
+  white-space: nowrap;
+}
+.fb {
+  min-width: 160px;
+}
+.text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-all;
+  line-height: 1.6;
+  color: var(--admin-ink);
+}
+.type {
+  margin-right: 4px;
+  vertical-align: 1px;
+}
+/* 最多一行，多余省略；允许换行计算，所以不会把列撑宽 */
+.clamp1 {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-all;
+}
+.who {
+  min-width: 0;
+}
+.who .name {
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--admin-ink);
+}
+.ops {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  white-space: nowrap;
+}
+.ops .el-button + .el-button {
+  margin-left: 0;
+}
+.fb-table :deep(.clickable) {
+  cursor: pointer;
+}
+.fb-table :deep(td.el-table__cell) {
+  padding: 10px 0;
 }
 .detail {
   background: var(--el-fill-color-lighter);

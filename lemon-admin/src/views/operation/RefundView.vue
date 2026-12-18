@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as api from '@/api/pay'
 import { refreshBadges } from '@/utils/menuBadges'
@@ -8,6 +9,7 @@ import { refreshBadges } from '@/utils/menuBadges'
  * 退款申请：用户在「我的订单」里申请（支付后 N 天内，系统参数 app.refund_days）。
  * 同意后调微信原路退款，全额退款会收回该订单开通的有效期；拒绝要填理由，用户能看到。
  */
+const router = useRouter()
 /** status = -1 表示全部 */
 const query = reactive({ pageNum: 1, pageSize: 20, keyword: '', status: 0 })
 const list = ref<api.Refund[]>([])
@@ -74,6 +76,13 @@ async function reject(r: api.Refund) {
   ElMessage.success('已拒绝')
   load()
 }
+
+const R = (r: unknown) => r as api.Refund
+const day = (t: string) => t.slice(0, 10)
+const hm = (t: string) => t.slice(11, 16)
+const userTitle = (u: NonNullable<api.Refund['user']>) =>
+  `${u.nickname ?? ''}（${u.username ?? ''}）${u.phone ? ' ' + u.phone : ''} · ID ${u.id}`
+const openUser = (id: number) => router.push({ name: 'appUserDetail', params: { id } })
 </script>
 
 <template>
@@ -90,50 +99,60 @@ async function reject(r: api.Refund) {
       <el-button icon="Search" @click="search">查询</el-button>
     </div>
 
-    <el-table v-loading="loading" :data="list" border>
-      <el-table-column label="申请时间" width="160">
-        <template #default="{ row }">{{ (row as api.Refund).createdAt }}</template>
-      </el-table-column>
-      <el-table-column label="用户" min-width="150">
-        <template #default="{ row }">
-          <template v-if="(row as api.Refund).user">
-            <div>{{ (row as api.Refund).user!.nickname }}（{{ (row as api.Refund).user!.username }}）</div>
-            <div class="sub">{{ (row as api.Refund).user!.phone }}</div>
-          </template>
+    <!-- table-layout auto：列宽交给浏览器按内容分配，页面多宽都铺满 -->
+    <el-table v-loading="loading" :data="list" table-layout="auto" class="refund-table">
+      <el-table-column label="申请时间">
+        <template #default="{ row: r }">
+          <div :title="R(r).createdAt">
+            <div class="nowrap">{{ day(R(r).createdAt) }}</div>
+            <div class="sub nowrap">{{ hm(R(r).createdAt) }}</div>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column label="订单" min-width="190">
-        <template #default="{ row }">
-          <div class="mono">{{ (row as api.Refund).orderNo }}</div>
-          <div class="sub">{{ (row as api.Refund).moduleName }} · {{ (row as api.Refund).planName }} · 支付于 {{ (row as api.Refund).paidAt }}</div>
+      <el-table-column label="用户">
+        <template #default="{ row: r }">
+          <div v-if="R(r).user" :title="userTitle(R(r).user!)">
+            <a class="name" @click.stop="openUser(R(r).user!.id)">{{ R(r).user!.nickname || R(r).user!.username || `ID ${R(r).user!.id}` }}</a>
+            <div class="sub nowrap">{{ R(r).user!.phone || R(r).user!.username || '' }}</div>
+          </div>
+          <span v-else class="muted">—</span>
         </template>
       </el-table-column>
-      <el-table-column label="金额" width="110">
-        <template #default="{ row }">
-          ¥{{ api.yuan((row as api.Refund).amount) }}
-          <div class="sub">实付 ¥{{ api.yuan((row as api.Refund).orderAmount) }}</div>
+      <el-table-column label="订单">
+        <template #default="{ row: r }">
+          <div class="mono nowrap">{{ R(r).orderNo }}</div>
+          <div class="sub">{{ R(r).moduleName }} · {{ R(r).planName }}</div>
+          <div v-if="R(r).paidAt" class="sub" :title="`支付于 ${R(r).paidAt}`">
+            支付于 <span class="nowrap">{{ R(r).paidAt!.slice(0, 16) }}</span>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column label="来源 / 原因" min-width="180">
-        <template #default="{ row }">
-          <div class="sub">{{ api.REFUND_SOURCE[(row as api.Refund).source] }}</div>
-          <div>{{ (row as api.Refund).reason }}</div>
+      <el-table-column label="金额 / 状态">
+        <template #default="{ row: r }">
+          <div class="nowrap money">¥{{ api.yuan(R(r).amount) }}</div>
+          <div class="sub">实付 <span class="nowrap">¥{{ api.yuan(R(r).orderAmount) }}</span></div>
+          <el-tag :type="api.REFUND_STATUS[R(r).status]?.type" size="small" class="status">{{ api.REFUND_STATUS[R(r).status]?.label }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="状态" width="150">
-        <template #default="{ row }">
-          <el-tag :type="api.REFUND_STATUS[(row as api.Refund).status]?.type" size="small">{{ api.REFUND_STATUS[(row as api.Refund).status]?.label }}</el-tag>
-          <div v-if="(row as api.Refund).rejectReason" class="sub">{{ (row as api.Refund).rejectReason }}</div>
-          <div v-if="(row as api.Refund).failReason" class="sub danger">{{ (row as api.Refund).failReason }}</div>
-          <div v-if="(row as api.Refund).adminName" class="sub">{{ (row as api.Refund).adminName }} · {{ (row as api.Refund).reviewedAt }}</div>
+      <el-table-column label="来源 / 原因 / 处理">
+        <template #default="{ row: r }">
+          <div class="reason-cell">
+            <div class="sub">{{ api.REFUND_SOURCE[R(r).source] }}</div>
+            <div v-if="R(r).reason" class="clamp2" :title="R(r).reason!">{{ R(r).reason }}</div>
+            <div v-if="R(r).rejectReason" class="sub clamp2" :title="R(r).rejectReason!">拒绝：{{ R(r).rejectReason }}</div>
+            <div v-if="R(r).failReason" class="sub danger clamp2" :title="R(r).failReason!">失败：{{ R(r).failReason }}</div>
+            <div v-if="R(r).adminName" class="sub" :title="R(r).reviewedAt ?? ''">
+              {{ R(r).adminName }} · <span class="nowrap">{{ R(r).reviewedAt?.slice(5, 16) }}</span>
+            </div>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="120" fixed="right">
-        <template #default="{ row }">
-          <template v-if="(row as api.Refund).status === 0">
-            <el-button link type="danger" @click="openApprove(row as api.Refund)">同意</el-button>
-            <el-button link type="primary" @click="reject(row as api.Refund)">拒绝</el-button>
-          </template>
+      <el-table-column label="操作" width="100" align="right">
+        <template #default="{ row: r }">
+          <div v-if="R(r).status === 0" class="ops">
+            <el-button link type="danger" @click.stop="openApprove(R(r))">同意</el-button>
+            <el-button link class="muted-danger" @click.stop="reject(R(r))">拒绝</el-button>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -178,6 +197,66 @@ async function reject(r: api.Refund) {
 .mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12px;
+}
+.nowrap {
+  white-space: nowrap;
+}
+.muted {
+  color: var(--admin-muted);
+}
+/* 订单号 20 位，等宽小一号字，不换行 */
+.refund-table .mono {
+  font-size: 11px;
+  color: var(--admin-ink);
+}
+.name {
+  display: block;
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--admin-ink);
+  cursor: pointer;
+}
+.name:hover {
+  color: var(--el-color-primary);
+  text-decoration: underline;
+}
+.money {
+  font-weight: 500;
+}
+.status {
+  margin-top: 2px;
+}
+/* 原因可能很长：最多两行，允许换行计算，所以不会把列撑宽 */
+.reason-cell {
+  min-width: 90px;
+}
+.clamp2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-all;
+}
+.ops {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  white-space: nowrap;
+}
+.ops .el-button + .el-button {
+  margin-left: 0;
+}
+.ops .muted-danger {
+  color: var(--admin-muted);
+}
+.ops .muted-danger:hover {
+  color: var(--el-color-danger);
+}
+.refund-table :deep(td.el-table__cell) {
+  padding: 10px 0;
 }
 .form-hint {
   width: 100%;

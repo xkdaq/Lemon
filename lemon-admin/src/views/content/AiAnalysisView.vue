@@ -178,6 +178,15 @@ function answerText(d: api.AiDetail) {
   }
   return d.answer
 }
+
+const R = (r: unknown) => r as api.AiRow
+const day = (t: string) => t.slice(0, 10)
+const hm = (t: string) => t.slice(11, 16)
+/** 点一行打开编辑；点勾选框那一格不算 */
+function onRowClick(r: unknown, column: { type?: string } | null) {
+  if (column?.type === 'selection') return
+  openEdit(R(r).questionId)
+}
 </script>
 
 <template>
@@ -230,52 +239,63 @@ function answerText(d: api.AiDetail) {
       </el-input>
     </div>
 
-    <el-table v-loading="loading" :data="list" border row-key="id" @selection-change="(rows: api.AiRow[]) => (selected = rows)">
-      <el-table-column type="selection" width="44" />
-      <el-table-column label="题目" min-width="260">
-        <template #default="{ row }">
-          <div class="ellipsis-2">
-            <el-tag v-if="(row as api.AiRow).questionType" size="small" effect="plain">
-              {{ questionTypeLabel[(row as api.AiRow).questionType!] }}
-            </el-tag>
-            #{{ (row as api.AiRow).questionId }}
-            <template v-if="(row as api.AiRow).questionExists">{{ (row as api.AiRow).stemText }}</template>
-            <span v-else class="sub">题目已被删除</span>
-          </div>
-          <div class="sub ellipsis">{{ [(row as api.AiRow).bankName, (row as api.AiRow).chapterName].filter(Boolean).join(' / ') }}</div>
-        </template>
-      </el-table-column>
-      <el-table-column label="AI 解析" min-width="360">
-        <template #default="{ row }">
-          <div class="content-preview" @click="openEdit((row as api.AiRow).questionId)">{{ (row as api.AiRow).content }}</div>
-        </template>
-      </el-table-column>
-      <el-table-column label="状态" width="120">
-        <template #default="{ row }">
-          <div class="tags">
-            <el-tag v-if="(row as api.AiRow).source === AI_SOURCE.EDITED" type="success" size="small">人工修改</el-tag>
-            <el-tag v-else type="info" size="small">AI 生成</el-tag>
-            <el-tag v-if="(row as api.AiRow).doubt === 1" type="warning" size="small">答案存疑</el-tag>
+    <!-- table-layout auto：列宽交给浏览器按内容分配，页面多宽都铺满；点一行打开编辑 -->
+    <el-table
+      v-loading="loading"
+      :data="list"
+      row-key="id"
+      table-layout="auto"
+      class="ai-table"
+      row-class-name="clickable"
+      @selection-change="(rows: api.AiRow[]) => (selected = rows)"
+      @row-click="onRowClick"
+    >
+      <el-table-column type="selection" width="40" />
+      <el-table-column label="题目">
+        <template #default="{ row: r }">
+          <div class="q">
+            <div class="clamp2">
+              <el-tag v-if="R(r).questionType" size="small" effect="plain" class="qtype">{{ questionTypeLabel[R(r).questionType!] }}</el-tag>
+              #{{ R(r).questionId }}
+              <template v-if="R(r).questionExists">{{ R(r).stemText }}</template>
+              <span v-else class="muted">题目已被删除</span>
+            </div>
+            <div class="sub clamp1">{{ [R(r).bankName, R(r).chapterName].filter(Boolean).join(' / ') || '-' }}</div>
           </div>
         </template>
       </el-table-column>
-      <el-table-column prop="viewCount" label="查看次数" width="90" />
-      <el-table-column label="更新时间" width="170">
-        <template #default="{ row }">
-          <div class="nowrap">{{ (row as api.AiRow).updatedAt }}</div>
-          <div v-if="(row as api.AiRow).editedBy" class="sub">{{ (row as api.AiRow).editedBy }}</div>
+      <el-table-column label="AI 解析">
+        <template #default="{ row: r }">
+          <div class="analysis">
+            <div class="content-preview">{{ R(r).content }}</div>
+            <div class="tags">
+              <el-tag v-if="R(r).source === AI_SOURCE.EDITED" type="success" size="small">人工修改</el-tag>
+              <el-tag v-else type="info" size="small">AI 生成</el-tag>
+              <el-tag v-if="R(r).doubt === 1" type="warning" size="small">答案存疑</el-tag>
+              <span class="sub nowrap">查看 {{ R(r).viewCount }} 次</span>
+            </div>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="200" fixed="right">
-        <template #default="{ row }">
-          <el-button link type="primary" @click="openEdit((row as api.AiRow).questionId)">编辑</el-button>
-          <el-button
-            link
-            type="primary"
-            :disabled="!(row as api.AiRow).questionExists || generating"
-            @click="regenerate((row as api.AiRow).questionId, (row as api.AiRow).source === AI_SOURCE.EDITED)"
-          >重新生成</el-button>
-          <el-button link type="danger" @click="remove([row as api.AiRow])">删除</el-button>
+      <el-table-column label="更新时间">
+        <template #default="{ row: r }">
+          <div class="nowrap" :title="R(r).updatedAt">{{ day(R(r).updatedAt) }}</div>
+          <div class="sub nowrap">{{ hm(R(r).updatedAt) }}</div>
+          <div v-if="R(r).editedBy" class="sub by" :title="R(r).editedBy ?? ''">{{ R(r).editedBy }}</div>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="152" align="right">
+        <template #default="{ row: r }">
+          <div class="ops" @click.stop>
+            <el-button link type="primary" @click.stop="openEdit(R(r).questionId)">编辑</el-button>
+            <el-button
+              link
+              type="primary"
+              :disabled="!R(r).questionExists || generating"
+              @click.stop="regenerate(R(r).questionId, R(r).source === AI_SOURCE.EDITED)"
+            >重新生成</el-button>
+            <el-button link class="muted-danger" @click.stop="remove([R(r)])">删除</el-button>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -372,31 +392,78 @@ function answerText(d: api.AiDetail) {
   font-size: 12px;
   color: var(--el-text-color-secondary);
 }
-.ellipsis {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+.muted {
+  color: var(--admin-muted);
 }
-.ellipsis-2 {
+/* 多行省略：允许换行计算，所以不会把列撑宽 */
+.clamp1,
+.clamp2 {
   display: -webkit-box;
-  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  word-break: break-all;
+}
+.clamp1 {
+  -webkit-line-clamp: 1;
+}
+.clamp2 {
+  -webkit-line-clamp: 2;
   line-height: 1.6;
+}
+.q {
+  min-width: 140px;
+}
+.qtype {
+  margin-right: 4px;
+  vertical-align: 1px;
+}
+.analysis {
+  min-width: 160px;
 }
 .content-preview {
   display: -webkit-box;
-  -webkit-line-clamp: 4;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
   white-space: pre-wrap;
+  word-break: break-all;
   line-height: 1.6;
-  cursor: pointer;
+  color: var(--admin-ink);
 }
 .tags {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 4px;
+  margin-top: 4px;
+}
+.by {
+  max-width: 90px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ops {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  white-space: nowrap;
+}
+.ops .el-button + .el-button {
+  margin-left: 0;
+}
+.ops .muted-danger {
+  color: var(--admin-muted);
+}
+.ops .muted-danger:hover {
+  color: var(--el-color-danger);
+}
+.ai-table :deep(.clickable) {
+  cursor: pointer;
+}
+.ai-table :deep(td.el-table__cell) {
+  padding: 10px 0;
+  vertical-align: top;
 }
 .edit-grid {
   display: grid;

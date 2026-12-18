@@ -54,6 +54,8 @@ async function remove(row: ExamModule) {
   ElMessage.success('已删除')
   load()
 }
+
+const R = (r: unknown) => r as ExamModule
 </script>
 
 <template>
@@ -64,37 +66,41 @@ async function remove(row: ExamModule) {
       <el-button v-if="userStore.isSuperAdmin" type="primary" icon="Plus" @click="openDialog()">新建模块</el-button>
     </div>
 
-    <el-table v-loading="loading" :data="list" border>
-      <el-table-column prop="id" label="ID" width="80" />
-      <el-table-column prop="name" label="名称" />
-      <el-table-column prop="sort" label="排序" width="100" />
-      <el-table-column label="状态" width="100">
-        <template #default="{ row }">
-          <el-tag :type="row.status === 1 ? 'success' : 'info'">{{ row.status === 1 ? '上架' : '下架' }}</el-tag>
+    <!-- table-layout auto：列宽交给浏览器按内容分配，页面多宽都铺满 -->
+    <el-table v-loading="loading" :data="list" table-layout="auto" class="module-table">
+      <el-table-column label="模块">
+        <template #default="{ row: r }">
+          <div class="name">{{ R(r).name }}</div>
+          <div class="meta">
+            <el-tag :type="R(r).status === 1 ? 'success' : 'info'" size="small">{{ R(r).status === 1 ? '上架' : '下架' }}</el-tag>
+            <span class="sub nowrap">#{{ R(r).id }} · 排序 {{ R(r).sort }}</span>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column label="分值（单选 / 多选）" width="150">
-        <template #default="{ row }">{{ Number(row.singleScore) }} / {{ Number(row.multiScore) }}</template>
-      </el-table-column>
-      <el-table-column label="收费" width="110">
-        <template #default="{ row }">
-          <el-tag :type="row.free === 1 ? 'success' : 'warning'">{{ row.free === 1 ? '免费' : '激活码激活' }}</el-tag>
+      <el-table-column label="分值">
+        <template #default="{ row: r }">
+          <div class="nowrap">{{ Number(R(r).singleScore) }} / {{ Number(R(r).multiScore) }}</div>
+          <div class="sub nowrap">单选 / 多选</div>
         </template>
       </el-table-column>
-      <el-table-column label="小程序购买" width="110">
-        <template #default="{ row }">
-          <span v-if="row.free === 1" class="form-hint">—</span>
-          <el-tag v-else :type="row.payEnabled === 1 ? 'success' : 'info'">{{ row.payEnabled === 1 ? '已开启' : '未开启' }}</el-tag>
+      <el-table-column label="收费">
+        <template #default="{ row: r }">
+          <el-tag :type="R(r).free === 1 ? 'success' : 'warning'" size="small">{{ R(r).free === 1 ? '免费' : '激活码激活' }}</el-tag>
+          <div v-if="R(r).free !== 1" class="sub nowrap" :class="{ on: R(r).payEnabled === 1 }">
+            小程序购买{{ R(r).payEnabled === 1 ? '已开启' : '未开启' }}
+          </div>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="270">
-        <template #default="{ row }">
-          <el-button link type="primary" @click="categoryDrawer?.open(row as ExamModule)">分类</el-button>
-          <template v-if="userStore.isSuperAdmin">
-          <el-button v-if="row.free !== 1" link type="primary" @click="planDrawer?.open(row as ExamModule)">购买设置</el-button>
-          <el-button link type="primary" @click="openDialog(row as ExamModule)">编辑</el-button>
-          <el-button link type="danger" @click="remove(row as ExamModule)">删除</el-button>
-          </template>
+      <el-table-column label="操作" :width="userStore.isSuperAdmin ? 200 : 64" align="right">
+        <template #default="{ row: r }">
+          <div class="ops">
+            <el-button link type="primary" @click="categoryDrawer?.open(R(r))">分类</el-button>
+            <template v-if="userStore.isSuperAdmin">
+              <el-button v-if="R(r).free !== 1" link type="primary" @click="planDrawer?.open(R(r))">购买设置</el-button>
+              <el-button link type="primary" @click="openDialog(R(r))">编辑</el-button>
+              <el-button link class="muted-danger" @click="remove(R(r))">删除</el-button>
+            </template>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -150,5 +156,52 @@ async function remove(row: ExamModule) {
   width: 100%;
   font-size: 12px;
   color: var(--el-text-color-secondary);
+}
+.nowrap {
+  white-space: nowrap;
+}
+.sub {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+.sub.on {
+  color: var(--el-color-success);
+}
+/* 名称最多两行，允许换行计算，不会把列撑宽 */
+.name {
+  min-width: 96px;
+  font-weight: 500;
+  color: var(--admin-ink);
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-all;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-top: 2px;
+}
+.ops {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  white-space: nowrap;
+}
+.ops .el-button + .el-button {
+  margin-left: 0;
+}
+.ops .muted-danger {
+  color: var(--admin-muted);
+}
+.ops .muted-danger:hover {
+  color: var(--el-color-danger);
+}
+.module-table :deep(td.el-table__cell) {
+  padding: 10px 0;
 }
 </style>

@@ -58,6 +58,10 @@ async function remove(row: api.Notice) {
   ElMessage.success('已删除')
   load()
 }
+
+const R = (r: unknown) => r as api.Notice
+const day = (t: string) => t.slice(0, 10)
+const hm = (t: string) => t.slice(11, 16)
 </script>
 
 <template>
@@ -68,27 +72,49 @@ async function remove(row: api.Notice) {
       <el-button type="primary" icon="Plus" @click="openDialog()">新建公告</el-button>
     </div>
 
-    <el-table v-loading="loading" :data="list" border>
-      <el-table-column prop="id" label="ID" width="70" />
-      <el-table-column prop="title" label="标题" min-width="200" />
-      <el-table-column prop="content" label="内容" min-width="240" show-overflow-tooltip />
-      <el-table-column label="显示在" min-width="140">
-        <template #default="{ row }">{{ appNames(parseAppIds((row as api.Notice).appIds), apps) }}</template>
-      </el-table-column>
-      <el-table-column prop="sort" label="排序" width="80" />
-      <el-table-column label="状态" width="80">
-        <template #default="{ row }">
-          <el-tag :type="(row as api.Notice).status === 1 ? 'success' : 'info'" size="small">
-            {{ (row as api.Notice).status === 1 ? '上架' : '下架' }}
-          </el-tag>
+    <!-- table-layout auto：列宽交给浏览器按内容分配，页面多宽都铺满；点一行编辑 -->
+    <el-table
+      v-loading="loading"
+      :data="list"
+      table-layout="auto"
+      class="notice-table"
+      row-class-name="clickable"
+      @row-click="(r: unknown) => openDialog(R(r))"
+    >
+      <el-table-column label="标题">
+        <template #default="{ row: r }">
+          <div class="title-cell">
+            <div class="title clamp2">{{ R(r).title }}</div>
+            <div class="meta">
+              <el-tag :type="R(r).status === 1 ? 'success' : 'info'" size="small">{{ R(r).status === 1 ? '上架' : '下架' }}</el-tag>
+              <span class="sub nowrap">#{{ R(r).id }} · 排序 {{ R(r).sort }}</span>
+            </div>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column prop="createdAt" label="创建时间" width="170" />
-      <el-table-column label="操作" width="170">
-        <template #default="{ row }">
-          <el-button link type="primary" @click="openDialog(row as api.Notice)">编辑</el-button>
-          <el-button link type="primary" @click="toggle(row as api.Notice)">{{ (row as api.Notice).status === 1 ? '下架' : '上架' }}</el-button>
-          <el-button link type="danger" @click="remove(row as api.Notice)">删除</el-button>
+      <el-table-column label="内容">
+        <template #default="{ row: r }">
+          <div class="content clamp2" :title="R(r).content ?? ''">{{ R(r).content || '-' }}</div>
+        </template>
+      </el-table-column>
+      <el-table-column label="显示在">
+        <template #default="{ row: r }">
+          <div class="scope clamp2">{{ appNames(parseAppIds(R(r).appIds), apps) }}</div>
+        </template>
+      </el-table-column>
+      <el-table-column label="创建时间">
+        <template #default="{ row: r }">
+          <div class="nowrap" :title="R(r).createdAt">{{ day(R(r).createdAt) }}</div>
+          <div class="sub nowrap">{{ hm(R(r).createdAt) }}</div>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="124" align="right">
+        <template #default="{ row: r }">
+          <div class="ops">
+            <el-button link type="primary" @click.stop="openDialog(R(r))">编辑</el-button>
+            <el-button link type="primary" @click.stop="toggle(R(r))">{{ R(r).status === 1 ? '下架' : '上架' }}</el-button>
+            <el-button link class="muted-danger" @click.stop="remove(R(r))">删除</el-button>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -138,5 +164,62 @@ async function remove(row: api.Notice) {
 .muted {
   color: var(--el-text-color-secondary);
   font-size: 13px;
+}
+.nowrap {
+  white-space: nowrap;
+}
+.sub {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+/* 最多两行，多余省略；允许换行计算，所以不会把列撑宽 */
+.clamp2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-all;
+}
+.title-cell {
+  min-width: 140px;
+}
+.title {
+  font-weight: 500;
+  color: var(--admin-ink);
+  line-height: 1.5;
+}
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+.content {
+  min-width: 140px;
+  line-height: 1.6;
+}
+.scope {
+  min-width: 56px;
+}
+.ops {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  white-space: nowrap;
+}
+.ops .el-button + .el-button {
+  margin-left: 0;
+}
+.ops .muted-danger {
+  color: var(--admin-muted);
+}
+.ops .muted-danger:hover {
+  color: var(--el-color-danger);
+}
+.notice-table :deep(.clickable) {
+  cursor: pointer;
+}
+.notice-table :deep(td.el-table__cell) {
+  padding: 10px 0;
 }
 </style>

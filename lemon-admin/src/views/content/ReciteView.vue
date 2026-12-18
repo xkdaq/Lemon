@@ -28,6 +28,7 @@ onMounted(() => {
   listModules().then((m) => (modules.value = m))
 })
 const moduleName = (id: number | null) => (id == null ? '不限' : (modules.value.find((m) => m.id === id)?.name ?? `#${id}`))
+const R = (r: unknown) => r as api.ReciteBook
 
 async function toggleStatus(row: api.ReciteBook, val: string | number | boolean) {
   const status = val ? 1 : 0
@@ -72,6 +73,12 @@ async function saveEdit() {
   } finally {
     editSaving.value = false
   }
+}
+
+/** 点一行编辑；点上架开关那一格不算 */
+function onRowClick(r: unknown, column: { columnKey?: string } | null) {
+  if (column?.columnKey === 'status') return
+  openEdit(R(r))
 }
 
 // ==================== 导入 ====================
@@ -121,48 +128,62 @@ async function doImport() {
       <el-button type="primary" icon="Upload" @click="openImport()">导入新资料</el-button>
     </div>
 
-    <el-table v-loading="loading" :data="list" border>
-      <el-table-column prop="id" label="ID" width="70" />
-      <el-table-column label="名称" min-width="200">
-        <template #default="{ row }">
-          <div>{{ (row as api.ReciteBook).name }}</div>
-          <div v-if="(row as api.ReciteBook).intro" class="muted small">{{ (row as api.ReciteBook).intro }}</div>
+    <!-- table-layout auto：列宽交给浏览器按内容分配，页面多宽都铺满；点一行编辑 -->
+    <el-table
+      v-loading="loading"
+      :data="list"
+      table-layout="auto"
+      class="recite-table"
+      row-class-name="clickable"
+      @row-click="onRowClick"
+    >
+      <el-table-column label="资料">
+        <template #default="{ row: r }">
+          <div class="name">{{ R(r).name }}</div>
+          <div v-if="R(r).intro" class="intro sub" :title="R(r).intro!">{{ R(r).intro }}</div>
+          <div class="meta sub">
+            <span class="nowrap">模块 {{ moduleName(R(r).moduleId) }}</span>
+            <span class="nowrap">#{{ R(r).id }}</span>
+            <span class="nowrap">排序 {{ R(r).sort }}</span>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column label="套数 / 题数" width="110">
-        <template #default="{ row }">
-          {{ (row as api.ReciteBook).sets.length }} 套 / {{ (row as api.ReciteBook).itemCount }} 题
+      <el-table-column label="套数 / 题数">
+        <template #default="{ row: r }">
+          <div class="nowrap">{{ R(r).sets.length }} 套</div>
+          <div class="sub nowrap">{{ R(r).itemCount }} 题</div>
         </template>
       </el-table-column>
-      <el-table-column label="对照题库" min-width="190">
-        <template #default="{ row }">
-          <template v-if="(row as api.ReciteBook).linkBankId">
-            <div>{{ (row as api.ReciteBook).linkBankName ?? `题库 ${(row as api.ReciteBook).linkBankId}（已删除）` }}</div>
-            <div class="muted small">
-              对照上 {{ (row as api.ReciteBook).linkedCount }} / {{ (row as api.ReciteBook).itemCount }} 题
-            </div>
+      <el-table-column label="对照题库">
+        <template #default="{ row: r }">
+          <template v-if="R(r).linkBankId">
+            <div class="link">{{ R(r).linkBankName ?? `题库 ${R(r).linkBankId}（已删除）` }}</div>
+            <div class="sub">对照上 {{ R(r).linkedCount }} / {{ R(r).itemCount }} 题</div>
           </template>
-          <span v-else class="muted">未对照</span>
+          <span v-else class="sub nowrap">未对照</span>
         </template>
       </el-table-column>
-      <el-table-column label="所属模块" width="100">
-        <template #default="{ row }">{{ moduleName((row as api.ReciteBook).moduleId) }}</template>
-      </el-table-column>
-      <el-table-column prop="sort" label="排序" width="70" />
-      <el-table-column label="上架" width="80">
-        <template #default="{ row }">
-          <el-switch
-            :model-value="(row as api.ReciteBook).status === 1"
-            @change="(v: string | number | boolean) => toggleStatus(row as api.ReciteBook, v)"
-          />
+      <el-table-column label="上架" column-key="status" align="center">
+        <template #default="{ row: r }">
+          <el-switch :model-value="R(r).status === 1" @change="(v: string | number | boolean) => toggleStatus(R(r), v)" />
         </template>
       </el-table-column>
-      <el-table-column prop="updatedAt" label="更新时间" width="150" />
-      <el-table-column label="操作" width="190" fixed="right">
-        <template #default="{ row }">
-          <el-button link type="primary" @click="openEdit(row as api.ReciteBook)">编辑</el-button>
-          <el-button link type="primary" @click="openImport(row as api.ReciteBook)">重新导入</el-button>
-          <el-button link type="danger" @click="remove(row as api.ReciteBook)">删除</el-button>
+      <el-table-column label="更新时间">
+        <template #default="{ row: r }">
+          <template v-if="R(r).updatedAt">
+            <div class="nowrap" :title="R(r).updatedAt!">{{ R(r).updatedAt!.slice(0, 10) }}</div>
+            <div class="sub nowrap">{{ R(r).updatedAt!.slice(11, 16) }}</div>
+          </template>
+          <span v-else class="sub">-</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="164" align="right">
+        <template #default="{ row: r }">
+          <div class="ops">
+            <el-button link type="primary" @click.stop="openEdit(R(r))">编辑</el-button>
+            <el-button link type="primary" @click.stop="openImport(R(r))">重新导入</el-button>
+            <el-button link class="muted-danger" @click.stop="remove(R(r))">删除</el-button>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -244,5 +265,62 @@ async function doImport() {
 .small {
   font-size: 12px;
   line-height: 1.5;
+}
+.nowrap {
+  white-space: nowrap;
+}
+.sub {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+/* 名称、简介、题库名限制行数，允许换行计算，不会把列撑宽 */
+.name,
+.intro,
+.link {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-all;
+  line-height: 1.5;
+}
+.name {
+  min-width: 120px;
+  -webkit-line-clamp: 2;
+  font-weight: 500;
+  color: var(--admin-ink);
+}
+.intro {
+  -webkit-line-clamp: 1;
+}
+.link {
+  min-width: 96px;
+  -webkit-line-clamp: 2;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  margin-top: 2px;
+}
+.ops {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  white-space: nowrap;
+}
+.ops .el-button + .el-button {
+  margin-left: 0;
+}
+.ops .muted-danger {
+  color: var(--admin-muted);
+}
+.ops .muted-danger:hover {
+  color: var(--el-color-danger);
+}
+.recite-table :deep(.clickable) {
+  cursor: pointer;
+}
+.recite-table :deep(td.el-table__cell) {
+  padding: 10px 0;
 }
 </style>

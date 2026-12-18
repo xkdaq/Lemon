@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as api from '@/api/dist'
 import { pageAppUsers, type AppUser } from '@/api/operation'
@@ -11,6 +11,7 @@ import { yuan } from '@/api/pay'
  * 以后在小程序购买都按实付金额 × 比例给他分成；改比例只影响以后的订单，停用后不再分成、看不到分销中心。
  */
 const route = useRoute()
+const router = useRouter()
 const query = reactive({ pageNum: 1, pageSize: 20, keyword: '', status: undefined as number | undefined })
 const list = ref<api.Distributor[]>([])
 const total = ref(0)
@@ -154,6 +155,11 @@ onMounted(() => {
   const add = Number(route.query.add)
   if (add) openAdd(String(route.query.kw ?? ''), add)
 })
+
+const R = (r: unknown) => r as api.Distributor
+const userTitle = (u: NonNullable<api.Distributor['user']>) =>
+  `${u.nickname ?? ''}（${u.username ?? ''}）${u.phone ? ' ' + u.phone : ''} · ID ${u.id}`
+const openUser = (id: number) => router.push({ name: 'appUserDetail', params: { id } })
 </script>
 
 <template>
@@ -170,51 +176,62 @@ onMounted(() => {
       <el-button type="primary" icon="Plus" @click="openAdd()">新增分销用户</el-button>
     </div>
 
-    <el-table v-loading="loading" :data="list" border>
-      <el-table-column label="用户" min-width="160">
-        <template #default="{ row }">
-          <template v-if="(row as api.Distributor).user">
-            <div>{{ (row as api.Distributor).user!.nickname }}（{{ (row as api.Distributor).user!.username }}）</div>
-            <div class="sub">{{ (row as api.Distributor).user!.phone }}</div>
-          </template>
+    <!-- table-layout auto：列宽交给浏览器按内容分配，页面多宽都铺满；点一行看分销详情 -->
+    <el-table
+      v-loading="loading"
+      :data="list"
+      table-layout="auto"
+      class="dist-table"
+      row-class-name="clickable"
+      @row-click="(r: unknown) => openDetail(R(r))"
+    >
+      <el-table-column label="用户">
+        <template #default="{ row: r }">
+          <div v-if="R(r).user" :title="userTitle(R(r).user!)">
+            <a class="name" @click.stop="openUser(R(r).user!.id)">{{ R(r).user!.nickname || R(r).user!.username || `ID ${R(r).user!.id}` }}</a>
+            <div class="sub nowrap">{{ R(r).user!.phone || R(r).user!.username || '' }}</div>
+          </div>
+          <span v-else class="muted">—</span>
         </template>
       </el-table-column>
-      <el-table-column label="邀请码" width="100">
-        <template #default="{ row }">
-          <span class="mono link" @click="copy((row as api.Distributor).inviteCode)">{{ (row as api.Distributor).inviteCode }}</span>
+      <el-table-column label="邀请码 / 比例">
+        <template #default="{ row: r }">
+          <div class="code-line">
+            <span class="mono link nowrap" title="点击复制" @click.stop="copy(R(r).inviteCode)">{{ R(r).inviteCode }}</span>
+            <el-tag :type="R(r).status === 1 ? 'success' : 'info'" size="small">{{ R(r).status === 1 ? '启用' : '停用' }}</el-tag>
+          </div>
+          <div class="sub nowrap">分成 {{ Number(R(r).ratio) }}%</div>
         </template>
       </el-table-column>
-      <el-table-column label="比例" width="80">
-        <template #default="{ row }">{{ Number((row as api.Distributor).ratio) }}%</template>
-      </el-table-column>
-      <el-table-column label="状态" width="70">
-        <template #default="{ row }">
-          <el-tag :type="(row as api.Distributor).status === 1 ? 'success' : 'info'" size="small">{{ (row as api.Distributor).status === 1 ? '启用' : '停用' }}</el-tag>
+      <el-table-column label="邀请">
+        <template #default="{ row: r }">
+          <div class="nowrap">{{ R(r).totals.invited }} 人</div>
+          <div class="sub nowrap">付费 {{ R(r).totals.paidUsers }}</div>
         </template>
       </el-table-column>
-      <el-table-column label="邀请 / 付费" width="100">
-        <template #default="{ row }">{{ (row as api.Distributor).totals.invited }} / {{ (row as api.Distributor).totals.paidUsers }}</template>
-      </el-table-column>
-      <el-table-column label="累计分成" width="100">
-        <template #default="{ row }">¥{{ yuan((row as api.Distributor).totals.commission) }}</template>
-      </el-table-column>
-      <el-table-column label="已提现" width="90">
-        <template #default="{ row }">¥{{ yuan((row as api.Distributor).totals.withdrawn) }}</template>
-      </el-table-column>
-      <el-table-column label="余额" width="100">
-        <template #default="{ row }">
-          <span :class="{ danger: (row as api.Distributor).totals.balance < 0 }">¥{{ yuan((row as api.Distributor).totals.balance) }}</span>
-          <div v-if="(row as api.Distributor).totals.reviewing > 0" class="sub">审核中 ¥{{ yuan((row as api.Distributor).totals.reviewing) }}</div>
+      <el-table-column label="余额 / 分成">
+        <template #default="{ row: r }">
+          <div class="nowrap money" :class="{ danger: R(r).totals.balance < 0 }">¥{{ yuan(R(r).totals.balance) }}</div>
+          <div class="sub">
+            <span class="nowrap">累计 ¥{{ yuan(R(r).totals.commission) }}</span> · <span class="nowrap">已提 ¥{{ yuan(R(r).totals.withdrawn) }}</span>
+          </div>
+          <div v-if="R(r).totals.reviewing > 0" class="sub nowrap">审核中 ¥{{ yuan(R(r).totals.reviewing) }}</div>
         </template>
       </el-table-column>
-      <el-table-column prop="remark" label="备注" min-width="120" show-overflow-tooltip />
-      <el-table-column label="操作" width="170" fixed="right">
-        <template #default="{ row }">
-          <el-button link type="primary" @click="openDetail(row as api.Distributor)">详情</el-button>
-          <el-button link type="primary" @click="openEdit(row as api.Distributor)">改比例</el-button>
-          <el-button link :type="(row as api.Distributor).status === 1 ? 'danger' : 'primary'" @click="toggle(row as api.Distributor)">
-            {{ (row as api.Distributor).status === 1 ? '停用' : '启用' }}
-          </el-button>
+      <el-table-column label="备注">
+        <template #default="{ row: r }">
+          <div class="remark" :title="R(r).remark ?? ''">{{ R(r).remark }}</div>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="156" align="right">
+        <template #default="{ row: r }">
+          <div class="ops">
+            <el-button link type="primary" @click.stop="openDetail(R(r))">详情</el-button>
+            <el-button link type="primary" @click.stop="openEdit(R(r))">改比例</el-button>
+            <el-button link :class="R(r).status === 1 ? 'muted-danger' : ''" :type="R(r).status === 1 ? undefined : 'primary'" @click.stop="toggle(R(r))">
+              {{ R(r).status === 1 ? '停用' : '启用' }}
+            </el-button>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -341,6 +358,70 @@ onMounted(() => {
 }
 .link {
   cursor: pointer;
+}
+.link:hover {
+  color: var(--el-color-primary);
+}
+.nowrap {
+  white-space: nowrap;
+}
+.muted {
+  color: var(--admin-muted);
+}
+.name {
+  display: block;
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--admin-ink);
+  cursor: pointer;
+}
+.name:hover {
+  color: var(--el-color-primary);
+  text-decoration: underline;
+}
+.code-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+.money {
+  font-weight: 600;
+}
+/* 备注最多两行，允许换行计算，所以不会把列撑宽；全文在悬停提示里 */
+.remark {
+  min-width: 90px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-all;
+  font-size: 13px;
+  color: var(--el-text-color-regular);
+}
+.ops {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  white-space: nowrap;
+}
+.ops .el-button + .el-button {
+  margin-left: 0;
+}
+.ops .muted-danger {
+  color: var(--admin-muted);
+}
+.ops .muted-danger:hover {
+  color: var(--el-color-danger);
+}
+.dist-table :deep(.clickable) {
+  cursor: pointer;
+}
+.dist-table :deep(td.el-table__cell) {
+  padding: 10px 0;
 }
 .user-search {
   display: flex;

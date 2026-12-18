@@ -129,6 +129,13 @@ function enter(row: QuestionBank) {
   router.push(`/content/banks/${row.id}`)
 }
 
+const R = (r: unknown) => r as QuestionBank
+/** 点一行进入题库；拖动排序、AI 开关那两格不算 */
+function onRowClick(r: unknown, column: { columnKey?: string } | null) {
+  if (column?.columnKey === 'drag' || column?.columnKey === 'ai') return
+  enter(R(r))
+}
+
 /** 列表里直接开关 AI 解析 */
 async function toggleAi(row: QuestionBank, on: boolean) {
   const v = on ? 1 : 0
@@ -171,54 +178,61 @@ async function remove(row: QuestionBank) {
       <el-button type="primary" icon="Plus" @click="openDialog()">新建题库</el-button>
     </div>
 
-    <el-table ref="tableRef" v-loading="loading" :data="list" border row-key="id">
-      <el-table-column v-if="canSort" width="44" align="center">
+    <!-- table-layout auto：列宽交给浏览器按内容分配，页面多宽都铺满；点一行进入题库 -->
+    <el-table
+      ref="tableRef"
+      v-loading="loading"
+      :data="list"
+      row-key="id"
+      table-layout="auto"
+      class="bank-table"
+      row-class-name="clickable"
+      @row-click="onRowClick"
+    >
+      <el-table-column v-if="canSort" column-key="drag" width="40" align="center">
         <template #default>
-          <el-icon class="drag-handle" title="拖动排序"><Rank /></el-icon>
+          <el-icon class="drag-handle" title="拖动排序" @click.stop><Rank /></el-icon>
         </template>
       </el-table-column>
-      <el-table-column prop="id" label="ID" width="70" />
-      <el-table-column label="模块" width="100">
-        <template #default="{ row }">{{ moduleName(row.moduleId) }}</template>
-      </el-table-column>
-      <el-table-column label="分类" width="110">
-        <template #default="{ row }">
-          <span :class="{ muted: !row.categoryId }">{{ categoryName((row as QuestionBank).categoryId) }}</span>
+      <el-table-column label="题库">
+        <template #default="{ row: r }">
+          <a class="name" :title="R(r).name" @click.stop="enter(R(r))">{{ R(r).name }}</a>
+          <div class="meta">
+            <el-tag :type="R(r).status === 1 ? 'success' : 'info'" size="small">{{ R(r).status === 1 ? '上架' : '下架' }}</el-tag>
+            <span class="sub nowrap">#{{ R(r).id }} · 排序 {{ R(r).sort }}</span>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column label="题库名称" min-width="180">
-        <template #default="{ row }">
-          <el-link type="primary" underline="never" @click="enter(row as QuestionBank)">{{ (row as QuestionBank).name }}</el-link>
+      <el-table-column label="模块 / 分类">
+        <template #default="{ row: r }">
+          <div class="mc">{{ moduleName(R(r).moduleId) }}</div>
+          <div class="sub mc" :class="{ muted: !R(r).categoryId }">{{ categoryName(R(r).categoryId) }}</div>
         </template>
       </el-table-column>
-      <el-table-column label="类型" width="100">
-        <template #default="{ row }">
-          <el-tag :type="row.type === BankType.COURSE ? 'primary' : 'warning'">{{ bankTypeLabel[row.type] }}</el-tag>
+      <el-table-column label="类型 / 题量">
+        <template #default="{ row: r }">
+          <el-tag :type="R(r).type === BankType.COURSE ? 'primary' : 'warning'" size="small">{{ bankTypeLabel[R(r).type] }}</el-tag>
+          <div class="sub nowrap">{{ R(r).questionCount }} 题</div>
         </template>
       </el-table-column>
-      <el-table-column prop="questionCount" label="题量" width="80" />
-      <el-table-column prop="sort" label="排序" width="80" />
-      <el-table-column label="状态" width="90">
-        <template #default="{ row }">
-          <el-tag :type="row.status === 1 ? 'success' : 'info'">{{ row.status === 1 ? '上架' : '下架' }}</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column width="96" align="center">
+      <el-table-column column-key="ai" align="center">
         <template #header>
           <el-tooltip content="开启后，用户做完这个题库的选择题可以点「AI解析」" placement="top">
-            <span>AI 解析</span>
+            <span class="nowrap">AI 解析</span>
           </el-tooltip>
         </template>
-        <template #default="{ row }">
-          <el-switch :model-value="row.aiAnalysis === 1" size="small" @change="(v: string | number | boolean) => toggleAi(row as QuestionBank, !!v)" />
+        <template #default="{ row: r }">
+          <el-switch :model-value="R(r).aiAnalysis === 1" size="small" @change="(v: string | number | boolean) => toggleAi(R(r), !!v)" />
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="240">
-        <template #default="{ row }">
-          <el-button link type="primary" @click="enter(row as QuestionBank)">进入</el-button>
-          <el-button link type="primary" @click="openDialog(row as QuestionBank)">编辑</el-button>
-          <el-button link type="primary" @click="toggleStatus(row as QuestionBank)">{{ row.status === 1 ? '下架' : '上架' }}</el-button>
-          <el-button link type="danger" @click="remove(row as QuestionBank)">删除</el-button>
+      <el-table-column label="操作" width="176" align="right">
+        <template #default="{ row: r }">
+          <div class="ops">
+            <el-button link type="primary" @click.stop="enter(R(r))">进入</el-button>
+            <el-button link type="primary" @click.stop="openDialog(R(r))">编辑</el-button>
+            <el-button link type="primary" @click.stop="toggleStatus(R(r))">{{ R(r).status === 1 ? '下架' : '上架' }}</el-button>
+            <el-button link class="muted-danger" @click.stop="remove(R(r))">删除</el-button>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -302,6 +316,61 @@ async function remove(row: QuestionBank) {
 }
 :deep(.sortable-ghost) {
   background: var(--el-color-primary-light-9);
+}
+.nowrap {
+  white-space: nowrap;
+}
+.sub {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+/* 名称最多两行，允许换行计算，不会把列撑宽 */
+.name {
+  min-width: 140px;
+  font-weight: 500;
+  color: var(--admin-ink);
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-all;
+  cursor: pointer;
+}
+.name:hover {
+  color: var(--el-color-primary);
+  text-decoration: underline;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-top: 2px;
+}
+.mc {
+  min-width: 56px;
+}
+.ops {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  white-space: nowrap;
+}
+.ops .el-button + .el-button {
+  margin-left: 0;
+}
+.ops .muted-danger {
+  color: var(--admin-muted);
+}
+.ops .muted-danger:hover {
+  color: var(--el-color-danger);
+}
+.bank-table :deep(.clickable) {
+  cursor: pointer;
+}
+.bank-table :deep(td.el-table__cell) {
+  padding: 10px 0;
 }
 .muted {
   color: var(--el-text-color-placeholder);

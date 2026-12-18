@@ -136,6 +136,14 @@ async function doRefund() {
 
 const platformText = (p: string | null) =>
   ({ android: '安卓', ios: 'iPhone', windows: 'Windows', mac: 'Mac', devtools: '开发者工具' })[p ?? ''] ?? (p || '—')
+
+const R = (r: unknown) => r as api.Order
+const day = (t: string) => t.slice(0, 10)
+const hm = (t: string) => t.slice(11, 16)
+const userTitle = (u: NonNullable<api.Order['user']>) =>
+  `${u.nickname ?? ''}（${u.username ?? ''}）${u.phone ? ' ' + u.phone : ''} · ID ${u.id}`
+const openUser = (id: number) => router.push({ name: 'appUserDetail', params: { id } })
+const timeTitle = (o: api.Order) => `下单 ${o.createdAt}` + (o.paidAt ? `\n支付 ${o.paidAt}` : '')
 </script>
 
 <template>
@@ -181,55 +189,62 @@ const platformText = (p: string | null) =>
       <el-button icon="Download" @click="exportCsv">导出</el-button>
     </div>
 
-    <el-table v-loading="loading" :data="list" border>
-      <el-table-column label="订单号" width="190">
-        <template #default="{ row }">
-          <span class="mono">{{ (row as api.Order).orderNo }}</span>
-          <el-tag v-if="(row as api.Order).env === 1" size="small" type="info">沙箱</el-tag>
+    <!-- table-layout auto：列宽交给浏览器按内容分配，页面多宽都铺满；点一行看订单详情 -->
+    <el-table
+      v-loading="loading"
+      :data="list"
+      table-layout="auto"
+      class="order-table"
+      row-class-name="clickable"
+      @row-click="(r: unknown) => openDetail(R(r))"
+    >
+      <el-table-column label="订单号 / 渠道">
+        <template #default="{ row: r }">
+          <div class="mono nowrap">{{ R(r).orderNo }}</div>
+          <div class="sub">
+            <span class="nowrap">{{ api.channelText(R(r)) }}</span> · <span class="nowrap">{{ platformText(R(r).platform) }}</span>
+            <el-tag v-if="R(r).env === 1" size="small" type="info" class="env">沙箱</el-tag>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column label="用户" min-width="150">
-        <template #default="{ row }">
-          <template v-if="(row as api.Order).user">
-            <div>{{ (row as api.Order).user!.nickname }}（{{ (row as api.Order).user!.username }}）</div>
-            <div class="sub">{{ (row as api.Order).user!.phone }}</div>
-          </template>
+      <el-table-column label="用户">
+        <template #default="{ row: r }">
+          <div v-if="R(r).user" :title="userTitle(R(r).user!)">
+            <a class="name" @click.stop="openUser(R(r).user!.id)">{{ R(r).user!.nickname || R(r).user!.username || `ID ${R(r).user!.id}` }}</a>
+            <div class="sub nowrap">{{ R(r).user!.phone || R(r).user!.username || '' }}</div>
+          </div>
+          <span v-else class="muted">—</span>
         </template>
       </el-table-column>
-      <el-table-column label="模块 / 套餐" min-width="150">
-        <template #default="{ row }">
-          <div>{{ (row as api.Order).moduleName }}</div>
-          <div class="sub">{{ (row as api.Order).planName }}</div>
-          <div v-if="(row as api.Order).appName" class="sub">{{ (row as api.Order).appName }}</div>
+      <el-table-column label="模块 / 套餐">
+        <template #default="{ row: r }">
+          <div class="goods">
+            <div>{{ R(r).moduleName }} · {{ R(r).planName }}</div>
+            <div v-if="R(r).appName" class="sub">{{ R(r).appName }}</div>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column label="金额" width="100">
-        <template #default="{ row }">
-          ¥{{ api.yuan((row as api.Order).paidAmount ?? (row as api.Order).amount) }}
-          <div v-if="(row as api.Order).refundAmount > 0" class="sub danger">已退 ¥{{ api.yuan((row as api.Order).refundAmount) }}</div>
+      <el-table-column label="金额 / 状态">
+        <template #default="{ row: r }">
+          <div class="nowrap money">¥{{ api.yuan(R(r).paidAmount ?? R(r).amount) }}</div>
+          <div v-if="R(r).refundAmount > 0" class="sub danger nowrap">已退 ¥{{ api.yuan(R(r).refundAmount) }}</div>
+          <div class="tags">
+            <el-tag :type="api.ORDER_STATUS[R(r).status]?.type" size="small">{{ R(r).statusText }}</el-tag>
+            <el-tag v-if="R(r).hasPendingRefund" type="warning" size="small" effect="plain">退款待审</el-tag>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column label="状态" width="110">
-        <template #default="{ row }">
-          <el-tag :type="api.ORDER_STATUS[(row as api.Order).status]?.type" size="small">{{ (row as api.Order).statusText }}</el-tag>
-          <el-tag v-if="(row as api.Order).hasPendingRefund" type="warning" size="small" effect="plain">退款待审</el-tag>
+      <el-table-column label="下单时间">
+        <template #default="{ row: r }">
+          <div :title="timeTitle(R(r))">
+            <div class="nowrap">{{ day(R(r).createdAt) }}</div>
+            <div class="sub nowrap">{{ hm(R(r).createdAt) }}</div>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column label="渠道 / 设备" width="110">
-        <template #default="{ row }">
-          <div>{{ api.channelText(row as api.Order) }}</div>
-          <div class="sub">{{ platformText((row as api.Order).platform) }}</div>
-        </template>
-      </el-table-column>
-      <el-table-column label="下单 / 支付时间" width="170">
-        <template #default="{ row }">
-          <div>{{ (row as api.Order).createdAt }}</div>
-          <div class="sub">{{ (row as api.Order).paidAt ?? '' }}</div>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" width="70" fixed="right">
-        <template #default="{ row }">
-          <el-button link type="primary" @click="openDetail(row as api.Order)">详情</el-button>
+      <el-table-column label="操作" width="58" align="right">
+        <template #default="{ row: r }">
+          <el-button link type="primary" @click.stop="openDetail(R(r))">详情</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -376,6 +391,53 @@ const platformText = (p: string | null) =>
 .mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12px;
+}
+.nowrap {
+  white-space: nowrap;
+}
+.muted {
+  color: var(--admin-muted);
+}
+/* 订单号 20 位，等宽小一号字，不换行 */
+.order-table .mono {
+  font-size: 11px;
+  color: var(--admin-ink);
+}
+.env {
+  margin-left: 4px;
+  vertical-align: 1px;
+}
+.name {
+  display: block;
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--admin-ink);
+  cursor: pointer;
+}
+.name:hover {
+  color: var(--el-color-primary);
+  text-decoration: underline;
+}
+.goods {
+  min-width: 84px;
+}
+.money {
+  font-weight: 500;
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+.order-table :deep(.clickable) {
+  cursor: pointer;
+}
+.order-table :deep(td.el-table__cell) {
+  padding: 10px 0;
 }
 .drawer-actions {
   display: flex;

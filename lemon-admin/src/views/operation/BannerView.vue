@@ -69,6 +69,8 @@ async function remove(row: api.Banner) {
   ElMessage.success('已删除')
   load()
 }
+
+const R = (r: unknown) => r as api.Banner
 </script>
 
 <template>
@@ -79,31 +81,44 @@ async function remove(row: api.Banner) {
       <el-button type="primary" icon="Plus" @click="openDialog()">新建 Banner</el-button>
     </div>
 
-    <el-table v-loading="loading" :data="list" border>
-      <el-table-column label="图片" width="220">
-        <template #default="{ row }">
-          <el-image :src="(row as api.Banner).image" fit="cover" style="width: 190px; height: 72px; border-radius: 4px" />
+    <!-- table-layout auto：列宽交给浏览器按内容分配，页面多宽都铺满；点一行编辑 -->
+    <el-table
+      v-loading="loading"
+      :data="list"
+      table-layout="auto"
+      class="banner-table"
+      row-class-name="clickable"
+      @row-click="(r: unknown) => openDialog(R(r))"
+    >
+      <el-table-column label="图片">
+        <template #default="{ row: r }">
+          <el-image :src="R(r).image" fit="cover" class="thumb" />
         </template>
       </el-table-column>
-      <el-table-column label="跳转" min-width="220">
-        <template #default="{ row }">{{ (row as api.Banner).link || '不跳转' }}</template>
-      </el-table-column>
-      <el-table-column label="显示在" min-width="140">
-        <template #default="{ row }">{{ appNames(parseAppIds((row as api.Banner).appIds), apps) }}</template>
-      </el-table-column>
-      <el-table-column prop="sort" label="排序" width="80" />
-      <el-table-column label="状态" width="80">
-        <template #default="{ row }">
-          <el-tag :type="(row as api.Banner).status === 1 ? 'success' : 'info'" size="small">
-            {{ (row as api.Banner).status === 1 ? '上架' : '下架' }}
-          </el-tag>
+      <el-table-column label="跳转">
+        <template #default="{ row: r }">
+          <div class="link-cell">
+            <div v-if="R(r).link" class="link clamp2" :title="R(r).link!">{{ R(r).link }}</div>
+            <div v-else class="none">不跳转</div>
+            <div class="meta">
+              <el-tag :type="R(r).status === 1 ? 'success' : 'info'" size="small">{{ R(r).status === 1 ? '上架' : '下架' }}</el-tag>
+              <span class="sub nowrap">#{{ R(r).id }} · 排序 {{ R(r).sort }}</span>
+            </div>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="170">
-        <template #default="{ row }">
-          <el-button link type="primary" @click="openDialog(row as api.Banner)">编辑</el-button>
-          <el-button link type="primary" @click="toggle(row as api.Banner)">{{ (row as api.Banner).status === 1 ? '下架' : '上架' }}</el-button>
-          <el-button link type="danger" @click="remove(row as api.Banner)">删除</el-button>
+      <el-table-column label="显示在">
+        <template #default="{ row: r }">
+          <div class="scope clamp2">{{ appNames(parseAppIds(R(r).appIds), apps) }}</div>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="124" align="right">
+        <template #default="{ row: r }">
+          <div class="ops">
+            <el-button link type="primary" @click.stop="openDialog(R(r))">编辑</el-button>
+            <el-button link type="primary" @click.stop="toggle(R(r))">{{ R(r).status === 1 ? '下架' : '上架' }}</el-button>
+            <el-button link class="muted-danger" @click.stop="remove(R(r))">删除</el-button>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -161,5 +176,66 @@ async function remove(row: api.Banner) {
   color: var(--el-text-color-secondary);
   font-size: 12px;
   line-height: 1.6;
+}
+.nowrap {
+  white-space: nowrap;
+}
+.sub {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+/* 最多两行，多余省略；允许换行计算，所以不会把列撑宽 */
+.clamp2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-all;
+}
+.thumb {
+  display: block;
+  width: 140px;
+  height: 52px;
+  border-radius: 4px;
+}
+.link-cell {
+  min-width: 140px;
+}
+.link {
+  color: var(--admin-ink);
+  line-height: 1.5;
+}
+.none {
+  color: var(--admin-muted);
+}
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+.scope {
+  min-width: 56px;
+}
+.ops {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  white-space: nowrap;
+}
+.ops .el-button + .el-button {
+  margin-left: 0;
+}
+.ops .muted-danger {
+  color: var(--admin-muted);
+}
+.ops .muted-danger:hover {
+  color: var(--el-color-danger);
+}
+.banner-table :deep(.clickable) {
+  cursor: pointer;
+}
+.banner-table :deep(td.el-table__cell) {
+  padding: 10px 0;
 }
 </style>

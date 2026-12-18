@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as api from '@/api/operation'
 import UserAccessDrawer from './UserAccessDrawer.vue'
@@ -58,6 +59,15 @@ async function disable(row: api.RiskAlert) {
 }
 
 const accessUserId = ref<number | null>(null)
+
+const router = useRouter()
+const R = (r: unknown) => r as api.RiskAlert
+const openUser = (r: api.RiskAlert) => router.push({ name: 'appUserDetail', params: { id: r.userId } })
+const userTip = (r: api.RiskAlert) => `${r.nickname ?? ''}（${r.username ?? ''}）${r.phone ? ' ' + r.phone : ''}`
+/** 首次 / 最近时间：和告警日期同一天只显示时分，否则带上月日 */
+const clock = (t: string, date: string) => (t.startsWith(date) ? t.slice(11, 16) : t.slice(5, 16))
+const timeTip = (r: api.RiskAlert) => `首次 ${r.createdAt}\n最近 ${r.updatedAt}`
+const short = (t: string | null) => (t ? t.slice(5, 16) : '')
 </script>
 
 <template>
@@ -74,47 +84,55 @@ const accessUserId = ref<number | null>(null)
       <el-button icon="Refresh" @click="load">刷新</el-button>
     </div>
 
-    <el-table v-loading="loading" :data="list" border>
-      <el-table-column label="用户" min-width="170">
-        <template #default="{ row }">
-          <div>
-            {{ (row as api.RiskAlert).nickname }}（{{ (row as api.RiskAlert).username }}）
-            <el-tag v-if="(row as api.RiskAlert).userStatus === 0" type="info" size="small">已禁用</el-tag>
+    <!-- table-layout auto：列宽交给浏览器按内容分配，页面多宽都铺满 -->
+    <el-table v-loading="loading" :data="list" table-layout="auto" class="risk-table">
+      <el-table-column label="用户">
+        <template #default="{ row: r }">
+          <div class="who" :title="userTip(R(r))">
+            <div class="name-line">
+              <a class="name" @click="openUser(R(r))">{{ R(r).nickname || R(r).username || `ID ${R(r).userId}` }}</a>
+              <el-tag v-if="R(r).userStatus === 0" type="info" size="small">已禁用</el-tag>
+            </div>
+            <div class="sub nowrap">{{ R(r).phone || R(r).username || `ID ${R(r).userId}` }}</div>
           </div>
-          <div class="sub">{{ (row as api.RiskAlert).phone }}</div>
         </template>
       </el-table-column>
-      <el-table-column label="类型" width="140">
-        <template #default="{ row }">{{ TYPES[(row as api.RiskAlert).alertType] }}</template>
-      </el-table-column>
-      <el-table-column prop="alertDate" label="日期" width="110" />
-      <el-table-column label="数值 / 阈值" width="110">
-        <template #default="{ row }">
-          <b class="danger">{{ (row as api.RiskAlert).metric }}</b> / {{ (row as api.RiskAlert).threshold }}
+      <el-table-column label="告警">
+        <template #default="{ row: r }">
+          <div class="nowrap">{{ TYPES[R(r).alertType] }}</div>
+          <div class="sub nowrap" title="数值 / 阈值"><b class="danger">{{ R(r).metric }}</b> / 阈值 {{ R(r).threshold }}</div>
         </template>
       </el-table-column>
-      <el-table-column prop="ip" label="IP" width="140" />
-      <el-table-column label="首次 / 最近" width="170">
-        <template #default="{ row }">
-          <div>{{ (row as api.RiskAlert).createdAt }}</div>
-          <div class="sub">{{ (row as api.RiskAlert).updatedAt }}</div>
+      <el-table-column label="日期 / IP">
+        <template #default="{ row: r }">
+          <div class="nowrap" :title="timeTip(R(r))">{{ R(r).alertDate }}</div>
+          <div class="sub nowrap" :title="timeTip(R(r))">
+            {{ clock(R(r).createdAt, R(r).alertDate) }} ~ {{ clock(R(r).updatedAt, R(r).alertDate) }}
+          </div>
+          <div v-if="R(r).ip" class="sub clamp1" :title="`IP ${R(r).ip}`">{{ R(r).ip }}</div>
         </template>
       </el-table-column>
-      <el-table-column label="状态" min-width="160">
-        <template #default="{ row }">
-          <el-tag v-if="(row as api.RiskAlert).status === 0" type="danger" size="small">待处理</el-tag>
-          <template v-else>
-            <el-tag type="success" size="small">已处理</el-tag>
-            <div class="sub">{{ (row as api.RiskAlert).handledBy }} {{ (row as api.RiskAlert).handledAt }}</div>
-            <div v-if="(row as api.RiskAlert).remark" class="sub">{{ (row as api.RiskAlert).remark }}</div>
-          </template>
+      <el-table-column label="状态">
+        <template #default="{ row: r }">
+          <div class="state">
+            <el-tag v-if="R(r).status === 0" type="danger" size="small">待处理</el-tag>
+            <template v-else>
+              <el-tag type="success" size="small">已处理</el-tag>
+              <div class="sub clamp1" :title="`${R(r).handledBy ?? ''} ${R(r).handledAt ?? ''}`">
+                {{ R(r).handledBy }} {{ short(R(r).handledAt) }}
+              </div>
+              <div v-if="R(r).remark" class="sub clamp2" :title="R(r).remark ?? ''">{{ R(r).remark }}</div>
+            </template>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="190" fixed="right">
-        <template #default="{ row }">
-          <el-button link type="primary" @click="accessUserId = (row as api.RiskAlert).userId">模块权限</el-button>
-          <el-button v-if="(row as api.RiskAlert).status === 0" link type="primary" @click="handle(row as api.RiskAlert)">处理</el-button>
-          <el-button v-if="(row as api.RiskAlert).userStatus !== 0" link type="danger" @click="disable(row as api.RiskAlert)">禁用</el-button>
+      <el-table-column label="操作" width="164" align="right">
+        <template #default="{ row: r }">
+          <div class="ops">
+            <el-button link type="primary" @click="accessUserId = R(r).userId">模块权限</el-button>
+            <el-button v-if="R(r).status === 0" link type="primary" @click="handle(R(r))">处理</el-button>
+            <el-button v-if="R(r).userStatus !== 0" link class="muted-danger" @click="disable(R(r))">禁用</el-button>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -144,5 +162,65 @@ const accessUserId = ref<number | null>(null)
 }
 .danger {
   color: var(--el-color-danger);
+}
+.nowrap {
+  white-space: nowrap;
+}
+/* 多行省略：允许换行计算，所以不会把列撑宽 */
+.clamp1,
+.clamp2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-all;
+}
+.clamp1 {
+  -webkit-line-clamp: 1;
+}
+.clamp2 {
+  -webkit-line-clamp: 2;
+}
+.who {
+  min-width: 0;
+}
+.name-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.name {
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--admin-ink);
+  cursor: pointer;
+}
+.name:hover {
+  color: var(--el-color-primary);
+  text-decoration: underline;
+}
+.state {
+  min-width: 110px;
+}
+.ops {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  white-space: nowrap;
+}
+.ops .el-button + .el-button {
+  margin-left: 0;
+}
+.ops .muted-danger {
+  color: var(--admin-muted);
+}
+.ops .muted-danger:hover {
+  color: var(--el-color-danger);
+}
+.risk-table :deep(td.el-table__cell) {
+  padding: 10px 0;
 }
 </style>
