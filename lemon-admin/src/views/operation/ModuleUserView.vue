@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import * as api from '@/api/access'
 import UserAccessDrawer from './UserAccessDrawer.vue'
 
 /**
  * 模块用户：每个模块开通了哪些用户、怎么开通的（激活码 / 后台开通 / 老系统赠送 / 注册赠送 / 购买）、激活时间、到期时间。
- * 点「详情」打开用户的模块权限，可以看全部变更记录、延长或取消。
+ * 点一行（或「详情」）打开用户的模块权限，可以看全部变更记录、延长或取消；点用户名进用户详情。
  */
+const router = useRouter()
 const stats = ref<api.ModuleStat[]>([])
 const tab = ref('all')
 const query = reactive({
@@ -104,11 +106,15 @@ function closeDrawer() {
   load()
 }
 
-function statusTag(r: api.ModuleUser): { label: string; type: 'success' | 'warning' | 'info' } {
-  if (!r.active) return { label: '已过期', type: 'info' }
-  if ((r.remainDays ?? 0) <= 7) return { label: '快到期', type: 'warning' }
-  return { label: '有效', type: 'success' }
+/** 到期列第二行：剩几天（快到期橙色）/ 已过期（灰色） */
+function remain(r: api.ModuleUser): { text: string; cls: string } {
+  if (!r.active) return { text: '已过期', cls: 'expired' }
+  const d = r.remainDays ?? 0
+  return { text: `剩 ${d} 天`, cls: d <= 7 ? 'soon' : 'ok' }
 }
+const day = (s: string | null) => (s ? s.slice(0, 10) : '-')
+const R = (r: unknown) => r as api.ModuleUser
+const openUser = (r: api.ModuleUser) => router.push({ name: 'appUserDetail', params: { id: r.userId } })
 </script>
 
 <template>
@@ -146,38 +152,56 @@ function statusTag(r: api.ModuleUser): { label: string; type: 'success' | 'warni
       <el-button icon="Download" @click="exportCsv">导出</el-button>
     </div>
 
-    <el-table v-loading="loading" :data="list" border :default-sort="{ prop: 'lastAt', order: 'descending' }" @sort-change="onSort">
-      <el-table-column label="用户" min-width="180">
-        <template #default="{ row }">
-          <div>{{ (row as api.ModuleUser).nickname }}（{{ (row as api.ModuleUser).username }}）</div>
-          <div class="sub">{{ (row as api.ModuleUser).phone }}</div>
+    <!-- table-layout auto：列宽交给浏览器按内容分配，页面多宽都铺满 -->
+    <el-table
+      v-loading="loading"
+      :data="list"
+      table-layout="auto"
+      class="mu-table"
+      row-class-name="clickable"
+      :default-sort="{ prop: 'lastAt', order: 'descending' }"
+      @sort-change="onSort"
+      @row-click="(r: unknown) => (accessUserId = R(r).userId)"
+    >
+      <el-table-column label="用户" min-width="170">
+        <template #default="{ row: r }">
+          <div class="user" :title="`${R(r).nickname ?? ''}（${R(r).username ?? ''}）${R(r).phone ? ' ' + R(r).phone : ''}`">
+            <el-avatar :size="30" class="avatar">{{ (R(r).nickname || R(r).username || '?').slice(0, 1) }}</el-avatar>
+            <div class="who">
+              <a class="name" @click.stop="openUser(R(r))">{{ R(r).nickname || R(r).username || '-' }}</a>
+              <div class="sub">{{ R(r).phone || R(r).username }}</div>
+            </div>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column v-if="!moduleId" prop="moduleName" label="模块" width="90" />
-      <el-table-column label="状态" width="80">
-        <template #default="{ row }">
-          <el-tag :type="statusTag(row as api.ModuleUser).type" size="small">{{ statusTag(row as api.ModuleUser).label }}</el-tag>
+      <el-table-column v-if="!moduleId" prop="moduleName" label="模块" min-width="64" />
+      <el-table-column prop="expireAt" label="到期" min-width="98" sortable="custom">
+        <template #default="{ row: r }">
+          <div class="nowrap" :title="R(r).expireAt">{{ day(R(r).expireAt) }}</div>
+          <div class="sub nowrap" :class="remain(R(r)).cls">{{ remain(R(r)).text }}</div>
         </template>
       </el-table-column>
-      <el-table-column prop="expireAt" label="到期时间" width="170" sortable="custom">
-        <template #default="{ row }">
-          <div>{{ (row as api.ModuleUser).expireAt }}</div>
-          <div v-if="(row as api.ModuleUser).remainDays" class="sub">剩 {{ (row as api.ModuleUser).remainDays }} 天</div>
+      <el-table-column label="开通方式" min-width="92">
+        <template #default="{ row: r }">
+          <div class="nowrap">{{ R(r).source ? SOURCE[R(r).source!] : '—' }}</div>
+          <div v-if="R(r).code" class="sub mono nowrap">{{ R(r).code }}</div>
+          <div v-else-if="R(r).adminName" class="sub nowrap">{{ R(r).adminName }}</div>
         </template>
       </el-table-column>
-      <el-table-column label="开通方式" min-width="150">
-        <template #default="{ row }">
-          {{ (row as api.ModuleUser).source ? SOURCE[(row as api.ModuleUser).source!] : '—' }}
-          <div v-if="(row as api.ModuleUser).code" class="sub mono">{{ (row as api.ModuleUser).code }}</div>
-          <div v-if="(row as api.ModuleUser).adminName" class="sub">{{ (row as api.ModuleUser).adminName }}</div>
+      <el-table-column prop="lastAt" label="激活" min-width="96" sortable="custom">
+        <template #default="{ row: r }">
+          <span class="nowrap" :title="R(r).lastAt ?? ''">{{ day(R(r).lastAt) }}</span>
         </template>
       </el-table-column>
-      <el-table-column prop="lastAt" label="激活时间" width="170" sortable="custom" />
-      <el-table-column prop="firstAt" label="首次开通" width="170" sortable="custom" />
-      <el-table-column prop="grantCount" label="开通次数" width="90" align="center" />
-      <el-table-column label="操作" width="80" fixed="right">
-        <template #default="{ row }">
-          <el-button link type="primary" @click="accessUserId = (row as api.ModuleUser).userId">详情</el-button>
+      <el-table-column prop="firstAt" label="首次开通" min-width="100" sortable="custom">
+        <template #default="{ row: r }">
+          <div class="nowrap" :title="R(r).firstAt">{{ day(R(r).firstAt) }}</div>
+          <div class="sub nowrap">共 {{ R(r).grantCount }} 次</div>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="58" align="right">
+        <template #default="{ row: r }">
+          <el-button link type="primary" @click.stop="accessUserId = R(r).userId">详情</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -227,7 +251,56 @@ function statusTag(r: api.ModuleUser): { label: string; type: 'success' | 'warni
   font-size: 12px;
   color: var(--el-text-color-secondary);
 }
+.sub.ok {
+  color: var(--el-color-success);
+}
+.sub.soon {
+  color: var(--el-color-warning);
+}
+.sub.expired {
+  color: var(--admin-muted);
+}
+.nowrap {
+  white-space: nowrap;
+}
+.user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.avatar {
+  flex: none;
+  background: var(--admin-subtle);
+  color: var(--admin-secondary);
+  font-size: 13px;
+}
+.who {
+  min-width: 0;
+}
+.who .name {
+  display: block;
+  font-weight: 500;
+  color: var(--admin-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.who .name:hover {
+  color: var(--el-color-primary);
+  text-decoration: underline;
+}
+.who .sub {
+  white-space: nowrap;
+}
+.mu-table :deep(.clickable) {
+  cursor: pointer;
+}
+.mu-table :deep(td.el-table__cell) {
+  padding: 10px 0;
+}
 .mono {
   font-family: ui-monospace, Menlo, monospace;
+  font-size: 11px;
 }
 </style>
