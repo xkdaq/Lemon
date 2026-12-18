@@ -23,6 +23,10 @@ async function load() {
 }
 onMounted(load)
 
+const R = (r: unknown) => r as api.PunchCamp
+const toDetail = (c: api.PunchCamp) => router.push({ name: 'punchDetail', params: { id: c.id } })
+/** 同一年的结束日期不重复写年份 */
+const endText = (c: api.PunchCamp) => (c.startDate.slice(0, 4) === c.endDate.slice(0, 4) ? c.endDate.slice(5) : c.endDate)
 const restText = (c: api.PunchCamp) => (c.restWeekdays.length ? `周${c.restWeekdays.map((d) => WEEKDAYS[d - 1]).join('、')}休息` : '每天')
 
 async function toggle(row: api.PunchCamp) {
@@ -121,37 +125,56 @@ async function save() {
       <el-button type="primary" icon="Plus" @click="openDialog()">新建活动</el-button>
     </div>
 
-    <el-table v-loading="loading" :data="list" border>
-      <el-table-column prop="id" label="ID" width="60" />
-      <el-table-column label="封面" width="110">
-        <template #default="{ row }">
-          <el-image v-if="(row as api.PunchCamp).cover" :src="(row as api.PunchCamp).cover!" fit="cover" class="cover" />
+    <!-- table-layout auto：列宽交给浏览器按内容分配，页面多宽都铺满；点一行进日程 / 学员 -->
+    <el-table
+      v-loading="loading"
+      :data="list"
+      table-layout="auto"
+      class="camp-table"
+      row-class-name="clickable"
+      @row-click="(r: unknown) => toDetail(R(r))"
+    >
+      <el-table-column label="活动">
+        <template #default="{ row: r }">
+          <div class="camp">
+            <el-image v-if="R(r).cover" :src="R(r).cover!" fit="cover" class="cover" @click.stop />
+            <div class="camp-info">
+              <div class="name">{{ R(r).name }}</div>
+              <div class="meta">
+                <el-tag :type="R(r).status === 1 ? 'success' : 'info'" size="small">{{ R(r).status === 1 ? '上架' : '下架' }}</el-tag>
+                <span class="muted nowrap">#{{ R(r).id }} · 排序 {{ R(r).sort }}</span>
+              </div>
+            </div>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column prop="name" label="名称" min-width="180" />
-      <el-table-column prop="paperRuleName" label="默认组卷规则" min-width="160" />
-      <el-table-column label="活动期" width="200">
-        <template #default="{ row }">
-          <div>{{ (row as api.PunchCamp).startDate }} ~ {{ (row as api.PunchCamp).endDate }}</div>
-          <div class="muted">{{ restText(row as api.PunchCamp) }} · 可补卡 {{ (row as api.PunchCamp).makeupLimit }} 次</div>
+      <el-table-column label="默认组卷规则">
+        <template #default="{ row: r }">
+          <div class="rule">{{ R(r).paperRuleName || '-' }}</div>
         </template>
       </el-table-column>
-      <el-table-column prop="memberCount" label="学员" width="70" />
-      <el-table-column prop="todayCount" label="今日打卡" width="85" />
-      <el-table-column prop="sort" label="排序" width="65" />
-      <el-table-column label="状态" width="75">
-        <template #default="{ row }">
-          <el-tag :type="(row as api.PunchCamp).status === 1 ? 'success' : 'info'" size="small">
-            {{ (row as api.PunchCamp).status === 1 ? '上架' : '下架' }}
-          </el-tag>
+      <el-table-column label="活动期">
+        <template #default="{ row: r }">
+          <div class="period">
+            <span class="nowrap">{{ R(r).startDate }} ~</span> <span class="nowrap">{{ endText(R(r)) }}</span>
+          </div>
+          <div class="muted">{{ restText(R(r)) }} · 可补卡 {{ R(r).makeupLimit }} 次</div>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="220" fixed="right">
-        <template #default="{ row }">
-          <el-button link type="primary" @click="router.push({ name: 'punchDetail', params: { id: (row as api.PunchCamp).id } })">日程 / 学员</el-button>
-          <el-button link type="primary" @click="openDialog(row as api.PunchCamp)">编辑</el-button>
-          <el-button link type="primary" @click="toggle(row as api.PunchCamp)">{{ (row as api.PunchCamp).status === 1 ? '下架' : '上架' }}</el-button>
-          <el-button link type="danger" @click="remove(row as api.PunchCamp)">删除</el-button>
+      <el-table-column label="学员">
+        <template #default="{ row: r }">
+          <div class="nowrap">{{ R(r).memberCount }} 人</div>
+          <div class="muted nowrap">今日打卡 {{ R(r).todayCount }}</div>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="160" align="right">
+        <template #default="{ row: r }">
+          <div class="ops">
+            <el-button link type="primary" @click.stop="toDetail(R(r))">日程</el-button>
+            <el-button link type="primary" @click.stop="openDialog(R(r))">编辑</el-button>
+            <el-button link type="primary" @click.stop="toggle(R(r))">{{ R(r).status === 1 ? '下架' : '上架' }}</el-button>
+            <el-button link class="muted-danger" @click.stop="remove(R(r))">删除</el-button>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -163,7 +186,7 @@ async function save() {
         </el-form-item>
         <el-form-item label="封面">
           <div class="image-field">
-            <el-image v-if="form.cover" :src="form.cover" fit="cover" class="cover" />
+            <el-image v-if="form.cover" :src="form.cover" fit="cover" class="cover-preview" />
             <el-upload :auto-upload="false" :show-file-list="false" accept="image/png,image/jpeg,image/webp" :on-change="onPick">
               <el-button :loading="uploading" icon="Upload">{{ form.cover ? '更换' : '上传' }}</el-button>
             </el-upload>
@@ -212,10 +235,73 @@ async function save() {
   color: var(--el-text-color-secondary);
   font-size: 12px;
 }
+.nowrap {
+  white-space: nowrap;
+}
+.camp {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
 .cover {
+  flex: none;
+  width: 56px;
+  height: 36px;
+  border-radius: 4px;
+}
+.cover-preview {
   width: 88px;
   height: 50px;
   border-radius: 4px;
+}
+.camp-info {
+  min-width: 130px;
+}
+.name {
+  font-weight: 500;
+  color: var(--admin-ink);
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+.period {
+  min-width: 96px;
+}
+.rule {
+  min-width: 90px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ops {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  white-space: nowrap;
+}
+.ops .el-button + .el-button {
+  margin-left: 0;
+}
+.ops .muted-danger {
+  color: var(--admin-muted);
+}
+.ops .muted-danger:hover {
+  color: var(--el-color-danger);
+}
+.camp-table :deep(.clickable) {
+  cursor: pointer;
+}
+.camp-table :deep(td.el-table__cell) {
+  padding: 10px 0;
 }
 .image-field {
   display: flex;

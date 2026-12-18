@@ -114,6 +114,19 @@ function userName(u: api.NoteRow['user']) {
   return u.nickname || u.username || `ID ${u.id}`
 }
 
+const R = (r: unknown) => r as api.NoteRow
+const day = (t: string) => t.slice(0, 10)
+const hm = (t: string) => t.slice(11, 16)
+function openUser(u: api.NoteRow['user']) {
+  if (u.status == null) return
+  router.push({ name: 'appUserDetail', params: { id: u.id } })
+}
+/** 点一行看详情；点勾选框那一格不算 */
+function onRowClick(r: unknown, column: { type?: string } | null) {
+  if (column?.type === 'selection') return
+  current.value = R(r)
+}
+
 function toQuestion(row: api.NoteRow) {
   router.push({ name: 'questions', query: { questionId: row.questionId } })
 }
@@ -196,80 +209,86 @@ async function remove(rows: api.NoteRow[]) {
       </el-input>
     </div>
 
-    <el-table v-loading="loading" :data="list" border row-key="id" @selection-change="(rows: api.NoteRow[]) => (selected = rows)">
-      <el-table-column type="selection" width="44" />
-      <el-table-column prop="id" label="ID" width="80" />
-      <el-table-column label="笔记" min-width="300">
-        <template #default="{ row }">
-          <div class="note-text" @click="current = row as api.NoteRow">{{ (row as api.NoteRow).content || '（只有图片）' }}</div>
-          <div v-if="(row as api.NoteRow).images.length" class="thumbs">
-            <el-image
-              v-for="(src, i) in (row as api.NoteRow).images"
-              :key="src"
-              :src="src"
-              :preview-src-list="(row as api.NoteRow).images"
-              :initial-index="i"
-              preview-teleported
-              fit="cover"
-              class="thumb"
-            />
+    <!-- table-layout auto：列宽交给浏览器按内容分配，页面多宽都铺满 -->
+    <el-table
+      v-loading="loading"
+      :data="list"
+      row-key="id"
+      table-layout="auto"
+      class="note-table"
+      row-class-name="clickable"
+      @selection-change="(rows: api.NoteRow[]) => (selected = rows)"
+      @row-click="onRowClick"
+    >
+      <el-table-column type="selection" width="40" />
+      <el-table-column label="笔记">
+        <template #default="{ row: r }">
+          <div class="note">
+            <div class="note-text">{{ R(r).content || '（只有图片）' }}</div>
+            <div v-if="R(r).images.length" class="thumbs" @click.stop>
+              <el-image
+                v-for="(src, i) in R(r).images"
+                :key="src"
+                :src="src"
+                :preview-src-list="R(r).images"
+                :initial-index="i"
+                preview-teleported
+                fit="cover"
+                class="thumb"
+              />
+            </div>
+            <div class="sub">#{{ R(r).id }}</div>
           </div>
         </template>
       </el-table-column>
-      <el-table-column label="用户" width="230">
-        <template #default="{ row }">
-          <div class="user">
-            <el-avatar :size="40" :src="(row as api.NoteRow).user.avatar ?? undefined" icon="UserFilled" />
-            <div class="user-info">
-              <div>ID：{{ (row as api.NoteRow).user.id }}</div>
-              <div>用户：{{ (row as api.NoteRow).user.username ?? '-' }}</div>
-              <div>
-                昵称：{{ (row as api.NoteRow).user.nickname ?? '-' }}
-                <el-tag v-if="(row as api.NoteRow).user.status === 0" type="info" size="small">已禁用</el-tag>
-                <el-tag v-else-if="(row as api.NoteRow).user.status == null" type="info" size="small">已注销</el-tag>
+      <el-table-column label="用户">
+        <template #default="{ row: r }">
+          <div class="user" :title="`ID ${R(r).user.id}${R(r).user.username ? ' · ' + R(r).user.username : ''}`">
+            <el-avatar :size="30" :src="R(r).user.avatar ?? undefined" class="avatar">
+              {{ userName(R(r).user).slice(0, 1) }}
+            </el-avatar>
+            <div class="who">
+              <div class="name-line">
+                <a class="name" :class="{ gone: R(r).user.status == null }" @click.stop="openUser(R(r).user)">{{ userName(R(r).user) }}</a>
+                <el-tag v-if="R(r).user.status === 0" type="danger" size="small">禁用</el-tag>
+                <el-tag v-else-if="R(r).user.status == null" type="info" size="small">已注销</el-tag>
               </div>
-              <div v-if="(row as api.NoteRow).user.phone" class="sub">{{ (row as api.NoteRow).user.phone }}</div>
+              <div class="sub nowrap">{{ R(r).user.phone || R(r).user.username || `ID ${R(r).user.id}` }}</div>
             </div>
           </div>
         </template>
       </el-table-column>
-      <el-table-column label="来源" min-width="280">
-        <template #default="{ row }">
-          <div class="source">
-            <div class="ellipsis">
-              <el-icon><Collection /></el-icon>
-              {{ (row as api.NoteRow).moduleName ? `${(row as api.NoteRow).moduleName} · ` : '' }}{{ (row as api.NoteRow).bankName ?? '-' }}
-            </div>
-            <div class="ellipsis">
-              <el-icon><List /></el-icon>
-              {{ (row as api.NoteRow).chapterName ?? '-' }}
-            </div>
-            <div class="ellipsis">
-              <el-icon><Document /></el-icon>
-              <template v-if="(row as api.NoteRow).questionExists">
-                <el-tag v-if="(row as api.NoteRow).questionType" size="small" effect="plain">
-                  {{ questionTypeLabel[(row as api.NoteRow).questionType!] }}
-                </el-tag>
-                #{{ (row as api.NoteRow).questionId }} {{ (row as api.NoteRow).stemText }}
+      <el-table-column label="题目">
+        <template #default="{ row: r }">
+          <div class="q">
+            <div class="clamp1">
+              <template v-if="R(r).questionExists">
+                <el-tag v-if="R(r).questionType" size="small" effect="plain" class="qtype">{{ questionTypeLabel[R(r).questionType!] }}</el-tag>
+                <a class="stem" @click.stop="toQuestion(R(r))">#{{ R(r).questionId }} {{ R(r).stemText }}</a>
               </template>
-              <span v-else class="sub">#{{ (row as api.NoteRow).questionId }} 题目已被删除</span>
+              <span v-else class="muted">#{{ R(r).questionId }} 题目已被删除</span>
+            </div>
+            <div class="sub clamp1">
+              {{ [R(r).moduleName, R(r).bankName, R(r).chapterName].filter(Boolean).join(' · ') || '-' }}
             </div>
           </div>
         </template>
       </el-table-column>
-      <el-table-column label="时间" width="215">
-        <template #default="{ row }">
-          <div class="nowrap">添加 {{ (row as api.NoteRow).createdAt }}</div>
-          <div v-if="(row as api.NoteRow).updatedAt !== (row as api.NoteRow).createdAt" class="sub nowrap">
-            修改 {{ (row as api.NoteRow).updatedAt }}
+      <el-table-column label="时间">
+        <template #default="{ row: r }">
+          <div class="nowrap" :title="`添加 ${R(r).createdAt}`">{{ day(R(r).createdAt) }}</div>
+          <div class="sub nowrap">
+            {{ hm(R(r).createdAt) }}
+            <span v-if="R(r).updatedAt !== R(r).createdAt" class="edited" :title="`修改 ${R(r).updatedAt}`">· 已改</span>
           </div>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="160" fixed="right">
-        <template #default="{ row }">
-          <el-button link type="primary" @click="current = row as api.NoteRow">查看</el-button>
-          <el-button v-if="(row as api.NoteRow).questionExists" link type="primary" @click="toQuestion(row as api.NoteRow)">看题</el-button>
-          <el-button link type="danger" @click="remove([row as api.NoteRow])">删除</el-button>
+      <el-table-column label="操作" width="84" align="right">
+        <template #default="{ row: r }">
+          <div class="ops">
+            <el-button v-if="R(r).questionExists" link type="primary" @click.stop="toQuestion(R(r))">看题</el-button>
+            <el-button link class="muted-danger" @click.stop="remove([R(r)])">删除</el-button>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -347,47 +366,118 @@ async function remove(rows: api.NoteRow[]) {
   font-size: 12px;
   color: var(--el-text-color-secondary);
 }
+.note {
+  min-width: 136px;
+}
 .note-text {
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
   white-space: pre-wrap;
+  word-break: break-all;
   line-height: 1.6;
-  cursor: pointer;
+  color: var(--admin-ink);
 }
 .thumbs {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 6px;
+  margin: 4px 0 2px;
 }
 .thumb {
-  width: 48px;
-  height: 48px;
+  width: 36px;
+  height: 36px;
   border-radius: 4px;
   border: 1px solid var(--el-border-color-lighter);
 }
 .user {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
-.user-info {
+.avatar {
+  flex: none;
+  background: var(--admin-subtle);
+  color: var(--admin-secondary);
+  font-size: 13px;
+}
+.who {
   min-width: 0;
-  line-height: 1.6;
 }
-.source {
-  line-height: 1.8;
-}
-.source .el-icon {
-  vertical-align: -2px;
-  color: var(--el-color-primary);
-}
-.ellipsis {
-  overflow: hidden;
+.name-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   white-space: nowrap;
+}
+.name {
+  max-width: 96px;
+  overflow: hidden;
   text-overflow: ellipsis;
+  font-weight: 500;
+  color: var(--admin-ink);
+  cursor: pointer;
+}
+.name:hover {
+  color: var(--el-color-primary);
+  text-decoration: underline;
+}
+.name.gone {
+  cursor: default;
+  text-decoration: none;
+  color: var(--admin-muted);
+}
+.q {
+  min-width: 136px;
+}
+/* 最多一行，多余省略；允许换行计算，所以不会把列撑宽 */
+.clamp1 {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-all;
+}
+.qtype {
+  margin-right: 4px;
+  vertical-align: 1px;
+}
+.stem {
+  color: var(--admin-ink);
+  cursor: pointer;
+}
+.stem:hover {
+  color: var(--el-color-primary);
+  text-decoration: underline;
+}
+.muted {
+  color: var(--admin-muted);
+}
+.edited {
+  color: var(--el-color-warning);
+}
+.ops {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  white-space: nowrap;
+}
+.ops .el-button + .el-button {
+  margin-left: 0;
+}
+.ops .muted-danger {
+  color: var(--admin-muted);
+}
+.ops .muted-danger:hover {
+  color: var(--el-color-danger);
+}
+.note-table :deep(.clickable) {
+  cursor: pointer;
+}
+.note-table :deep(td.el-table__cell) {
+  padding: 10px 0;
+  vertical-align: top;
 }
 .detail-text {
   margin-top: 16px;
