@@ -60,7 +60,8 @@ public class AppContentController {
      * restoreEnabled：是否导入过老系统数据，没导入过（新品牌）的网页端和小程序都不显示恢复入口；
      * homeSlogan / shareTitle：首页标语、分享标题，空字符串表示用品牌配置包里的默认值；
      * appName：当前小程序（网页端）在「小程序管理」里填的显示名称，空字符串表示用品牌配置包里的名称；
-     * reciteEnabled：当前端有没有能看的背诵资料（没有时网页端隐藏「背诵」标签页，小程序显示空状态）。
+     * reciteEnabled：当前端显示「背诵」标签页：有能看的背诵资料，小程序还要「小程序管理」里打开了背诵开关；
+     * 为 false 时网页端和小程序都隐藏这个标签页。
      * 以上都按当前端取：「小程序管理」里单独设置过的用它，没设置的用系统参数。
      */
     public record AppConfigResp(String theme, boolean mpActivation, boolean mpRestore, boolean restoreEnabled,
@@ -80,7 +81,7 @@ public class AppContentController {
                 own(app.getShareTitle(), SysConfigService.SHARE_TITLE, ""),
                 on(mp.getMpPay()),
                 com.lemon.biz.miniapp.entity.MiniApp.trim(app.getBrandName()),
-                reciteService.hasBooks()));
+                (!app.isMini() || app.getMpRecite() == null || app.getMpRecite() == 1) && reciteService.hasBooks()));
     }
 
     /** 端自己设置了就用它，否则用系统参数 */

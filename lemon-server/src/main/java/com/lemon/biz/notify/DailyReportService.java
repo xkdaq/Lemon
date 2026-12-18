@@ -34,6 +34,7 @@ public class DailyReportService {
     private final com.lemon.config.BrandProperties brand;
     private final com.lemon.biz.pay.service.PayAdminService payAdminService;
     private final com.lemon.biz.dist.service.DistAdminService distStats;
+    private final com.lemon.biz.miniapp.mapper.MiniAppMapper appMapper;
 
     @Scheduled(cron = "0 0 9 * * *", zone = "Asia/Shanghai")
     public void scheduled() {
@@ -68,7 +69,9 @@ public class DailyReportService {
         DayStat d = trend.get(7);
         DayStat w = trend.get(0);
         StringBuilder sb = new StringBuilder();
+        List<com.lemon.biz.miniapp.entity.MiniApp> apps = appMapper.selectList(null);
         sb.append("**新增用户**：").append(d.newUsers()).append(cmp(d.newUsers(), w.newUsers()))
+                .append(newUsersByApp(day, apps))
                 .append("\n**活跃用户**：").append(d.activeUsers()).append(cmp(d.activeUsers(), w.activeUsers()))
                 .append("\n**做题人数**：").append(d.answerUsers()).append(cmp(d.answerUsers(), w.answerUsers()))
                 .append("\n**答题数**：").append(d.answerCount()).append(cmp(d.answerCount(), w.answerCount()));
@@ -83,6 +86,7 @@ public class DailyReportService {
         long refunded = payAdminService.refundSum(day.atStartOfDay(), day.plusDays(1).atStartOfDay());
         sb.append("\n**购买**：").append(paid[1]).append(" 笔 · ")
                 .append(com.lemon.biz.pay.service.RefundService.yuan((int) paid[0])).append(" 元");
+        sb.append(paidByApp(day, apps));
         if (refunded > 0) {
             sb.append("（退款 ").append(com.lemon.biz.pay.service.RefundService.yuan((int) refunded)).append(" 元）");
         }
@@ -125,6 +129,56 @@ public class DailyReportService {
             }
         }
         return sb.toString();
+    }
+
+    /** 新增用户按注册来源分（「柠檬题海 12 · 网页端 1」）；都来自同一个端时不显示 */
+    private String newUsersByApp(LocalDate day, List<com.lemon.biz.miniapp.entity.MiniApp> apps) {
+        List<java.util.Map<String, Object>> rows = userMapper.selectMaps(
+                new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<com.lemon.biz.user.entity.AppUser>()
+                        .select("register_app_id AS app", "COUNT(*) AS cnt")
+                        .ge("created_at", day.atStartOfDay()).lt("created_at", day.plusDays(1).atStartOfDay())
+                        .groupBy("register_app_id"));
+        if (rows.size() < 2) {
+            return "";
+        }
+        java.util.Map<Long, String> names = apps.stream().collect(java.util.stream.Collectors.toMap(
+                com.lemon.biz.miniapp.entity.MiniApp::getId, com.lemon.biz.miniapp.entity.MiniApp::getName));
+        return rows.stream()
+                .sorted(java.util.Comparator.comparingLong((java.util.Map<String, Object> r) -> num(r.get("cnt"))).reversed())
+                .map(r -> {
+                    Object id = r.get("app");
+                    String name = id instanceof Number n ? names.getOrDefault(n.longValue(), "已删除的端") : "其他";
+                    return name + " " + num(r.get("cnt"));
+                })
+                .collect(java.util.stream.Collectors.joining(" · ", "（", "）"));
+    }
+
+    /** 接了多个小程序时，购买按下单的小程序分（「柠檬题海 2 笔 · 柠檬教招 1 笔」） */
+    private String paidByApp(LocalDate day, List<com.lemon.biz.miniapp.entity.MiniApp> apps) {
+        List<com.lemon.biz.miniapp.entity.MiniApp> minis = apps.stream().filter(com.lemon.biz.miniapp.entity.MiniApp::isMini)
+                .sorted(java.util.Comparator.comparing(com.lemon.biz.miniapp.entity.MiniApp::getId)).toList();
+        if (minis.size() < 2) {
+            return "";
+        }
+        java.util.Map<String, long[]> byApp = payAdminService.paidByApp(day.atStartOfDay(), day.plusDays(1).atStartOfDay());
+        if (byApp.isEmpty()) {
+            return "";
+        }
+        // 没记 AppID 的老订单算默认小程序（最早添加的那个）
+        String defaultName = minis.get(0).getName();
+        java.util.Map<String, Long> counts = new java.util.LinkedHashMap<>();
+        byApp.forEach((appid, v) -> {
+            String name = appid.isEmpty() ? defaultName : minis.stream().filter(m -> appid.equals(m.getAppid()))
+                    .map(com.lemon.biz.miniapp.entity.MiniApp::getName).findFirst().orElse(appid);
+            counts.merge(name, v[1], Long::sum);
+        });
+        return counts.entrySet().stream().sorted(java.util.Map.Entry.<String, Long>comparingByValue().reversed())
+                .map(e -> e.getKey() + " " + e.getValue() + " 笔")
+                .collect(java.util.stream.Collectors.joining(" · ", "（", "）"));
+    }
+
+    private static long num(Object v) {
+        return v instanceof Number n ? n.longValue() : 0;
     }
 
     private static Retention find(List<Retention> list, LocalDate date) {

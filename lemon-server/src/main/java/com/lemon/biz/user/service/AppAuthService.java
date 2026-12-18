@@ -88,6 +88,7 @@ public class AppAuthService {
         user.setNickname(nickname != null && !nickname.isBlank() ? nickname.trim() : defaultNickname(phone));
         // 小程序登录页注册会带 wxCode（H5 不带），据此区分注册来源
         user.setRegisterFrom(wxCode != null && !wxCode.isBlank() ? FROM_MINI : FROM_WEB);
+        user.setRegisterAppId(currentAppId());
         bindInviter(user, inviterCode);
         user.setStatus(Status.ON);
         user.setLastLoginAt(LocalDateTime.now());
@@ -224,6 +225,7 @@ public class AppAuthService {
             user.setPhoneVerified(1);
             user.setNickname(defaultNickname(phone));
             user.setRegisterFrom(FROM_MINI);
+            user.setRegisterAppId(app.getId());
             bindInviter(user, inviterCode);
             user.setStatus(Status.ON);
             user.setLastLoginAt(LocalDateTime.now());
@@ -317,6 +319,12 @@ public class AppAuthService {
                 StpAppUtil.LOGIC.logoutByTokenValue(token);
             }
         }
+    }
+
+    /** 当前请求所在的端（mini_app.id）；后台没添加过的小程序为 null */
+    private Long currentAppId() {
+        MiniApp app = miniApps.current();
+        return app == null ? null : app.getId();
     }
 
     private void touchLogin(Long userId) {

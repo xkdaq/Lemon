@@ -45,6 +45,7 @@ const emptyForm = (): Required<api.MiniAppSave> => ({
   mpActivation: false,
   mpRestore: false,
   mpAi: false,
+  mpRecite: true,
 })
 const form = reactive(emptyForm())
 const formRef = ref<FormInstance>()
@@ -78,6 +79,7 @@ function fill(row: api.MiniApp | null) {
           mpActivation: row.mpActivation,
           mpRestore: row.mpRestore,
           mpAi: row.mpAi,
+          mpRecite: row.mpRecite,
         }
       : {},
   )
@@ -377,6 +379,10 @@ onBeforeUnmount(() => {
             <el-form-item label="AI 解析">
               <el-switch v-model="form.mpAi" active-text="显示" inactive-text="隐藏" />
               <div class="form-hint">带 AI 生成内容的版本提审可能要「深度合成」类目资质，没办下来前建议关闭；打开后还要填了 DeepSeek Key、题库开了 AI 解析才显示</div>
+            </el-form-item>
+            <el-form-item label="背诵标签页">
+              <el-switch v-model="form.mpRecite" active-text="显示" inactive-text="隐藏" />
+              <div class="form-hint">底部的「背诵」标签页。这个小程序显示的模块没有背诵资料时关掉，免得审核时点进去是空的；打开后还要这个小程序能看到背诵资料才显示（「内容 → 背诵资料」的所属模块）</div>
             </el-form-item>
           </section>
 

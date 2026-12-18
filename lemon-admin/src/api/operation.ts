@@ -20,11 +20,16 @@ export interface AppUser {
   nickname: string | null
   avatar: string | null
   registerFrom: number
+  /** 注册时所在的端（小程序管理里的 id）；老系统导入等为 null */
+  registerAppId: number | null
+  /** 最近使用的端 */
+  lastAppId: number | null
   status: number
   lastLoginAt: string | null
   createdAt: string
 }
-export const pageAppUsers = (params: { pageNum: number; pageSize: number; keyword?: string; status?: number }) =>
+/** registerAppId：注册来源（小程序管理里的 id），0 = 不知道 */
+export const pageAppUsers = (params: { pageNum: number; pageSize: number; keyword?: string; status?: number; registerAppId?: number }) =>
   http.get<PageResult<AppUser>>('/app-users', params)
 export const updateAppUserStatus = (id: number, status: number) => http.put<void>(`/app-users/${id}/status`, { status })
 /** 重置密码：返回一次性临时密码 */

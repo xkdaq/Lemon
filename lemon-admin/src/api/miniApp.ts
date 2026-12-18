@@ -37,6 +37,8 @@ export interface MiniApp {
   mpRestore: boolean
   /** 小程序显示 AI 解析（还要填了 Key、题库开了才显示） */
   mpAi: boolean
+  /** 小程序底部显示「背诵」标签页（还要这个端有能看的背诵资料） */
+  mpRecite: boolean
 }
 
 /** 保存：密钥字段留空表示不改 */
@@ -63,6 +65,7 @@ export interface MiniAppSave {
   mpActivation?: boolean
   mpRestore?: boolean
   mpAi?: boolean
+  mpRecite?: boolean
 }
 
 /** 「显示在」：端 id 列表转成名称；空 = 全部 */

@@ -45,6 +45,10 @@
     "rpxCalcBaseDeviceWidth": 375
   },
   "tabBar": {
+    // 小程序用自定义标签栏 src/custom-tab-bar（「背诵」能按小程序关掉，见 utils/tabBar.ts）；下面的颜色、图标只给网页端用
+    // #ifdef MP-WEIXIN
+    "custom": true,
+    // #endif
     "color": "@tabColor",
     "selectedColor": "@tabSelectedColor",
     "backgroundColor": "@tabBgColor",

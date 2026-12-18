@@ -1,0 +1,7 @@
+<view class="tab-bar" style="background-color: {{style.bg}};">
+  <view class="tab-bar-border" style="background-color: {{style.border}};"></view>
+  <view wx:for="{{items}}" wx:key="path" class="tab-bar-item" data-path="{{item.path}}" bindtap="go">
+    <image class="icon" src="{{selected === item.path ? item.activeIcon : item.icon}}"></image>
+    <view class="text" style="color: {{selected === item.path ? style.selectedColor : style.color}};">{{item.text}}</view>
+  </view>
+</view>

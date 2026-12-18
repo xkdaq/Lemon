@@ -7,6 +7,7 @@
  * - 小程序不能运行时改全局样式：每个页面用 page-meta 把当前配色的 CSS 变量写到页面根节点上（见 settings.ts 的 usePageTheme）。
  */
 import { setFeatures, type FeatureConfig } from './features'
+import { refreshMpTabBar, TAB_STYLE_KEY, type TabStyle } from './tabBar'
 import { http } from './request'
 
 export interface Palette {
@@ -262,27 +263,30 @@ html body .uni-tabbar-border, html body.theme-light .uni-tabbar-border, html bod
   // #endif
 }
 
-/** 底部 Tab 的颜色和图标只能用接口改（H5 / 小程序都是）：按当前实际是浅色还是深色取色 */
+/**
+ * 底部 Tab 按当前实际是浅色还是深色取色。
+ * 小程序是自定义标签栏（src/custom-tab-bar）：颜色写进本地存储，当前页的标签栏马上刷新；
+ * 网页端是 uni-app 自带的 tabBar，颜色和图标只能用接口改。
+ */
 export function applyTabBar(theme: string, dark: boolean) {
   const p = resolveScheme(theme)[dark ? 'dark' : 'light']
+  const color = p.mutedLight ?? p.muted
+  const selectedColor = p.tabSelected ?? p.accent
+  const bg = p.tabBg ?? p.surface
+  // #ifdef MP-WEIXIN
+  uni.setStorageSync(TAB_STYLE_KEY, { color, selectedColor, bg, border: p.line, dark } satisfies TabStyle)
+  refreshMpTabBar()
+  // #endif
+  // #ifdef H5
   const suf = dark ? '-dark' : ''
   // 启动时 Tab 可能还没渲染，设置会失败：每 200ms 重试，最多 3 秒
   const retry = (run: (fail: () => void) => void, n = 0) =>
     run(() => n < 15 && setTimeout(() => retry(run, n + 1), 200))
   retry((fail) =>
-    uni.setTabBarStyle({
-      color: p.mutedLight ?? p.muted,
-      selectedColor: p.tabSelected ?? p.accent,
-      backgroundColor: p.tabBg ?? p.surface,
-      borderStyle: dark ? 'black' : 'white',
-      fail,
-    }),
+    uni.setTabBarStyle({ color, selectedColor, backgroundColor: bg, borderStyle: dark ? 'black' : 'white', fail }),
   )
-  // 图标按深浅色切换（用户在设置里手动选了深浅色时，小程序的 theme.json 自动切换不够用，也要手动换）
-  let base = 'static/tabbar'
-  // #ifdef H5
-  base = '/static/tabbar'
-  // #endif
+  // 图标按深浅色切换
+  const base = '/static/tabbar'
   // 顺序和 pages.json 的 tabBar.list 一致
   ;['home', 'recite', 'mine'].forEach((name, index) =>
     retry((fail) =>
@@ -294,4 +298,5 @@ export function applyTabBar(theme: string, dark: boolean) {
       }),
     ),
   )
+  // #endif
 }

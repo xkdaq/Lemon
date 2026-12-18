@@ -36,6 +36,8 @@ public class AppUserAdminService {
         /** 匹配手机号、用户名或昵称 */
         private String keyword;
         private Integer status;
+        /** 注册来源：mini_app.id；0 = 不知道（老系统导入等） */
+        private Long registerAppId;
     }
 
     public PageResult<AppUser> page(UserQuery q) {
@@ -44,6 +46,8 @@ public class AppUserAdminService {
                         .like(AppUser::getPhone, q.getKeyword()).or().like(AppUser::getNickname, q.getKeyword())
                         .or().like(AppUser::getUsername, q.getKeyword()))
                 .eq(q.getStatus() != null, AppUser::getStatus, q.getStatus())
+                .eq(q.getRegisterAppId() != null && q.getRegisterAppId() > 0, AppUser::getRegisterAppId, q.getRegisterAppId())
+                .isNull(q.getRegisterAppId() != null && q.getRegisterAppId() == 0, AppUser::getRegisterAppId)
                 .orderByDesc(AppUser::getId)));
     }
 

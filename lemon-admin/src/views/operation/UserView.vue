@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as api from '@/api/operation'
 import UserAccessDrawer from './UserAccessDrawer.vue'
+import { useMiniApps } from '@/api/miniApp'
 
 const router = useRouter()
 /** 设为分销用户：跳到分销管理并带上这个用户 */
@@ -13,7 +14,8 @@ const toDistributor = (u: api.AppUser) =>
 const toNotes = (u: api.AppUser) =>
   router.push({ name: 'notes', query: { userId: u.id, name: u.nickname || u.username || '' } })
 
-const query = reactive({ pageNum: 1, pageSize: 20, keyword: '', status: undefined as number | undefined })
+const query = reactive({ pageNum: 1, pageSize: 20, keyword: '', status: undefined as number | undefined, registerAppId: undefined as number | undefined })
+const apps = useMiniApps()
 const list = ref<api.AppUser[]>([])
 const total = ref(0)
 const loading = ref(false)
@@ -36,7 +38,12 @@ function search() {
 
 onMounted(load)
 
-const fromLabel: Record<number, string> = { 1: 'Web', 2: '小程序' }
+const fromLabel: Record<number, string> = { 1: '网页端', 2: '小程序' }
+/** 端的名称（小程序管理里的名称）；没有记录时退回老的「网页端 / 小程序」 */
+function appName(id: number | null, fallbackFrom?: number) {
+  if (id != null) return apps.value.find((a) => a.id === id)?.name ?? `#${id}`
+  return fallbackFrom != null ? (fromLabel[fallbackFrom] ?? '-') : '-'
+}
 
 /** 模块权限抽屉 */
 const accessUserId = ref<number | null>(null)
@@ -83,6 +90,10 @@ async function toggle(u: api.AppUser) {
         <el-option label="正常" :value="1" />
         <el-option label="禁用" :value="0" />
       </el-select>
+      <el-select v-model="query.registerAppId" placeholder="全部来源" clearable style="width: 150px" @change="search">
+        <el-option v-for="a in apps" :key="a.id" :label="a.name" :value="a.id" />
+        <el-option label="不知道（老系统导入等）" :value="0" />
+      </el-select>
       <el-button icon="Search" @click="search">查询</el-button>
     </div>
 
@@ -91,8 +102,11 @@ async function toggle(u: api.AppUser) {
       <el-table-column prop="username" label="用户名" width="140" />
       <el-table-column prop="phone" label="手机号" width="140" />
       <el-table-column prop="nickname" label="昵称" />
-      <el-table-column label="注册来源" width="100">
-        <template #default="{ row }">{{ fromLabel[(row as api.AppUser).registerFrom] ?? '-' }}</template>
+      <el-table-column label="注册来源" width="120">
+        <template #default="{ row }">{{ appName((row as api.AppUser).registerAppId, (row as api.AppUser).registerFrom) }}</template>
+      </el-table-column>
+      <el-table-column label="最近使用" width="120">
+        <template #default="{ row }">{{ appName((row as api.AppUser).lastAppId) }}</template>
       </el-table-column>
       <el-table-column prop="createdAt" label="注册时间" width="170" />
       <el-table-column prop="lastLoginAt" label="最后登录" width="170" />

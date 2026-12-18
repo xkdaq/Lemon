@@ -52,6 +52,12 @@ public class AppUser extends BaseEntity {
     /** 1 Web 2 小程序 */
     private Integer registerFrom;
 
+    /** 注册时所在的端（mini_app.id：哪个小程序或网页端）；老系统导入的用户为空 */
+    private Long registerAppId;
+
+    /** 最近使用的端（mini_app.id），登录用户请求用户端接口时更新 */
+    private Long lastAppId;
+
     /** 注册时绑定的邀请人（分销用户的 user_id），绑定后不变 */
     private Long inviterId;
 

@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.lemon.biz.access.service.ActivationService;
 import com.lemon.biz.dist.entity.Commission;
 import com.lemon.biz.dist.service.DistService;
+import com.lemon.biz.miniapp.entity.MiniApp;
+import com.lemon.biz.miniapp.service.MiniAppService;
 import com.lemon.biz.notify.FeishuNotifier;
 import com.lemon.biz.operation.service.SysConfigService;
 import com.lemon.biz.pay.entity.PayOrder;
@@ -23,7 +25,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
- * 付款通知：订单支付成功（发货）后推送一张卡片到飞书群，带用户、套餐、实付、有效期、分销分成和今日累计。
+ * 付款通知：订单支付成功（发货）后推送一张卡片到飞书群，带下单的小程序、用户、套餐、实付、有效期、分销分成和今日累计。
+ * 接了多个小程序时，标题后面也带上小程序名称。
  * <p>
  * 由系统参数 notify.pay_order 控制（1 推送 / 0 不推送，默认推送）；没配置飞书 webhook 时不发。
  * 只在订单第一次变成已支付时发，重复推送、补单查询不会重复发。发送失败不影响发货。
@@ -42,6 +45,7 @@ public class PayNotifyService {
     private final SysConfigService configService;
     private final PayOrderMapper orderMapper;
     private final AppUserMapper userMapper;
+    private final MiniAppService miniApps;
 
     /** 今日（同一环境）已支付的单数和实付合计，含之后退款的 */
     record Today(long count, long amount) {
@@ -59,10 +63,19 @@ public class PayNotifyService {
             }
             AppUser buyer = userMapper.selectById(o.getUserId());
             AppUser inviter = commission == null ? null : userMapper.selectById(commission.getDistributorUserId());
-            notifier.send(FeishuNotifier.Level.OK, title(o), content(o, buyer, granted, commission, inviter, today(o)));
+            String app = appLabel(o);
+            boolean many = miniApps.minis().size() > 1;
+            notifier.send(FeishuNotifier.Level.OK, title(o, many ? app : null),
+                    content(o, buyer, granted, commission, inviter, today(o), app));
         } catch (Exception e) {
             log.warn("付款通知发送失败 order={}: {}", orderId, e.getMessage());
         }
+    }
+
+    /** 下单的小程序：后台「小程序管理」里的名称；没记 AppID 的老订单按默认小程序 */
+    private String appLabel(PayOrder o) {
+        MiniApp a = miniApps.forOrder(o);
+        return a.getId() == null ? "未添加的小程序（" + MiniApp.trim(o.getAppid()) + "）" : a.getName();
     }
 
     private Today today(PayOrder o) {
@@ -80,12 +93,26 @@ public class PayNotifyService {
     }
 
     static String title(PayOrder o) {
+        return title(o, null);
+    }
+
+    /** app 不为空时标题后面带上小程序名称 */
+    static String title(PayOrder o, String app) {
         String prefix = Objects.equals(o.getEnv(), 1) ? "【沙箱】" : "";
-        return prefix + "新订单：" + o.getPlanName() + " " + yuan(paid(o)) + " 元";
+        String suffix = app == null || app.isBlank() ? "" : " · " + app;
+        return prefix + "新订单：" + o.getPlanName() + " " + yuan(paid(o)) + " 元" + suffix;
     }
 
     static String content(PayOrder o, AppUser buyer, ActivationService.Granted g, Commission c, AppUser inviter, Today today) {
+        return content(o, buyer, g, c, inviter, today, null);
+    }
+
+    static String content(PayOrder o, AppUser buyer, ActivationService.Granted g, Commission c, AppUser inviter, Today today,
+                          String app) {
         StringBuilder sb = new StringBuilder();
+        if (app != null && !app.isBlank()) {
+            sb.append("**小程序**：").append(app).append('\n');
+        }
         sb.append("**套餐**：").append(o.getPlanName()).append('\n');
         sb.append("**实付**：").append(yuan(paid(o))).append(" 元（").append(channel(o.getPayChannel()))
                 .append(" · ").append(platform(o.getPlatform())).append("）\n");

@@ -84,6 +84,9 @@ public class MiniApp extends BaseEntity {
     /** 小程序显示 AI 解析（1 显示 0 隐藏；还要填了 Key、题库开了才显示；网页端不用） */
     private Integer mpAi;
 
+    /** 小程序底部显示「背诵」标签页（1 显示 0 隐藏；还要这个端有能看的背诵资料；网页端不用） */
+    private Integer mpRecite;
+
     private Integer sort;
 
     public boolean isMini() {

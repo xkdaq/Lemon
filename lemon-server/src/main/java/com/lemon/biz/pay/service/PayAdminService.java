@@ -151,6 +151,17 @@ public class PayAdminService {
         return new long[]{num(r.get("amt")), num(r.get("cnt"))};
     }
 
+    /** 按下单的小程序分：AppID（老订单为空串）→ [金额, 笔数]，这段时间内支付成功的订单（含后来退款的） */
+    public Map<String, long[]> paidByApp(LocalDateTime from, LocalDateTime to) {
+        Map<String, long[]> result = new java.util.LinkedHashMap<>();
+        for (Map<String, Object> r : orderMapper.selectMaps(new QueryWrapper<PayOrder>()
+                .select("COALESCE(appid, '') AS app", "COALESCE(SUM(COALESCE(paid_amount, amount)), 0) AS amt", "COUNT(*) AS cnt")
+                .isNotNull("paid_at").ge("paid_at", from).lt("paid_at", to).groupBy("COALESCE(appid, '')"))) {
+            result.put(String.valueOf(r.get("app")), new long[]{num(r.get("amt")), num(r.get("cnt"))});
+        }
+        return result;
+    }
+
     /** 这段时间内退款成功的金额（分） */
     public long refundSum(LocalDateTime from, LocalDateTime to) {
         List<Map<String, Object>> rows = refundMapper.selectMaps(new QueryWrapper<PayRefund>()

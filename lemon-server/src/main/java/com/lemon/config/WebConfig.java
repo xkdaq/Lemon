@@ -52,14 +52,14 @@ public class WebConfig implements WebMvcConfigurer {
             SaRouter.match("/api/admin/**")
                     .notMatch("/api/admin/auth/login")
                     .check(r -> StpAdminUtil.checkLogin());
-            // 账号与角色、用户端用户、公告、系统参数、小程序、模块增删改：仅超级管理员
+            // 账号与角色、用户端用户、公告、系统参数、小程序、发布记录、模块增删改：仅超级管理员
             SaRouter.match("/api/admin/admins/**", "/api/admin/roles/**",
                             "/api/admin/app-users/**", "/api/admin/notices/**", "/api/admin/configs/**",
                             "/api/admin/banners/**", "/api/admin/sms-logs/**",
                             "/api/admin/activation-codes/**", "/api/admin/module-users/**", "/api/admin/documents/**", "/api/admin/risk-alerts/**", "/api/admin/stats/**", "/api/admin/notify/**",
                             "/api/admin/orders/**", "/api/admin/refunds/**", "/api/admin/plans/**", "/api/admin/modules/*/plans",
                             "/api/admin/distributors/**", "/api/admin/withdrawals/**", "/api/admin/notes/**",
-                            "/api/admin/mini-apps/**")
+                            "/api/admin/mini-apps/**", "/api/admin/releases/**")
                     .check(r -> StpAdminUtil.LOGIC.checkRole(AdminRole.SUPER_ADMIN));
             SaRouter.match(SaHttpMethod.POST, SaHttpMethod.PUT, SaHttpMethod.DELETE)
                     .match("/api/admin/modules/**")

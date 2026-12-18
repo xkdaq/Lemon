@@ -33,7 +33,20 @@ class PayNotifyServiceTest {
                 .contains("**有效期**：开通到 2027-01-01 00:00")
                 .contains("**分销**：邀请人 考生7328（138****7328，ID 2），分成 1.14 元（60%）")
                 .contains("**订单号**：LM261201115253183332")
-                .contains("**今日**：第 2 单，合计 3.80 元");
+                .contains("**今日**：第 2 单，合计 3.80 元")
+                .doesNotContain("**小程序**");
+    }
+
+    @Test
+    void showsMiniApp() {
+        PayOrder o = order(0, "android", PayOrder.CHANNEL_WXPAY);
+        AppUser buyer = user(401L, "考生9406", "17600009406", null);
+        var g = new ActivationService.Granted(null, LocalDateTime.of(2027, 1, 1, 0, 0));
+
+        assertThat(PayNotifyService.title(o, "柠檬教招")).isEqualTo("新订单：27考研政治 1.90 元 · 柠檬教招");
+        assertThat(PayNotifyService.title(o, null)).isEqualTo("新订单：27考研政治 1.90 元");
+        String s = PayNotifyService.content(o, buyer, g, null, null, new PayNotifyService.Today(1, 190), "柠檬教招");
+        assertThat(s).startsWith("**小程序**：柠檬教招\n**套餐**：");
     }
 
     @Test

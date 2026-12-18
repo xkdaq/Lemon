@@ -47,7 +47,8 @@ public class MiniAppAdminService {
                         String xpaySandboxAppKey, int xpayEnv, String msgToken, String msgAesKey, boolean allModules,
                         List<Long> moduleIds, String msgPath, boolean isDefault, long bindCount, int sort,
                         String brandName, String slogan, String shareTitle, String theme, String serviceWechat,
-                        String serviceNote, boolean mpPay, boolean mpActivation, boolean mpRestore, boolean mpAi) {
+                        String serviceNote, boolean mpPay, boolean mpActivation, boolean mpRestore, boolean mpAi,
+                        boolean mpRecite) {
     }
 
     /** 密钥字段留空 = 不改；显示名称、标语、分享标题、主题、客服留空 = 用系统参数（品牌默认） */
@@ -60,7 +61,8 @@ public class MiniAppAdminService {
                           @Size(max = 30, message = "分享标题最多 30 字") String shareTitle,
                           String theme,
                           @Size(max = 100, message = "客服说明最多 100 字") String serviceNote,
-                          String serviceWechat, Boolean mpPay, Boolean mpActivation, Boolean mpRestore, Boolean mpAi) {
+                          String serviceWechat, Boolean mpPay, Boolean mpActivation, Boolean mpRestore, Boolean mpAi,
+                          Boolean mpRecite) {
     }
 
     public List<AppVO> list() {
@@ -79,7 +81,8 @@ public class MiniAppAdminService {
                 List.copyOf(miniApps.pickedModuleIds(a)), mini && a.getAppid() != null ? MSG_PATH + a.getAppid() : null,
                 mini && a.getId().equals(defaultId), binds, a.getSort() == null ? 0 : a.getSort(),
                 a.getBrandName(), a.getSlogan(), a.getShareTitle(), a.getTheme(), a.getServiceWechat(), a.getServiceNote(),
-                on(a.getMpPay()), on(a.getMpActivation()), on(a.getMpRestore()), on(a.getMpAi()));
+                on(a.getMpPay()), on(a.getMpActivation()), on(a.getMpRestore()), on(a.getMpAi()),
+                a.getMpRecite() == null || a.getMpRecite() == 1);
     }
 
     private static boolean on(Integer v) {
@@ -151,6 +154,12 @@ public class MiniAppAdminService {
         a.setMpActivation(Boolean.TRUE.equals(req.mpActivation()) ? 1 : 0);
         a.setMpRestore(Boolean.TRUE.equals(req.mpRestore()) ? 1 : 0);
         a.setMpAi(Boolean.TRUE.equals(req.mpAi()) ? 1 : 0);
+        // 默认显示；不传（老页面）不改
+        if (req.mpRecite() != null) {
+            a.setMpRecite(req.mpRecite() ? 1 : 0);
+        } else if (a.getMpRecite() == null) {
+            a.setMpRecite(1);
+        }
 
         String appid = MiniApp.trim(req.appid());
         BizException.throwIf(!MiniAppService.APPID.matcher(appid).matches(), "AppID 是 wx 开头的 18 位字符");
