@@ -5,6 +5,7 @@ import com.lemon.biz.content.entity.ExamModule;
 import com.lemon.biz.content.entity.QuestionBank;
 import com.lemon.biz.content.mapper.ExamModuleMapper;
 import com.lemon.biz.content.mapper.QuestionBankMapper;
+import com.lemon.biz.miniapp.service.MiniAppService;
 import com.lemon.biz.practice.entity.AnswerRecord;
 import com.lemon.biz.practice.entity.PracticeSession;
 import com.lemon.biz.practice.entity.UserChapterProgress;
@@ -28,7 +29,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 用户按题库查看 / 清除自己的做题记录（设置页用）。
+ * 用户按题库查看 / 清除自己的做题记录（设置页用）。只列、只清当前小程序显示的模块里的题库。
  * 清除：答题明细、章节进度、该题库章节的做题会话；可选连同该题库的错题。收藏不动。
  */
 @Service
@@ -41,6 +42,7 @@ public class RecordService {
     private final UserWrongQuestionMapper wrongMapper;
     private final QuestionBankMapper bankMapper;
     private final ExamModuleMapper moduleMapper;
+    private final MiniAppService miniApps;
 
     /**
      * 有记录的题库
@@ -76,6 +78,7 @@ public class RecordService {
         Map<Long, String> modules = moduleMapper.selectList(null).stream()
                 .collect(Collectors.toMap(ExamModule::getId, ExamModule::getName));
         return banks.values().stream()
+                .filter(b -> miniApps.visible(b.getModuleId()))
                 .sorted(java.util.Comparator.comparing((QuestionBank b) -> b.getModuleId())
                         .thenComparing(b -> Objects.requireNonNullElse(b.getSort(), 0)))
                 .map(b -> new BankRecord(b.getId(), b.getName(), modules.get(b.getModuleId()),
@@ -86,7 +89,8 @@ public class RecordService {
     /** 清除某个题库的做题记录；includeWrong 时连同该题库的错题 */
     @Transactional
     public void clear(Long userId, Long bankId, boolean includeWrong) {
-        BizException.notNull(bankMapper.selectById(bankId), "题库不存在");
+        QuestionBank bank = bankMapper.selectById(bankId);
+        BizException.throwIf(bank == null || !miniApps.visible(bank.getModuleId()), "题库不存在");
         String chapters = "SELECT id FROM chapter WHERE bank_id = " + bankId;
         recordMapper.delete(Wrappers.<AnswerRecord>lambdaQuery()
                 .eq(AnswerRecord::getUserId, userId).inSql(AnswerRecord::getChapterId, chapters));

@@ -5,6 +5,8 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.lemon.biz.content.entity.ExamModule;
 import com.lemon.biz.content.mapper.ExamModuleMapper;
+import com.lemon.biz.miniapp.entity.MiniApp;
+import com.lemon.biz.miniapp.service.MiniAppService;
 import com.lemon.biz.pay.entity.PayOrder;
 import com.lemon.biz.pay.entity.PayRefund;
 import com.lemon.biz.pay.mapper.PayOrderMapper;
@@ -32,6 +34,7 @@ public class AppOrderService {
     private final ExamModuleMapper moduleMapper;
     private final PayOrderService orderService;
     private final RefundService refundService;
+    private final MiniAppService miniApps;
 
     public record RefundBrief(int status, int source, String reason, int amount, String rejectReason, String failReason,
                               @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime createdAt,
@@ -53,9 +56,18 @@ public class AppOrderService {
                           @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime refundDeadline, String refundHint) {
     }
 
+    /** 小程序里只列在这个小程序下的单（没记 AppID 的老单算默认小程序的）；网页端不能下单，列全部 */
     public PageResult<OrderVO> page(Long userId, long pageNum, long pageSize) {
-        var page = orderMapper.selectPage(new Page<>(pageNum, pageSize), Wrappers.<PayOrder>lambdaQuery()
-                .eq(PayOrder::getUserId, userId).ne(PayOrder::getStatus, PayOrder.CLOSED).orderByDesc(PayOrder::getId));
+        var query = Wrappers.<PayOrder>lambdaQuery()
+                .eq(PayOrder::getUserId, userId).ne(PayOrder::getStatus, PayOrder.CLOSED).orderByDesc(PayOrder::getId);
+        MiniApp app = miniApps.current();
+        if (app != null && app.isMini()) {
+            String appid = app.getAppid() == null ? "" : app.getAppid();
+            boolean isDefault = appid.isEmpty() || appid.equals(miniApps.defaultMini().getAppid());
+            query.and(w -> w.eq(PayOrder::getAppid, appid)
+                    .or(isDefault, x -> x.isNull(PayOrder::getAppid).or().eq(PayOrder::getAppid, "")));
+        }
+        var page = orderMapper.selectPage(new Page<>(pageNum, pageSize), query);
         Map<Long, String> modules = moduleMapper.selectList(null).stream()
                 .collect(Collectors.toMap(ExamModule::getId, ExamModule::getName));
         List<Long> ids = page.getRecords().stream().map(PayOrder::getId).toList();
