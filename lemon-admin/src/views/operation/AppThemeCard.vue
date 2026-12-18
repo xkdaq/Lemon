@@ -59,7 +59,7 @@ const previewStyle = (p: PreviewPalette) => ({
     <div class="head">
       <div>
         <div class="title">用户端主题配色</div>
-        <div class="sub">网页端（H5）生效；用户仍可在「设置」里选择跟随系统 / 浅色 / 深色。小程序暂时固定使用默认配色。</div>
+        <div class="sub">作为各端未单独设置时的默认配色（网页端与小程序均生效）；用户仍可在「设置」里选择跟随系统 / 浅色 / 深色。</div>
       </div>
       <el-button type="primary" :disabled="!changed" :loading="saving" @click="save">保存</el-button>
     </div>

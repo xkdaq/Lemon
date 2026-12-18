@@ -27,6 +27,12 @@ export const THEME_PRESETS: ThemePreset[] = [
     dark: { bg: '#111211', surface: '#1a1c1a', text: '#eceeeb', muted: '#989d98', line: '#272a27', accent: '#739129', accentSoft: '#252b17' },
   },
   {
+    key: 'sky',
+    name: '素白晴蓝',
+    light: { bg: '#f5f8fb', surface: '#ffffff', text: '#181c20', muted: '#7a8490', line: '#e8eef4', accent: '#3f91e6', accentSoft: '#eaf4fe' },
+    dark: { bg: '#101418', surface: '#181e24', text: '#ebf0f5', muted: '#909ca8', line: '#262f3a', accent: '#63b3fa', accentSoft: '#192b3d' },
+  },
+  {
     key: 'indigo',
     name: '靛蓝',
     light: { bg: '#f5f6fb', surface: '#ffffff', text: '#0f172a', muted: '#64748b', line: '#e2e5f0', accent: '#4338ca', accentSoft: '#e9e8fa' },

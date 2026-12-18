@@ -196,7 +196,7 @@ public class MiniAppAdminService {
     }
 
     /** 和系统参数 app.theme 的取值一致：预设主题名或 #RRGGBB */
-    private static final String THEME = "^(paper|indigo|teal|amber|rose|violet|coffee|graphite)$|^#[0-9a-fA-F]{6}$";
+    private static final String THEME = "^(paper|sky|indigo|teal|amber|rose|violet|coffee|graphite)$|^#[0-9a-fA-F]{6}$";
 
     private static String blankToNull(String v) {
         String t = MiniApp.trim(v);

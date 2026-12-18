@@ -1,7 +1,7 @@
 /**
  * 主题配色（由管理后台「系统参数 → 用户端主题配色」设定）。
  *
- * - 配色值：预设名（paper / indigo / teal / amber / rose / violet / coffee / graphite）或自定义主色 #RRGGBB
+ * - 配色值：预设名（paper / sky / indigo / teal / amber / rose / violet / coffee / graphite）或自定义主色 #RRGGBB
  * - 每套配色都有浅色、深色两组颜色；用户在「设置」里选的 跟随系统 / 浅色 / 深色 决定用哪组
  * - 默认配色 paper 写在 App.vue 里；其他配色在 H5 运行时注入一段样式覆盖。
  * - 小程序不能运行时改全局样式：每个页面用 page-meta 把当前配色的 CSS 变量写到页面根节点上（见 settings.ts 的 usePageTheme）。
@@ -59,6 +59,23 @@ export const PRESETS: Record<string, Scheme> = {
       accent: '#739129', accentSoft: '#252b17', btnBg: '#eceeeb', btnFg: '#141614',
       spark: '#c5db3a', sparkText: '#c5db3a', sparkSoft: '#252b17', tabBg: '#161816', tabSelected: '#eceeeb',
       key: '#c5db3a', g0: '#e0745e', g1: '#e0b04d', g2: '#5fbf8a', doneColor: '#3a4622', g2Soft: '#1d3126', g0Soft: '#36221e',
+      shadow: 'none',
+    },
+  },
+  /** 素白晴蓝（浅晴白画布 + 纯白卡片 + 清爽浅晴蓝主操作与点缀，延续素白墨青极简风） */
+  sky: {
+    light: {
+      bg: '#f5f8fb', surface: '#ffffff', subtle: '#edf3f8', text: '#181c20', muted: '#7a8490', mutedLight: '#98a2ae', line: '#e8eef4',
+      accent: '#3f91e6', accentSoft: '#eaf4fe', btnBg: '#3f91e6', btnFg: '#ffffff',
+      spark: '#5eb0fa', sparkText: '#2b76c4', sparkSoft: '#eaf4fe', tabBg: '#ffffff', tabSelected: '#181c20',
+      key: '#2b76c4', g0: '#d44c3c', g1: '#b7791f', g2: '#2c8a5e', doneColor: '#c4dffb', g2Soft: '#e6f3ec', g0Soft: '#fbeae7',
+      shadow: 'none',
+    },
+    dark: {
+      bg: '#101418', surface: '#181e24', subtle: '#222a33', text: '#ebf0f5', muted: '#909ca8', mutedLight: '#616d7a', line: '#262f3a',
+      accent: '#63b3fa', accentSoft: '#192b3d', btnBg: '#4697e8', btnFg: '#ffffff',
+      spark: '#6cb8ff', sparkText: '#6cb8ff', sparkSoft: '#192b3d', tabBg: '#14191f', tabSelected: '#ebf0f5',
+      key: '#6cb8ff', g0: '#e57368', g1: '#e0b04d', g2: '#5fbf8a', doneColor: '#254463', g2Soft: '#1b3126', g0Soft: '#372120',
       shadow: 'none',
     },
   },

@@ -80,7 +80,7 @@ public class SysConfigService {
             Map.entry("app.register_gift_modules", new Rule(v -> v.length() <= 200, "最多 200 字")),
             Map.entry(HOME_SLOGAN, new Rule(v -> v.length() <= 20, "最多 20 字")),
             Map.entry(SHARE_TITLE, new Rule(v -> v.length() <= 30, "最多 30 字")),
-            Map.entry(APP_THEME, new Rule(v -> v.matches("^(paper|indigo|teal|amber|rose|violet|coffee|graphite)$|^#[0-9a-fA-F]{6}$"),
+            Map.entry(APP_THEME, new Rule(v -> v.matches("^(paper|sky|indigo|teal|amber|rose|violet|coffee|graphite)$|^#[0-9a-fA-F]{6}$"),
                     "请选择预设主题，或填写 #RRGGBB 格式的主色")),
             Map.entry(WX_APPID, new Rule(v -> v.matches("^(wx[0-9a-z]{16})?$"), "AppID 是 wx 开头的 18 位字符")),
             Map.entry(WX_SECRET, new Rule(v -> v.matches("^[0-9A-Za-z]{32}$"), "AppSecret 是 32 位字母和数字")),
