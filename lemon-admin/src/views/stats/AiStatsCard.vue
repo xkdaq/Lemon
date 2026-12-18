@@ -52,15 +52,15 @@ const tiles = computed(() => {
 
 const labels = computed(() => list.value.map((d) => d.date))
 const usageSeries = computed(() => [
-  { name: '查看次数', color: '#409eff', data: list.value.map((d) => d.views) },
-  { name: '调用 DeepSeek', color: '#e6a23c', data: list.value.map((d) => d.calls) },
+  { name: '查看次数', color: '#181a18', data: list.value.map((d) => d.views) },
+  { name: '调用 DeepSeek', color: '#b7791f', data: list.value.map((d) => d.calls) },
 ])
 /** 折线图刻度是整数：每天费用都不到 5 元时按「分」画，免得贴着 0 */
 const costSeries = computed(() => {
   const inFen = Math.max(0, ...list.value.map((d) => Number(d.cost))) < 5
   return [{
     name: inFen ? '费用（分）' : '费用（元）',
-    color: '#b4432f',
+    color: '#c5523b',
     data: list.value.map((d) => Math.round(Number(d.cost) * (inFen ? 10000 : 100)) / 100),
   }]
 })
@@ -151,18 +151,20 @@ const rows = computed(() => [...list.value].reverse())
   margin-bottom: 16px;
 }
 .tile {
-  background: var(--el-fill-color-lighter);
-  border-radius: 8px;
+  background: var(--admin-hover);
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
   padding: 12px 16px;
 }
 .tile-value {
   font-size: 22px;
-  font-weight: 600;
+  font-weight: 650;
+  color: var(--admin-ink);
   font-variant-numeric: tabular-nums;
 }
 .tile-label {
   margin-top: 2px;
-  color: var(--el-text-color-secondary);
+  color: var(--admin-secondary);
   font-size: 12px;
 }
 .charts {
@@ -170,9 +172,10 @@ const rows = computed(() => [...list.value].reverse())
   gap: 16px;
 }
 .chart-box {
-  border: 1px solid var(--el-border-color-lighter);
-  border-radius: 8px;
-  padding: 12px;
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  background: var(--admin-surface);
 }
 .muted {
   color: var(--el-text-color-secondary);

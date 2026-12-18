@@ -116,8 +116,10 @@ const actions: Action[] = [
 .rich-editor {
   width: 100%;
   border: 1px solid var(--el-border-color);
-  border-radius: 4px;
+  border-radius: var(--el-border-radius-base);
+  overflow: hidden;
   line-height: 1.6;
+  transition: border-color 0.15s;
 }
 .rich-editor:focus-within {
   border-color: var(--el-color-primary);
@@ -146,8 +148,8 @@ const actions: Action[] = [
   background: var(--el-fill-color);
 }
 .toolbar button.active {
-  background: var(--el-color-primary-light-8);
-  color: var(--el-color-primary);
+  background: var(--admin-spark-soft);
+  color: var(--admin-spark-text);
 }
 .content {
   padding: 8px 12px;
@@ -165,7 +167,7 @@ const actions: Action[] = [
   max-height: 320px;
 }
 .content :deep(.ProseMirror img.ProseMirror-selectednode) {
-  outline: 2px solid var(--el-color-primary);
+  outline: 2px solid var(--admin-spark);
 }
 .content :deep(.ProseMirror blockquote) {
   margin: 4px 0;

@@ -32,12 +32,12 @@ onMounted(async () => {
 
 const labels = computed(() => trend.value.map((d) => d.date))
 const userSeries = computed(() => [
-  { name: '新增用户', color: '#409eff', data: trend.value.map((d) => d.newUsers) },
-  { name: '活跃用户', color: '#67c23a', data: trend.value.map((d) => d.activeUsers) },
-  { name: '做题人数', color: '#e6a23c', data: trend.value.map((d) => d.answerUsers) },
+  { name: '新增用户', color: '#181a18', data: trend.value.map((d) => d.newUsers) },
+  { name: '活跃用户', color: '#6f8c1d', data: trend.value.map((d) => d.activeUsers) },
+  { name: '做题人数', color: '#b7791f', data: trend.value.map((d) => d.answerUsers) },
 ])
-const answerSeries = computed(() => [{ name: '答题数', color: '#b4432f', data: trend.value.map((d) => d.answerCount) }])
-const rateSeries = computed(() => [{ name: '正确率', color: '#909399', data: trend.value.map((d) => d.correctRate) }])
+const answerSeries = computed(() => [{ name: '答题数', color: '#4e6b18', data: trend.value.map((d) => d.answerCount) }])
+const rateSeries = computed(() => [{ name: '正确率', color: '#5e635e', data: trend.value.map((d) => d.correctRate) }])
 
 /** 区间汇总 */
 const summary = computed(() => {
@@ -186,18 +186,20 @@ const pct = (n: number | null, total: number) => (n == null ? '—' : total ? `$
   margin-bottom: 16px;
 }
 .tile {
-  background: var(--el-fill-color-lighter);
-  border-radius: 8px;
+  background: var(--admin-hover);
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
   padding: 12px 16px;
 }
 .tile-value {
   font-size: 22px;
-  font-weight: 600;
+  font-weight: 650;
+  color: var(--admin-ink);
   font-variant-numeric: tabular-nums;
 }
 .tile-label {
   margin-top: 2px;
-  color: var(--el-text-color-secondary);
+  color: var(--admin-secondary);
   font-size: 12px;
 }
 .charts {
@@ -205,9 +207,10 @@ const pct = (n: number | null, total: number) => (n == null ? '—' : total ? `$
   gap: 16px;
 }
 .chart-box {
-  border: 1px solid var(--el-border-color-lighter);
-  border-radius: 8px;
-  padding: 12px;
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  background: var(--admin-surface);
 }
 .rank-grid {
   display: grid;

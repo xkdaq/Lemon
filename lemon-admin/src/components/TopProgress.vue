@@ -25,8 +25,8 @@ import { progress } from '@/utils/progress'
 }
 .bar {
   height: 100%;
-  background: var(--el-color-primary);
-  box-shadow: 0 0 8px var(--el-color-primary-light-3);
+  background: linear-gradient(90deg, var(--admin-spark-text), var(--admin-spark));
+  box-shadow: 0 0 8px rgba(182, 204, 38, 0.45);
   transition: width 0.2s ease;
 }
 </style>

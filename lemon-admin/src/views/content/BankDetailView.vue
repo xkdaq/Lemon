@@ -449,8 +449,9 @@ async function onQuestionsChanged() {
   border-radius: 6px;
 }
 .side :deep(.el-tree--highlight-current .el-tree-node.is-current > .el-tree-node__content) {
-  background: #fff8d6;
-  font-weight: 500;
+  background: var(--admin-spark-soft);
+  color: var(--admin-spark-text);
+  font-weight: 600;
 }
 .main {
   flex: 1;

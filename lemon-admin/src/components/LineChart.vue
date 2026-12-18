@@ -96,7 +96,7 @@ const tipLeft = computed(() => (hover.value == null ? 0 : (x(hover.value) / W.va
         <line v-if="hover != null" :x1="x(hover)" :x2="x(hover)" :y1="PAD.top" :y2="PAD.top + innerH" class="cursor" />
         <path v-for="s in series" :key="s.name" :d="path(s.data)" :stroke="s.color" class="line" />
         <template v-for="s in series" :key="s.name + '-dot'">
-          <circle v-if="hover != null && s.data[hover] != null" :cx="x(hover)" :cy="y(s.data[hover]!)" r="4" :fill="s.color" />
+          <circle v-if="hover != null && s.data[hover] != null" :cx="x(hover)" :cy="y(s.data[hover]!)" r="4" :fill="s.color" stroke="#ffffff" stroke-width="1.5" />
         </template>
       </svg>
       <div v-if="hover != null" class="tip" :style="{ left: `${tipLeft}%` }" :class="{ flip: tipLeft > 70 }">
@@ -155,10 +155,10 @@ svg {
   top: 8px;
   transform: translateX(12px);
   background: var(--el-bg-color-overlay);
-  border: 1px solid var(--el-border-color-light);
-  border-radius: 6px;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
   box-shadow: var(--el-box-shadow-light);
-  padding: 8px 10px;
+  padding: 8px 12px;
   font-size: 12px;
   pointer-events: none;
   white-space: nowrap;
@@ -169,10 +169,12 @@ svg {
 }
 .tip-date {
   font-weight: 600;
+  color: var(--admin-ink);
   margin-bottom: 4px;
 }
 .tip-row b {
   margin-left: 12px;
   float: right;
+  font-variant-numeric: tabular-nums;
 }
 </style>

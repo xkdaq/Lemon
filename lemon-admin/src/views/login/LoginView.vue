@@ -10,6 +10,7 @@ const router = useRouter()
 const userStore = useUserStore()
 
 const icpNo = import.meta.env.VITE_ICP_NO
+const logoUrl = `${import.meta.env.BASE_URL}icon-192.png`
 const formRef = ref<FormInstance>()
 const loading = ref(false)
 const form = reactive({ username: '', password: '' })
@@ -34,7 +35,7 @@ async function submit() {
   <div class="login-page">
     <div class="login-card">
       <div class="brand">
-        <span class="mark">{{ brand.logoEmoji }}</span>
+        <img class="mark" :src="logoUrl" :alt="brand.name" />
         <div>
           <div class="name">{{ brand.adminName }}</div>
           <div class="slogan">{{ brand.slogan }}</div>
@@ -61,18 +62,30 @@ async function submit() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background:
-    radial-gradient(800px 400px at 15% 10%, rgba(255, 224, 102, 0.45), transparent 60%),
-    radial-gradient(700px 420px at 90% 90%, rgba(64, 158, 255, 0.16), transparent 60%),
-    #f6f7f9;
+  padding: 20px;
+  box-sizing: border-box;
+  background: var(--admin-page-bg);
 }
 .login-card {
-  width: 380px;
-  padding: 36px 32px 28px;
-  background: #fff;
+  position: relative;
+  width: 396px;
+  max-width: 100%;
+  padding: 36px 32px 30px;
+  background: var(--admin-surface);
   border: 1px solid var(--admin-border);
   border-radius: 16px;
-  box-shadow: 0 12px 40px rgba(16, 24, 40, 0.08);
+  box-shadow: 0 10px 36px rgba(24, 26, 24, 0.06);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.login-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3.5px;
+  background: var(--admin-spark);
 }
 .brand {
   display: flex;
@@ -81,35 +94,42 @@ async function submit() {
   margin-bottom: 28px;
 }
 .mark {
-  display: grid;
-  place-items: center;
+  display: block;
   width: 44px;
   height: 44px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #fff4bf, #ffe066);
-  font-size: 24px;
+  border-radius: 11px;
+  object-fit: cover;
+  flex-shrink: 0;
 }
 .name {
-  font-size: 19px;
+  font-size: 18.5px;
   font-weight: 650;
+  color: var(--admin-ink);
+  letter-spacing: -0.2px;
 }
 .slogan {
-  margin-top: 2px;
+  margin-top: 3px;
   font-size: 13px;
-  color: var(--el-text-color-secondary);
+  color: var(--admin-muted);
 }
 .submit {
   width: 100%;
-  margin-top: 6px;
-  height: 42px;
+  margin-top: 8px;
+  height: 44px;
+  border-radius: 10px;
   font-size: 15px;
+  font-weight: 600;
   letter-spacing: 4px;
 }
 .icp {
   position: absolute;
-  bottom: 16px;
+  bottom: 18px;
   font-size: 12px;
-  color: var(--el-text-color-secondary);
+  color: var(--admin-muted);
   text-decoration: none;
+  transition: color 0.15s;
+}
+.icp:hover {
+  color: var(--admin-secondary);
 }
 </style>

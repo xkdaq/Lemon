@@ -307,7 +307,7 @@ async function remove(row: QuestionBank) {
   color: var(--el-text-color-placeholder);
 }
 .tip {
-  color: #909399;
+  color: var(--el-text-color-secondary);
   font-size: 12px;
   width: 100%;
 }

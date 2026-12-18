@@ -48,9 +48,24 @@ function onTile(key: string) {
     <div class="page-card" style="margin-top: 16px">
       <h4 class="section-title">各模块内容</h4>
       <el-table v-loading="!data" :data="data?.modules ?? []">
-        <el-table-column prop="name" label="模块" />
-        <el-table-column prop="bankCount" label="题库数" />
-        <el-table-column prop="questionCount" label="上架题目数" />
+        <el-table-column prop="name" label="模块" min-width="180">
+          <template #default="{ row }">
+            <div class="module-cell">
+              <span class="module-badge">{{ (row.name || '模').slice(0, 1) }}</span>
+              <span class="module-name">{{ row.name }}</span>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column prop="bankCount" label="题库数" width="140">
+          <template #default="{ row }">
+            <span class="num">{{ row.bankCount.toLocaleString() }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="questionCount" label="上架题目数" width="160">
+          <template #default="{ row }">
+            <span class="num">{{ row.questionCount.toLocaleString() }}</span>
+          </template>
+        </el-table-column>
       </el-table>
     </div>
   </div>
@@ -58,28 +73,33 @@ function onTile(key: string) {
 
 <style scoped>
 .welcome {
-  margin: 0 0 16px;
+  margin: 0 0 18px;
   font-size: 18px;
   font-weight: 650;
+  color: var(--admin-ink);
+  letter-spacing: -0.2px;
 }
 .tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 12px;
 }
 .tile {
   padding: 16px 18px;
   border: 1px solid var(--admin-border);
   border-radius: 12px;
-  background: linear-gradient(180deg, #fff, #fafbfc);
-  transition: border-color 0.15s, box-shadow 0.15s;
+  background: var(--admin-surface);
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+}
+.tile:hover {
+  border-color: var(--admin-border-strong);
 }
 .tile.link {
   cursor: pointer;
 }
 .tile.link:hover {
   border-color: var(--el-color-danger-light-5);
-  box-shadow: 0 4px 12px rgba(16, 24, 40, 0.06);
+  box-shadow: 0 4px 12px rgba(197, 82, 59, 0.08);
 }
 .tile.risk {
   border-color: var(--el-color-danger-light-7);
@@ -96,14 +116,15 @@ function onTile(key: string) {
   justify-content: space-between;
 }
 .tile-icon {
-  color: var(--el-text-color-placeholder);
-  font-size: 16px;
+  color: var(--admin-muted);
+  font-size: 15px;
 }
 .tile-value {
   margin-top: 10px;
   font-size: 26px;
   font-weight: 650;
   line-height: 32px;
+  letter-spacing: -0.4px;
   font-variant-numeric: tabular-nums;
 }
 .tile-value.skeleton {
@@ -111,7 +132,7 @@ function onTile(key: string) {
   height: 24px;
   margin-top: 14px;
   border-radius: 6px;
-  background: linear-gradient(90deg, #f0f2f5 25%, #e6e9ee 50%, #f0f2f5 75%);
+  background: linear-gradient(90deg, #eff1ee 25%, #e5e8e4 50%, #eff1ee 75%);
   background-size: 200% 100%;
   animation: shimmer 1.2s infinite;
 }
@@ -121,10 +142,37 @@ function onTile(key: string) {
   }
 }
 .tile-label {
-  color: var(--el-text-color-secondary);
-  font-size: 13px;
+  color: var(--admin-secondary);
+  font-size: 12.5px;
 }
 .section-title {
-  margin: 0 0 12px;
+  margin: 0 0 14px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--admin-ink);
+}
+.module-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.module-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--admin-subtle);
+  color: var(--admin-ink);
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.module-name {
+  font-weight: 500;
+  color: var(--admin-ink);
+}
+.num {
+  font-variant-numeric: tabular-nums;
 }
 </style>

@@ -11,6 +11,7 @@ import { badges, refreshBadges } from '@/utils/menuBadges'
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
+const logoUrl = `${import.meta.env.BASE_URL}icon-192.png`
 
 // ---- 侧边栏 ----
 const COLLAPSE_KEY = 'lemon-admin.sidebar-collapsed'
@@ -118,9 +119,9 @@ async function savePwd() {
 
 <template>
   <el-container class="layout">
-    <el-aside :width="collapsed ? '64px' : '216px'" class="aside">
+    <el-aside :width="collapsed ? '64px' : '220px'" class="aside">
       <div class="logo" :class="{ mini: collapsed }">
-        <span class="logo-mark">{{ brand.logoEmoji }}</span>
+        <img class="logo-mark" :src="logoUrl" :alt="brand.name" />
         <span v-show="!collapsed" class="logo-text">{{ brand.name }}</span>
       </div>
       <el-scrollbar class="menu-scroll">
@@ -135,7 +136,9 @@ async function savePwd() {
         >
           <el-menu-item v-for="m in topItems" :key="m.path" :index="`/${m.path}`">
             <el-icon><component :is="m.meta?.icon" /></el-icon>
-            <template #title>{{ m.meta?.title }}</template>
+            <template #title>
+              <span class="item-title">{{ m.meta?.title }}</span>
+            </template>
           </el-menu-item>
           <el-sub-menu v-for="g in groups" :key="g.title" :index="g.title">
             <template #title>
@@ -239,7 +242,7 @@ async function savePwd() {
   align-items: center;
   gap: 10px;
   height: 56px;
-  padding: 0 20px;
+  padding: 0 18px;
   flex-shrink: 0;
   border-bottom: 1px solid var(--admin-border);
 }
@@ -248,20 +251,18 @@ async function savePwd() {
   padding: 0;
 }
 .logo-mark {
-  display: grid;
-  place-items: center;
+  display: block;
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  background: linear-gradient(135deg, #fff4bf, #ffe066);
-  font-size: 17px;
+  object-fit: cover;
   flex-shrink: 0;
 }
 .logo-text {
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 650;
-  color: var(--el-text-color-primary);
-  letter-spacing: 0.5px;
+  color: var(--admin-ink);
+  letter-spacing: 0.3px;
   white-space: nowrap;
 }
 .menu-scroll {
@@ -272,28 +273,39 @@ async function savePwd() {
   --el-menu-hover-bg-color: var(--admin-hover);
   --el-menu-item-height: 40px;
   --el-menu-sub-item-height: 38px;
-  --el-menu-text-color: #4b5565;
-  --el-menu-active-color: var(--el-color-primary);
+  --el-menu-text-color: var(--admin-secondary);
+  --el-menu-active-color: var(--admin-ink);
   --el-menu-base-level-padding: 16px;
   --el-menu-level-padding: 14px;
   border-right: none;
-  padding: 8px 0 16px;
+  padding: 10px 0 16px;
 }
 .side-menu :deep(.el-menu-item),
 .side-menu :deep(.el-sub-menu__title) {
-  margin: 2px 8px;
+  margin: 2px 10px;
   border-radius: 8px;
-  font-size: 14px;
+  font-size: 13.5px;
+  transition: background 0.15s, color 0.15s;
 }
 .side-menu :deep(.el-sub-menu__title) {
   position: relative;
 }
 .side-menu :deep(.el-menu-item.is-active) {
-  background: var(--el-color-primary-light-9);
+  background: var(--admin-subtle);
+  color: var(--admin-ink);
   font-weight: 600;
 }
+.side-menu:not(.el-menu--collapse) :deep(.el-menu-item.is-active)::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--admin-spark);
+  margin-left: 6px;
+  flex-shrink: 0;
+}
 .side-menu :deep(.el-sub-menu.is-active > .el-sub-menu__title) {
-  color: var(--el-text-color-primary);
+  color: var(--admin-ink);
   font-weight: 600;
 }
 .side-menu :deep(.el-menu--inline) {
@@ -344,7 +356,7 @@ async function savePwd() {
   align-items: center;
   justify-content: space-between;
   padding: 0 20px 0 12px;
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.88);
   backdrop-filter: saturate(180%) blur(8px);
   border-bottom: 1px solid var(--admin-border);
 }
@@ -404,10 +416,11 @@ async function savePwd() {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: var(--el-color-primary-light-8);
-  color: var(--el-color-primary);
+  background: var(--admin-spark-soft);
+  color: var(--admin-spark-text);
+  border: 1px solid rgba(78, 107, 24, 0.14);
   font-weight: 600;
-  font-size: 14px;
+  font-size: 13.5px;
 }
 .user-meta {
   display: flex;
