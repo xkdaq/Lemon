@@ -5,7 +5,7 @@ import { onLoad, onShow, onUnload } from '@dcloudio/uni-app'
 import * as api from '@/api/practice'
 import { Mode, QType, isPracticeLike, modeByName, modeLabel, qTypeLabel, type QuestionItem, type Session } from '@/api/practice'
 import { startPractice as startCollectionPractice, type Kind } from '@/api/collection'
-import { formatSeconds, renderHtml } from '@/utils/html'
+import { formatSeconds, renderHtml, splitMaterial } from '@/utils/html'
 import { isLoggedIn } from '@/utils/auth'
 import { getAutoNext, getFontScale } from '@/utils/settings'
 import { ApiError, NEED_ACTIVATION } from '@/utils/request'
@@ -51,6 +51,30 @@ const readonly = computed(() => session.value?.status !== 0)
 const ids = computed(() => session.value?.questionIds ?? [])
 const currentId = computed(() => ids.value[index.value])
 const current = computed<QuestionItem | undefined>(() => questions[currentId.value])
+/** 材料题小题：材料单独放进限高框，小题题干接在框下面 */
+const stemParts = computed(() => splitMaterial(current.value?.stem))
+
+// 材料框高度（px）：拖动框下面的把手调整，换题保留，并存到本地，下次打开沿用
+const MATERIAL_HEIGHT_KEY = 'materialHeight'
+const windowHeight = (uni.getWindowInfo?.() ?? uni.getSystemInfoSync()).windowHeight || 640
+const MATERIAL_MIN = 80
+const MATERIAL_MAX = Math.round(windowHeight * 0.75)
+function clampMaterial(h: number) {
+  return Math.min(MATERIAL_MAX, Math.max(MATERIAL_MIN, Math.round(h)))
+}
+const materialHeight = ref(clampMaterial(Number(uni.getStorageSync(MATERIAL_HEIGHT_KEY)) || windowHeight * 0.4))
+let dragStartY = 0
+let dragStartHeight = 0
+function onHandleStart(e: TouchEvent) {
+  dragStartY = e.touches[0].clientY
+  dragStartHeight = materialHeight.value
+}
+function onHandleMove(e: TouchEvent) {
+  materialHeight.value = clampMaterial(dragStartHeight + e.touches[0].clientY - dragStartY)
+}
+function onHandleEnd() {
+  uni.setStorageSync(MATERIAL_HEIGHT_KEY, materialHeight.value)
+}
 const myAnswer = computed(() => session.value?.answers[String(currentId.value)])
 /** 背诵题：主观题没有参考答案，题干本身就是要背的内容（考试未交卷时拿不到解析，不按背诵题处理） */
 const isCard = computed(() => current.value?.type === QType.SUBJECTIVE && !current.value.analysis
@@ -502,7 +526,22 @@ function onTouchEnd(e: TouchEvent) {
           <text class="q-type">{{ qTypeLabel[current.type] }}</text>
           <text v-if="mode === Mode.EXAM && current.score" class="muted">{{ current.score }} 分</text>
         </view>
-        <rich-text class="stem" :nodes="renderHtml(current.stem)" />
+        <!-- 材料题：材料限高、在框内滚动，拖把手调高度；key 随材料变化，换材料时滚回顶部，同一材料的几道小题之间保留阅读位置 -->
+        <template v-if="stemParts.material">
+          <view :key="stemParts.key" class="material" :style="{ maxHeight: materialHeight + 'px' }">
+            <rich-text :nodes="renderHtml(stemParts.material)" />
+          </view>
+          <view
+            v-if="stemParts.long"
+            class="material-handle"
+            @touchstart.stop="onHandleStart"
+            @touchmove.stop.prevent="onHandleMove"
+            @touchend.stop="onHandleEnd"
+          >
+            <view class="material-grip"><text class="grip-arrow">⇅</text><text>拖动调整材料高度</text></view>
+          </view>
+        </template>
+        <rich-text class="stem" :nodes="renderHtml(stemParts.body)" />
 
         <!-- 客观题选项 -->
         <view v-if="current.type !== QType.SUBJECTIVE" class="options">
@@ -732,6 +771,39 @@ function onTouchEnd(e: TouchEvent) {
   font-size: calc(32rpx * var(--fs, 1));
   line-height: 1.72;
   color: $lemon-text;
+}
+.material {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 20rpx 24rpx;
+  background: $lemon-bg;
+  border-left: 6rpx solid $lemon-primary;
+  border-radius: 12rpx;
+  font-size: calc(28rpx * var(--fs, 1));
+  line-height: 1.7;
+  color: $lemon-text;
+}
+.material + .stem {
+  margin-top: 24rpx;
+}
+/* 把手整行都能拖，热区比看到的胶囊大 */
+.material-handle {
+  display: flex;
+  justify-content: center;
+  padding: 14rpx 0 18rpx;
+}
+.material-grip {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 6rpx 22rpx;
+  border-radius: 999rpx;
+  background: $lemon-subtle;
+  font-size: 22rpx;
+  color: $lemon-muted;
+}
+.grip-arrow {
+  font-size: 26rpx;
 }
 .options {
   margin-top: 30rpx;

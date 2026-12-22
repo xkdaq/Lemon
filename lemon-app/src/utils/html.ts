@@ -19,6 +19,54 @@ export function renderHtml(html?: string | null): string {
     .replace(/src="\/uploads\//g, `src="${ASSET_BASE}/uploads/`)
 }
 
+export interface StemParts {
+  /** 材料题小题的材料（blockquote 里面的 HTML），没有材料时为空串 */
+  material: string
+  /** 材料之后的小题题干；没有材料时就是整个题干 */
+  body: string
+  /** 材料的短标识：同一份材料下的几道小题相同，换材料时变化 */
+  key: string
+  /** 材料较长（文字多或带图表），框内大概率要滚动 */
+  long: boolean
+}
+
+/**
+ * 把材料题小题的题干拆成「材料 + 小题题干」。
+ * 导入时材料以 <blockquote> 放在每道小题的题干最前面（见后端 QuestionExcelService），
+ * 练习页把材料单独放进限高、可在框内滚动的区域，免得长材料把选项挤到好几屏以外。
+ */
+export function splitMaterial(html?: string | null): StemParts {
+  const src = html ?? ''
+  const start = src.match(/^\s*<blockquote>/)
+  if (!start) {
+    return { material: '', body: src, key: '', long: false }
+  }
+  // 按嵌套层数找与开头配对的 </blockquote>
+  const tag = /<(\/?)blockquote\b[^>]*>/g
+  tag.lastIndex = start[0].length
+  let depth = 1
+  let m: RegExpExecArray | null
+  while ((m = tag.exec(src))) {
+    depth += m[1] ? -1 : 1
+    if (depth === 0) {
+      const material = src.slice(start[0].length, m.index)
+      const body = src.slice(m.index + m[0].length)
+      const text = material.replace(/<[^>]+>/g, '').replace(/\s+/g, '')
+      let hash = 5381
+      for (let i = 0; i < material.length; i++) {
+        hash = ((hash << 5) + hash + material.charCodeAt(i)) | 0
+      }
+      return {
+        material,
+        body,
+        key: `${material.length}-${hash >>> 0}`,
+        long: text.length > 150 || /<(img|table)\b/i.test(material),
+      }
+    }
+  }
+  return { material: '', body: src, key: '', long: false }
+}
+
 /** 秒数格式化为 mm:ss 或 h:mm:ss */
 export function formatSeconds(total: number): string {
   const s = Math.max(0, Math.floor(total))
