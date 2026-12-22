@@ -775,6 +775,9 @@ function onTouchEnd(e: TouchEvent) {
   font-size: calc(32rpx * var(--fs, 1));
   line-height: 1.72;
   color: $lemon-text;
+  /* 长算式、网址这类中间没空格的长串也要折行，不然超出屏幕被截掉 */
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 /* 材料：铺满卡片顶部（抵掉卡片内边距），浅底当底层；底部多留出被面板压住的那一截，滚到底能看全 */
 .material {
@@ -787,6 +790,8 @@ function onTouchEnd(e: TouchEvent) {
   font-size: calc(28rpx * var(--fs, 1));
   line-height: 1.7;
   color: $lemon-text;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 /* 题目面板的上沿：圆角 + 向上的阴影，压住材料底边，看起来题目在材料上面一层 */
 .sheet-edge {
@@ -851,6 +856,12 @@ function onTouchEnd(e: TouchEvent) {
 .option:active {
   opacity: 0.8;
 }
+.option-content {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
 .option-key {
   flex-shrink: 0;
   width: 48rpx;
@@ -914,6 +925,8 @@ function onTouchEnd(e: TouchEvent) {
   font-size: calc(28rpx * var(--fs, 1));
   line-height: 1.72;
   color: $lemon-text;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 .answer-line {
   margin-bottom: 12rpx;

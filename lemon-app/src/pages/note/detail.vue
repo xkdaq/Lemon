@@ -120,6 +120,9 @@ function preview(i: number) {
 .stem {
   font-size: 30rpx;
   line-height: 1.7;
+  /* 长算式、网址这类中间没空格的长串也要折行，不然超出屏幕被截掉 */
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 .options {
   margin-top: 20rpx;
@@ -131,6 +134,8 @@ function preview(i: number) {
   font-size: 28rpx;
   line-height: 1.6;
   border-bottom: 1px solid $lemon-line;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 .option:last-child {
   border-bottom: none;
@@ -148,6 +153,8 @@ function preview(i: number) {
   border-top: 1px solid $lemon-line;
   font-size: 28rpx;
   line-height: 1.7;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 .right-text {
   color: $lemon-success;
