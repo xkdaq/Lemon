@@ -14,6 +14,7 @@ import { showActivation } from '@/utils/features'
 import { NOTE_SAVED, type Note, type NoteSavedEvent } from '@/api/note'
 import NoteSheet from '@/components/NoteSheet.vue'
 import AiSheet from '@/components/AiSheet.vue'
+import DraftPad from '@/components/DraftPad.vue'
 import { assetUrl } from '@/utils/html'
 import { usePageTheme } from '@/utils/settings'
 
@@ -41,6 +42,8 @@ const selection = ref<string[]>([])
 const showReference = ref(false)
 const submitting = ref(false)
 const cardVisible = ref(false)
+/** 草稿纸（盖在题目上的画板）是否打开 */
+const draftVisible = ref(false)
 const remaining = ref<number | null>(null)
 let timer: ReturnType<typeof setInterval> | undefined
 let progressTimer: ReturnType<typeof setTimeout> | undefined
@@ -647,6 +650,10 @@ function onTouchEnd(e: TouchEvent) {
         <view class="ic ic-grid" />
         <text class="bar-label">答题卡</text>
       </view>
+      <view class="bar-item" @click="draftVisible = true">
+        <view class="ic ic-draft" />
+        <text class="bar-label">草稿</text>
+      </view>
       <button class="nav-btn" :disabled="index === 0" @click="goTo(index - 1)">上一题</button>
       <button v-if="!isLast" class="nav-btn primary" @click="goTo(index + 1)">下一题</button>
       <button v-else class="nav-btn primary" :disabled="submitting" @click="finish">
@@ -684,6 +691,7 @@ function onTouchEnd(e: TouchEvent) {
       :options="aiOptions"
       @close="aiQid = null"
     />
+    <DraftPad :visible="draftVisible" :question-id="current?.id" @close="draftVisible = false" />
     <NoteSheet :question-id="noteQid" :note="noteQid != null ? questions[noteQid]?.note : null" @close="noteQid = null" @saved="onNoteSheetSaved" />
   </view>
 </template>
