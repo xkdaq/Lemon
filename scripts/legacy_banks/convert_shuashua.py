@@ -184,7 +184,81 @@ def _tex(s):
 TEX_MULTILINE = re.compile(r'\$((?:(?!<img)[^$]){0,800}?\\[a-zA-Z](?:(?!<img)[^$]){0,800}?)\$', re.S)
 
 
+# ==================== 富文本节点 JSON → 普通文字 ====================
+# 个别格子导出的不是文字，而是对方 App 的 rich-text 节点数组（KaTeX 公式渲染后的 span 树），
+# 形如 [{"type":"node","name":"span","children":[{"type":"text","text":"…"}]}, {"name":"span","attrs":{"class":"katex …"}…}]。
+# 原样导入会在用户端显示成一大串 JSON，这里按 KaTeX 的结构还原成文字（分数写成 1/11）。
+
+def _ncls(n):
+    return ((n.get('attrs') or {}).get('class') or '').split()
+
+
+def _nwalk(n):
+    yield n
+    for k in n.get('children') or []:
+        yield from _nwalk(k)
+
+
+def _nfind(n, name):
+    return next((x for x in _nwalk(n) if name in _ncls(x)), {})
+
+
+def _ntop(n):
+    """vlist 子节点的 style top（em），分辨上标 / 下标"""
+    m = re.search(r'top:\s*(-?[\d.]+)em', (n.get('attrs') or {}).get('style') or '')
+    return float(m.group(1)) if m else 0.0
+
+
+def _vlist_parts(n, skip=()):
+    """KaTeX vlist 里从下往上排的几层，去掉分数线这类空层，返回 [(top, 文字)]"""
+    parts = []
+    for k in _nfind(n, 'vlist').get('children') or []:
+        if any(c in skip for x in _nwalk(k) for c in _ncls(x)):
+            continue
+        t = _ntext(k)
+        if t:
+            parts.append((_ntop(k), t))
+    return parts
+
+
+def _ntext(n):
+    if n.get('type') == 'text':
+        return (n.get('text') or '').replace('\u200b', '')
+    c = _ncls(n)
+    if 'katex-mathml' in c:
+        return ''
+    if 'mfrac' in c:
+        parts = _vlist_parts(n, skip=('frac-line',))
+        if len(parts) == 2:  # 下面是分母、上面是分子
+            return f'{_wrap(parts[1][1])}/{_wrap(parts[0][1])}'
+    if 'sqrt' in c:
+        parts = _vlist_parts(n, skip=('hide-tail',))
+        if parts:
+            return '√' + _wrap(parts[0][1])
+    if 'msupsub' in c:
+        out = ''
+        for top, t in _vlist_parts(n):
+            sup = top < -2.8  # 上标比下标抬得高
+            conv = t.translate(SUP if sup else SUB)
+            out += conv if conv != t or not t else ('^' if sup else '_') + _wrap(t)
+        return out
+    return ''.join(_ntext(k) for k in n.get('children') or [])
+
+
+def nodes_to_text(s):
+    if not s or not s.lstrip().startswith('[{') or '"children"' not in s:
+        return s
+    try:
+        nodes = json.loads(s)
+    except ValueError:
+        return s
+    if not isinstance(nodes, list) or not all(isinstance(n, dict) for n in nodes):
+        return s
+    return ''.join(_ntext(n) for n in nodes).strip()
+
+
 def tex_to_text(s):
+    s = nodes_to_text(s)
     if not s or ('$' not in s and not re.search(r'\\[a-zA-Z]', s)):
         return s
     conv = lambda m: re.sub(r' {2,}', ' ', _tex(next(g for g in m.groups() if g is not None))).strip()
