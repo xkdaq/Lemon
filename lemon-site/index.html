@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>柠檬题海 · 考研政治、教育学在线刷题</title>
-<meta name="description" content="柠檬题海：考研政治、教育学、专业二题库，章节练习、模拟考试、错题集、考点背诵，网页和微信小程序进度互通。">
+<title>柠檬题海 · 考研、教招教资在线刷题</title>
+<meta name="description" content="柠檬题海与猴哥题海：覆盖考研政治、教育学、专业二及教招、教资题库，章节练习、模拟考试、错题集、考点背诵，网页和微信小程序进度互通。">
 <meta name="theme-color" content="#f5f6f5" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111211" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="assets/favicon.ico" sizes="any">
@@ -24,6 +24,9 @@
   --spark: #b6cc26;
   --spark-text: #4e6b18;
   --spark-soft: #f1f5e3;
+  --sky: #5eb0fa;
+  --sky-text: #2b76c4;
+  --sky-soft: #eaf4fe;
   --phone-frame: #1b1d1b;
   --phone-shadow: 0 24px 60px rgba(24, 26, 24, 0.14), 0 2px 10px rgba(24, 26, 24, 0.06);
   --contact-bg: #181a18;
@@ -44,6 +47,9 @@
     --spark: #c5db3a;
     --spark-text: #c5db3a;
     --spark-soft: #252b17;
+    --sky: #6cb8ff;
+    --sky-text: #6cb8ff;
+    --sky-soft: #192b3d;
     --phone-frame: #262926;
     --phone-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), 0 2px 10px rgba(0, 0, 0, 0.3);
     --contact-bg: #1d201d;
@@ -81,6 +87,7 @@ a { color: inherit; text-decoration: none; }
 .nav .wrap { display: flex; align-items: center; height: 64px; gap: 12px; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; letter-spacing: -.01em; }
 .brand img { width: 32px; height: 32px; border-radius: 8px; display: block; }
+.brand-sub { color: var(--muted-2); font-weight: 400; font-size: 14px; }
 .nav-links { margin-left: auto; display: flex; align-items: center; gap: 28px; font-size: 14.5px; color: var(--muted); }
 .nav-links a:hover { color: var(--ink); }
 
@@ -111,12 +118,14 @@ a { color: inherit; text-decoration: none; }
 .eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   font-size: 13.5px;
   color: var(--muted);
   font-weight: 500;
 }
-.eyebrow-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--spark); flex-shrink: 0; }
+.eyebrow-dots { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.eyebrow-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--spark); }
+.eyebrow-dot.sky { background: var(--sky); }
 .hero h1 {
   margin-top: 16px;
   font-size: 52px;
@@ -138,14 +147,14 @@ a { color: inherit; text-decoration: none; }
   bottom: 4px;
   height: 8px;
   border-radius: 4px;
-  background: var(--spark-soft);
+  background: linear-gradient(90deg, var(--spark-soft), var(--sky-soft));
   z-index: -1;
 }
-.hero .lead { margin-top: 20px; font-size: 16.5px; line-height: 1.7; color: var(--muted); max-width: 28em; }
+.hero .lead { margin-top: 20px; font-size: 16px; line-height: 1.72; color: var(--muted); max-width: 29em; }
 .hero .cta { margin-top: 32px; display: flex; gap: 12px; flex-wrap: wrap; }
 .hero .note { margin-top: 16px; font-size: 13px; color: var(--muted-2); }
 
-/* 首屏真机截图展示（严格按 642:1389 原图比例，无裁切、无拉伸） */
+/* 首屏真机截图展示（柠檬题海 + 猴哥题海，严格按 642:1389 原图比例） */
 .phones {
   position: relative;
   display: flex;
@@ -184,12 +193,12 @@ a { color: inherit; text-decoration: none; }
 
 /* 区块通用 */
 section { padding: 68px 0; }
-.sec-head { max-width: 34em; margin-bottom: 36px; }
+.sec-head { max-width: 36em; margin-bottom: 36px; }
 .sec-head h2 { font-size: 30px; font-weight: 600; line-height: 1.25; letter-spacing: -.015em; }
 .sec-head p { margin-top: 10px; color: var(--muted); font-size: 15.5px; }
 
-/* 科目 */
-.subjects { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+/* 科目：2×2 平衡网格（考研三大模块 + 教招教资） */
+.subjects { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
 .subject { background: var(--surface); border-radius: 18px; padding: 26px 24px; display: flex; flex-direction: column; }
 .subject-head { display: flex; align-items: center; gap: 12px; }
 .subject-badge {
@@ -204,11 +213,24 @@ section { padding: 68px 0; }
   font-weight: 600;
   flex-shrink: 0;
 }
+.subject-badge.sky { background: var(--sky-soft); color: var(--sky-text); }
 .subject h3 { font-size: 19px; font-weight: 600; }
+.subject-app {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--spark-soft);
+  color: var(--spark-text);
+  white-space: nowrap;
+}
+.subject-app.sky { background: var(--sky-soft); color: var(--sky-text); }
 .subject p { margin-top: 14px; color: var(--muted); font-size: 14.5px; flex: 1; }
 .subject .tags { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px; }
 .subject .tags span { font-size: 12.5px; padding: 4px 11px; border-radius: 999px; background: var(--subtle); color: var(--muted); }
 .subject .tags span.hl { background: var(--spark-soft); color: var(--spark-text); font-weight: 500; }
+.subject .tags span.hl-sky { background: var(--sky-soft); color: var(--sky-text); font-weight: 500; }
 
 /* 功能 */
 .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
@@ -226,9 +248,9 @@ section { padding: 68px 0; }
 .feature h3 { margin-top: 16px; font-size: 17px; font-weight: 600; }
 .feature p { margin-top: 6px; color: var(--muted); font-size: 14.5px; line-height: 1.65; }
 
-/* 使用方式 */
-.ways { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.way { background: var(--surface); border-radius: 20px; padding: 32px; display: flex; flex-direction: column; }
+/* 使用方式：三列等宽并排 */
+.ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.way { background: var(--surface); border-radius: 20px; padding: 26px 24px; display: flex; flex-direction: column; }
 .way-tag {
   align-self: flex-start;
   font-size: 12px;
@@ -240,13 +262,66 @@ section { padding: 68px 0; }
   margin-bottom: 14px;
 }
 .way-tag.mp { background: var(--spark-soft); color: var(--spark-text); }
-.way h3 { font-size: 21px; font-weight: 600; }
-.way p { margin-top: 8px; color: var(--muted); font-size: 14.5px; line-height: 1.68; flex: 1; }
-.way .url { margin-top: 22px; font-size: 14.5px; font-weight: 500; color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-.way .btn { margin-top: 16px; align-self: flex-start; }
-.qr { margin-top: 22px; display: flex; align-items: center; gap: 18px; }
-.qr img { width: 128px; height: 128px; border-radius: 14px; background: #fff; padding: 6px; border: 1px solid var(--line); }
-.qr span { font-size: 13.5px; color: var(--muted); line-height: 1.6; }
+.way-tag.sky { background: var(--sky-soft); color: var(--sky-text); }
+.way h3 { font-size: 20px; font-weight: 600; }
+.way p { margin-top: 8px; color: var(--muted); font-size: 14px; line-height: 1.65; flex: 1; }
+.way .url { margin-top: 22px; font-size: 14px; font-weight: 500; color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.way .btn { margin-top: 14px; align-self: flex-start; }
+.qr { margin-top: 22px; display: flex; align-items: center; gap: 14px; }
+.qr img { width: 112px; height: 112px; border-radius: 14px; background: #fff; padding: 5px; border: 1px solid var(--line); flex-shrink: 0; }
+.qr span { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+/* 用户口碑（与内容区同宽的横向柔和滚动） */
+.marquee {
+  position: relative;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+}
+.marquee-track {
+  display: flex;
+  gap: 16px;
+  width: max-content;
+  animation: review-scroll 46s linear infinite;
+}
+.marquee:hover .marquee-track { animation-play-state: paused; }
+@keyframes review-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(calc(-50% - 8px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee { overflow-x: auto; -webkit-mask-image: none; mask-image: none; padding: 0 24px; }
+  .marquee-track { animation: none; }
+}
+.review {
+  width: 320px;
+  flex-shrink: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 22px 22px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.review-head { display: flex; align-items: center; gap: 10px; }
+.review-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--spark-soft);
+  color: var(--spark-text);
+  display: grid;
+  place-items: center;
+  font-size: 13.5px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.review-avatar.sky { background: var(--sky-soft); color: var(--sky-text); }
+.review-who { min-width: 0; }
+.review-name { font-size: 14.5px; font-weight: 600; line-height: 1.3; }
+.review-meta { font-size: 12px; color: var(--muted-2); margin-top: 2px; }
+.review-body { font-size: 14px; line-height: 1.72; color: var(--muted); }
 
 /* 客服 */
 .contact {
@@ -269,7 +344,7 @@ section { padding: 68px 0; }
   left: 0;
   right: 0;
   height: 4px;
-  background: var(--spark);
+  background: linear-gradient(90deg, var(--spark), var(--sky));
 }
 .contact h2 { font-size: 25px; font-weight: 600; }
 .contact p { margin-top: 6px; color: var(--contact-muted); font-size: 15px; }
@@ -320,13 +395,14 @@ footer a:hover { color: var(--ink); }
   .phone img { border-radius: 24px; }
   .phone.back { margin-top: 32px; margin-right: -34px; }
   .subjects, .features { grid-template-columns: 1fr 1fr; }
+  .ways { grid-template-columns: 1fr; }
 }
 
 /* 手机 */
 @media (max-width: 600px) {
   .wrap { padding: 0 16px; }
   .nav .wrap { height: 56px; }
-  .nav-links a.hide-sm { display: none; }
+  .nav-links a.hide-sm, .brand-sub { display: none; }
   .nav-links { gap: 12px; }
   .hero { padding: 28px 0 32px; }
   .hero .wrap { gap: 28px; }
@@ -347,7 +423,9 @@ footer a:hover { color: var(--ink); }
   .way { padding: 22px 18px; border-radius: 18px; }
   .way .btn { width: 100%; }
   .qr { gap: 14px; }
-  .qr img { width: 108px; height: 108px; flex-shrink: 0; }
+  .qr img { width: 108px; height: 108px; }
+  .marquee { -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
+  .review { width: 276px; padding: 18px; border-radius: 16px; }
   .contact { padding: 28px 20px; border-radius: 18px; gap: 18px; }
   .contact h2 { font-size: 20px; }
   .contact p { font-size: 14px; }
@@ -372,6 +450,7 @@ footer a:hover { color: var(--ink); }
     <a class="brand" href="#">
       <img src="assets/icon-192.png" alt="" width="32" height="32">
       <span>柠檬题海</span>
+      <span class="brand-sub">· 猴哥题海</span>
     </a>
     <nav class="nav-links">
       <a class="hide-sm" href="#subjects">科目</a>
@@ -387,9 +466,12 @@ footer a:hover { color: var(--ink); }
   <section class="hero">
     <div class="wrap">
       <div>
-        <span class="eyebrow"><span class="eyebrow-dot"></span>考研政治 · 教育学 · 专业二</span>
-        <h1>每天刷一点，<br><em>考研稳一点</em></h1>
-        <p class="lead">按章节刷题、整套模考、错题自动收录，配套冲刺考点背诵。网页和微信小程序同一套账号，打开即刷。</p>
+        <span class="eyebrow">
+          <span class="eyebrow-dots"><span class="eyebrow-dot"></span><span class="eyebrow-dot sky"></span></span>
+          考研政治 · 教育学 · 专业二 · 教招教资
+        </span>
+        <h1>每天刷一点，<br><em>考试稳一点</em></h1>
+        <p class="lead">按章节刷题、整套模考、错题自动整理。网页版与「柠檬题海」「猴哥题海」小程序同一套账号，打开即刷。</p>
         <div class="cta">
           <a class="btn btn-primary" href="https://app.lemonsxu.top/">网页版开始刷题</a>
           <a class="btn btn-ghost" href="#use">微信小程序</a>
@@ -397,13 +479,13 @@ footer a:hover { color: var(--ink); }
         <p class="note">无需下载 App · 做题进度与错题多端实时同步</p>
       </div>
 
-      <!-- 真机最新截图（原比例无裁切） -->
+      <!-- 双小程序真机实拍截图（原比例无裁切：后为猴哥题海，前为柠檬题海） -->
       <div class="phones">
         <div class="phone back">
-          <img src="assets/screen-mine.jpg" alt="柠檬题海我的页面" width="642" height="1389" loading="lazy">
+          <img src="assets/screen-houge.jpg?v=20261222" alt="猴哥题海首页" width="642" height="1389" loading="lazy">
         </div>
         <div class="phone front">
-          <img src="assets/screen-home.jpg" alt="柠檬题海首页" width="642" height="1389">
+          <img src="assets/screen-lemon.jpg?v=20261222" alt="柠檬题海首页" width="642" height="1389">
         </div>
       </div>
     </div>
@@ -412,22 +494,24 @@ footer a:hover { color: var(--ink); }
   <section id="subjects">
     <div class="wrap">
       <div class="sec-head">
-        <h2>三个科目，一套顺手的刷法</h2>
-        <p>章节练基础、模拟卷测节奏，错题和笔记自动沉淀</p>
+        <h2>四大方向，一套顺手的刷法</h2>
+        <p>考研与教招教资分端呈现、互不干扰，章节练基础、模拟卷测节奏</p>
       </div>
       <div class="subjects">
         <div class="subject">
           <div class="subject-head">
             <span class="subject-badge">政</span>
-            <h3>政治</h3>
+            <h3>考研政治</h3>
+            <span class="subject-app">柠檬题海</span>
           </div>
-          <p>主流名师题库与冲刺模拟卷按章收录，配合免费的考点背诵模块，刷题背考点一次搞定。</p>
+          <p>主流题库与冲刺模拟卷按章收录，配合免费的考点背诵模块，刷题背考点一次搞定。</p>
           <div class="tags"><span>章节练习</span><span>模拟卷</span><span class="hl">考点背诵</span></div>
         </div>
         <div class="subject">
           <div class="subject-head">
             <span class="subject-badge">教</span>
-            <h3>教育学</h3>
+            <h3>考研教育学</h3>
+            <span class="subject-app">柠檬题海</span>
           </div>
           <p>按知识点清晰分章，客观题即时判分，主观题配参考答案与自评，自动归集薄弱题。</p>
           <div class="tags"><span>章节练习</span><span>模拟卷</span><span>参考答案</span></div>
@@ -435,10 +519,20 @@ footer a:hover { color: var(--ink); }
         <div class="subject">
           <div class="subject-head">
             <span class="subject-badge">专</span>
-            <h3>专业二</h3>
+            <h3>考研专业二</h3>
+            <span class="subject-app">柠檬题海</span>
           </div>
           <p>专业课题库同样支持按题型小节细分练习，碎片时间随时打开刷几道。</p>
           <div class="tags"><span>题库</span><span>模拟卷</span><span>按题型练</span></div>
+        </div>
+        <div class="subject">
+          <div class="subject-head">
+            <span class="subject-badge sky">招</span>
+            <h3>教招 / 教资</h3>
+            <span class="subject-app sky">猴哥题海</span>
+          </div>
+          <p>面向教师招聘与教师资格证备考，教育综合知识、真题与模拟卷按章收录，独立「素白晴蓝」界面护眼刷题。</p>
+          <div class="tags"><span>章节练习</span><span>真题模拟</span><span class="hl-sky">猴哥题海</span></div>
         </div>
       </div>
     </div>
@@ -469,7 +563,7 @@ footer a:hover { color: var(--ink); }
         <div class="feature">
           <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H12v18H4.5A2.5 2.5 0 0 1 2 18.5v-13z"/><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H12v18h7.5a2.5 2.5 0 0 0 2.5-2.5v-13z"/></svg></div>
           <h3>冲刺考点背诵</h3>
-          <p>免费开放，提供按套背、考点归类、易混辨析和典型错误说法，支持遮住答案自测。</p>
+          <p>考研模块免费开放，提供按套背、考点归类、易混辨析和典型错误说法，支持遮住答案自测。</p>
         </div>
         <div class="feature">
           <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg></div>
@@ -489,7 +583,7 @@ footer a:hover { color: var(--ink); }
     <div class="wrap">
       <div class="sec-head">
         <h2>手机、平板、电脑都能用</h2>
-        <p>网页版与小程序共享同一套账号，进度和错题无缝衔接</p>
+        <p>网页版与「柠檬题海」「猴哥题海」共享同一套账号，进度和错题无缝衔接</p>
       </div>
       <div class="ways">
         <div class="way">
@@ -500,14 +594,158 @@ footer a:hover { color: var(--ink); }
           <a class="btn btn-primary" href="https://app.lemonsxu.top/">打开网页版</a>
         </div>
         <div class="way">
-          <span class="way-tag mp">微信生态</span>
-          <h3>微信小程序</h3>
-          <p>微信扫一扫即开即用，绑定账号后自动静默登录，通勤排队随时刷几道题。</p>
+          <span class="way-tag mp">考研小程序</span>
+          <h3>柠檬题海</h3>
+          <p>考研政治、教育学、专业二刷题，绑定账号后静默登录，通勤排队随时刷几道题。</p>
           <div class="qr" id="mp-qr" hidden>
-            <img src="assets/mini-icon.jpg?v=20261218" alt="柠檬题海小程序码" onload="this.parentNode.hidden=false" onerror="this.parentNode.remove()">
+            <img src="assets/mini-icon.jpg?v=20261218" alt="柠檬题海小程序码" width="112" height="112" onload="this.parentNode.hidden=false" onerror="this.parentNode.remove()">
             <span>微信扫一扫<br>或在微信里长按识别</span>
           </div>
         </div>
+        <div class="way">
+          <span class="way-tag sky">教招 · 教资</span>
+          <h3>猴哥题海</h3>
+          <p>教师招聘与教资专版小程序，独立「素白晴蓝」护眼界面，打开微信即开即刷。</p>
+          <div class="qr">
+            <img src="assets/mini-houge.jpg?v=20261222" alt="猴哥题海小程序码" width="112" height="112" loading="lazy">
+            <span>微信扫一扫<br>或在微信里长按识别</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="reviews">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>好不好用，一起刷题的人最清楚</h2>
+        <p>少一点广告与折腾，把精力真正留给复习本身</p>
+      </div>
+      <div class="marquee" aria-label="用户口碑">
+      <div class="marquee-track">
+        <article class="review">
+          <div class="review-head">
+            <span class="review-avatar">林</span>
+            <div class="review-who">
+              <div class="review-name">林同学</div>
+              <div class="review-meta">考研政治 · 柠檬题海</div>
+            </div>
+          </div>
+          <p class="review-body">没有开屏广告和推销弹窗，答错自动进错题本、连对几次自动移出，每天睡前刷一章特别顺手。</p>
+        </article>
+        <article class="review">
+          <div class="review-head">
+            <span class="review-avatar sky">许</span>
+            <div class="review-who">
+              <div class="review-name">许同学</div>
+              <div class="review-meta">教招备考 · 猴哥题海</div>
+            </div>
+          </div>
+          <p class="review-body">教招单独拆出来做成猴哥题海太贴心了，浅蓝界面看着很舒服，每题的全站正确率能一眼识别坑题。</p>
+        </article>
+        <article class="review">
+          <div class="review-head">
+            <span class="review-avatar">陈</span>
+            <div class="review-who">
+              <div class="review-name">陈同学</div>
+              <div class="review-meta">教育学考研 · 柠檬题海</div>
+            </div>
+          </div>
+          <p class="review-body">客观题即时判分，主观题配参考答案还能随手记图文笔记，考前翻「我的笔记」直接当专属错题本。</p>
+        </article>
+        <article class="review">
+          <div class="review-head">
+            <span class="review-avatar">周</span>
+            <div class="review-who">
+              <div class="review-name">周同学</div>
+              <div class="review-meta">28 考研 · 网页版 + 小程序</div>
+            </div>
+          </div>
+          <p class="review-body">政治的考点背诵免费开放很良心，易混辨析和错误说法能一键遮住答案自测，碎片时间就能过一遍。</p>
+        </article>
+        <article class="review">
+          <div class="review-head">
+            <span class="review-avatar sky">赵</span>
+            <div class="review-who">
+              <div class="review-name">赵同学</div>
+              <div class="review-meta">教招 / 教资 · 猴哥题海</div>
+            </div>
+          </div>
+          <p class="review-body">白天在平板网页版刷模拟卷看长题干，晚上宿舍熄灯切深色模式用手机继续刷，进度和错题完全同步。</p>
+        </article>
+        <article class="review">
+          <div class="review-head">
+            <span class="review-avatar">宋</span>
+            <div class="review-who">
+              <div class="review-name">宋同学</div>
+              <div class="review-meta">二战考研 · 电脑网页版</div>
+            </div>
+          </div>
+          <p class="review-body">最实用的是按题库一键导出错题 Word，打印出来用荧光笔复盘，比自己一道道截图整理省太多时间。</p>
+        </article>
+
+        <!-- 无缝循环副本 -->
+        <article class="review" aria-hidden="true">
+          <div class="review-head">
+            <span class="review-avatar">林</span>
+            <div class="review-who">
+              <div class="review-name">林同学</div>
+              <div class="review-meta">考研政治 · 柠檬题海</div>
+            </div>
+          </div>
+          <p class="review-body">没有开屏广告和推销弹窗，答错自动进错题本、连对几次自动移出，每天睡前刷一章特别顺手。</p>
+        </article>
+        <article class="review" aria-hidden="true">
+          <div class="review-head">
+            <span class="review-avatar sky">许</span>
+            <div class="review-who">
+              <div class="review-name">许同学</div>
+              <div class="review-meta">教招备考 · 猴哥题海</div>
+            </div>
+          </div>
+          <p class="review-body">教招单独拆出来做成猴哥题海太贴心了，浅蓝界面看着很舒服，每题的全站正确率能一眼识别坑题。</p>
+        </article>
+        <article class="review" aria-hidden="true">
+          <div class="review-head">
+            <span class="review-avatar">陈</span>
+            <div class="review-who">
+              <div class="review-name">陈同学</div>
+              <div class="review-meta">教育学考研 · 柠檬题海</div>
+            </div>
+          </div>
+          <p class="review-body">客观题即时判分，主观题配参考答案还能随手记图文笔记，考前翻「我的笔记」直接当专属错题本。</p>
+        </article>
+        <article class="review" aria-hidden="true">
+          <div class="review-head">
+            <span class="review-avatar">周</span>
+            <div class="review-who">
+              <div class="review-name">周同学</div>
+              <div class="review-meta">28 考研 · 网页版 + 小程序</div>
+            </div>
+          </div>
+          <p class="review-body">政治的考点背诵免费开放很良心，易混辨析和错误说法能一键遮住答案自测，碎片时间就能过一遍。</p>
+        </article>
+        <article class="review" aria-hidden="true">
+          <div class="review-head">
+            <span class="review-avatar sky">赵</span>
+            <div class="review-who">
+              <div class="review-name">赵同学</div>
+              <div class="review-meta">教招 / 教资 · 猴哥题海</div>
+            </div>
+          </div>
+          <p class="review-body">白天在平板网页版刷模拟卷看长题干，晚上宿舍熄灯切深色模式用手机继续刷，进度和错题完全同步。</p>
+        </article>
+        <article class="review" aria-hidden="true">
+          <div class="review-head">
+            <span class="review-avatar">宋</span>
+            <div class="review-who">
+              <div class="review-name">宋同学</div>
+              <div class="review-meta">二战考研 · 电脑网页版</div>
+            </div>
+          </div>
+          <p class="review-body">最实用的是按题库一键导出错题 Word，打印出来用荧光笔复盘，比自己一道道截图整理省太多时间。</p>
+        </article>
+      </div>
       </div>
     </div>
   </section>
@@ -517,7 +755,7 @@ footer a:hover { color: var(--ink); }
       <div class="contact">
         <div>
           <h2>开通模块或遇到问题，直接找客服</h2>
-          <p>添加客服微信，备注「刷题」</p>
+          <p>考研或教招题库咨询，添加客服微信并备注「刷题」</p>
         </div>
         <div class="wechat">
           <span>微信号 <b id="wx">monkeys29</b></span>
@@ -530,7 +768,7 @@ footer a:hover { color: var(--ink); }
 
 <footer>
   <div class="wrap">
-    <div>© <span id="year">2026</span> 柠檬题海 · <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">鄂ICP备2024066684号-9</a></div>
+    <div>© <span id="year">2026</span> 柠檬题海 · 猴哥题海 · <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">鄂ICP备2024066684号-9</a></div>
     <nav>
       <a href="https://app.lemonsxu.top/pages/doc/index?key=agreement">用户协议</a>
       <a href="https://app.lemonsxu.top/pages/doc/index?key=privacy">隐私政策</a>
