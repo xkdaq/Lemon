@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { confirmModal } from '@/utils/modal'
-import { computed, reactive, ref } from 'vue'
+import { computed, getCurrentInstance, reactive, ref } from 'vue'
 import { onLoad, onShow, onUnload } from '@dcloudio/uni-app'
 import * as api from '@/api/practice'
 import { Mode, QType, isPracticeLike, modeByName, modeLabel, qTypeLabel, type QuestionItem, type Session } from '@/api/practice'
@@ -20,6 +20,7 @@ import { usePageTheme } from '@/utils/settings'
 
 /** 小程序：页面配色（深浅色 / 后台配色），见 utils/settings.ts */
 const themeStyle = usePageTheme()
+const instance = getCurrentInstance()
 
 /**
  * 做题页。三种模式共用：
@@ -68,17 +69,50 @@ function clampMaterial(h: number) {
   return Math.min(MATERIAL_MAX, Math.max(MATERIAL_MIN, Math.round(h)))
 }
 const materialHeight = ref(clampMaterial(Number(uni.getStorageSync(MATERIAL_HEIGHT_KEY)) || windowHeight * 0.4))
+/** 材料框上下内边距（28rpx + 60rpx）：框的 max-height 只管内容区，量出来的高度要减掉它 */
+const MATERIAL_PAD = uni.upx2px(88)
+
+/*
+ * 拖动把手调材料框高度。
+ * - 小程序：拖动全在视图层的 WXS 里做（下面 <script module="materialDrag">），每一下不用经过逻辑层、不触发页面重新渲染，
+ *   真机上才跟手；松手时这里量一下框的实际高度，记下来
+ * - 网页端：页面和脚本在同一个线程，直接改 materialHeight
+ * 两边都从框「实际显示的高度」开始拖，最高只到材料本身的高度：以前存的高度比材料还高时，往回拖要先拖过多出来的那段才有反应，像卡住了
+ */
 let dragStartY = 0
 let dragStartHeight = 0
+let dragMax = MATERIAL_MAX
 function onHandleStart(e: TouchEvent) {
   dragStartY = e.touches[0].clientY
   dragStartHeight = materialHeight.value
+  dragMax = MATERIAL_MAX
+  // #ifdef H5
+  const box = document.querySelector<HTMLElement>('.practice .material')
+  const inner = document.querySelector<HTMLElement>('.practice .material-inner')
+  if (box && inner) {
+    dragMax = Math.max(MATERIAL_MIN, Math.min(MATERIAL_MAX, inner.getBoundingClientRect().height))
+    dragStartHeight = Math.min(dragMax, box.getBoundingClientRect().height - MATERIAL_PAD)
+  }
+  // #endif
 }
 function onHandleMove(e: TouchEvent) {
-  materialHeight.value = clampMaterial(dragStartHeight + e.touches[0].clientY - dragStartY)
+  materialHeight.value = Math.min(dragMax, clampMaterial(dragStartHeight + e.touches[0].clientY - dragStartY))
 }
 function onHandleEnd() {
   uni.setStorageSync(MATERIAL_HEIGHT_KEY, materialHeight.value)
+}
+/**
+ * 小程序：WXS 拖完松手，读框现在的 max-height（WXS 拖动时改的就是它）同步回 materialHeight 并存起来，
+ * 不同步的话下次重新渲染会把高度改回去。只点一下没拖时 max-height 没变，什么也不做
+ */
+function onWxsDragEnd() {
+  uni.createSelectorQuery().in(instance?.proxy).select('.material').fields({ computedStyle: ['max-height', 'maxHeight'] }, (r) => {
+    const style = (r ?? {}) as Record<string, string>
+    const h = parseFloat(style['max-height'] ?? style.maxHeight)
+    if (!h || Math.round(h) === materialHeight.value) return
+    materialHeight.value = clampMaterial(h)
+    uni.setStorageSync(MATERIAL_HEIGHT_KEY, materialHeight.value)
+  }).exec()
 }
 const myAnswer = computed(() => session.value?.answers[String(currentId.value)])
 /** 背诵题：主观题没有参考答案，题干本身就是要背的内容（考试未交卷时拿不到解析，不按背诵题处理） */
@@ -578,17 +612,37 @@ function onTouchEnd(e: TouchEvent) {
         -->
         <template v-if="stemParts.material">
           <view :key="stemParts.key" class="material" :style="{ maxHeight: materialHeight + 'px' }">
-            <rich-text :nodes="renderHtml(stemParts.material)" />
+            <view class="material-inner"><rich-text :nodes="renderHtml(stemParts.material)" /></view>
           </view>
+          <!-- #ifdef MP-WEIXIN -->
+          <!-- 小程序：按下、拖动交给视图层 WXS（materialDrag），松手回到逻辑层记下高度 -->
+          <view
+            v-if="stemParts.long"
+            class="sheet-edge draggable"
+            :data-h="materialHeight"
+            :data-min="MATERIAL_MIN"
+            :data-max="MATERIAL_MAX"
+            :data-pad="MATERIAL_PAD"
+            @touchstart="materialDrag.start"
+            @touchmove="materialDrag.move"
+            @touchend.stop="onWxsDragEnd"
+            @touchcancel.stop="onWxsDragEnd"
+          >
+            <view class="grip"><text class="grip-arrow">⇅</text><view class="grip-lines"><view /><view /><view /></view></view>
+          </view>
+          <!-- #endif -->
+          <!-- #ifndef MP-WEIXIN -->
           <view
             v-if="stemParts.long"
             class="sheet-edge draggable"
             @touchstart.stop="onHandleStart"
             @touchmove.stop.prevent="onHandleMove"
             @touchend.stop="onHandleEnd"
+            @touchcancel.stop="onHandleEnd"
           >
             <view class="grip"><text class="grip-arrow">⇅</text><view class="grip-lines"><view /><view /><view /></view></view>
           </view>
+          <!-- #endif -->
           <view v-else class="sheet-edge" />
         </template>
         <view class="q-head">
@@ -761,6 +815,51 @@ function onTouchEnd(e: TouchEvent) {
   </view>
 </template>
 
+<!--
+  小程序材料框把手的拖动：在视图层直接改框的 max-height，不经过逻辑层、不重新渲染页面，真机上才跟手。
+  只能写 ES5（WXS）；return false = 阻止冒泡和页面滚动。
+  起点取框「实际显示的高度」，上限取材料本身的高度：存下来的高度比材料还高时，往回拖不会先空拖一段
+-->
+<script module="materialDrag" lang="wxs">
+function num(v, d) {
+  var n = parseFloat(v)
+  return isNaN(n) ? d : n
+}
+function start(e, ins) {
+  var ds = e.currentTarget.dataset
+  var min = num(ds.min, 80)
+  var max = num(ds.max, 600)
+  var pad = num(ds.pad, 0)
+  var h = num(ds.h, min)
+  var box = ins.selectComponent('.material')
+  var inner = ins.selectComponent('.material-inner')
+  if (box && box.getBoundingClientRect) {
+    var r = box.getBoundingClientRect()
+    if (r && r.height) h = r.height - pad
+  }
+  if (inner && inner.getBoundingClientRect) {
+    var ir = inner.getBoundingClientRect()
+    if (ir && ir.height) max = Math.max(min, Math.min(max, ir.height))
+  }
+  var st = ins.getState()
+  st.y = e.touches[0].clientY
+  st.h = Math.min(h, max)
+  st.min = min
+  st.max = max
+  return false
+}
+function move(e, ins) {
+  var st = ins.getState()
+  if (typeof st.y !== 'number') return false
+  var h = Math.round(st.h + e.touches[0].clientY - st.y)
+  h = Math.max(st.min, Math.min(st.max, h))
+  var box = ins.selectComponent('.material')
+  if (box) box.setStyle({ 'max-height': h + 'px' })
+  return false
+}
+module.exports = { start: start, move: move }
+</script>
+
 <style lang="scss" scoped>
 .practice {
   min-height: 100vh;
@@ -854,6 +953,7 @@ function onTouchEnd(e: TouchEvent) {
 }
 /* 材料：铺满卡片顶部（抵掉卡片内边距），浅底当底层；底部多留出被面板压住的那一截，滚到底能看全 */
 .material {
+  box-sizing: content-box;
   margin: -28rpx -32rpx 0;
   padding: 28rpx 32rpx 60rpx;
   overflow-y: auto;
