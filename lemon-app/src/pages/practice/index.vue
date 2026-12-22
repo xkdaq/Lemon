@@ -522,25 +522,29 @@ function onTouchEnd(e: TouchEvent) {
     <view class="question-wrap" @touchstart="onTouchStart" @touchend="onTouchEnd">
       <view v-if="current?.deleted" class="card muted">该题已被删除</view>
       <view v-else-if="current" class="card question">
-        <view class="q-head">
-          <text class="q-type">{{ qTypeLabel[current.type] }}</text>
-          <text v-if="mode === Mode.EXAM && current.score" class="muted">{{ current.score }} 分</text>
-        </view>
-        <!-- 材料题：材料限高、在框内滚动，拖把手调高度；key 随材料变化，换材料时滚回顶部，同一材料的几道小题之间保留阅读位置 -->
+        <!--
+          材料题：材料铺在卡片顶部当底层，限高、在框内滚动；下面的题目做成一块带阴影的面板压在材料底边上，
+          面板顶部的把手上下拖可调材料高度。key 随材料变化，换材料时滚回顶部，同一材料的几道小题之间保留阅读位置
+        -->
         <template v-if="stemParts.material">
           <view :key="stemParts.key" class="material" :style="{ maxHeight: materialHeight + 'px' }">
             <rich-text :nodes="renderHtml(stemParts.material)" />
           </view>
           <view
             v-if="stemParts.long"
-            class="material-handle"
+            class="sheet-edge draggable"
             @touchstart.stop="onHandleStart"
             @touchmove.stop.prevent="onHandleMove"
             @touchend.stop="onHandleEnd"
           >
-            <view class="material-grip"><text class="grip-arrow">⇅</text><text>拖动调整材料高度</text></view>
+            <view class="grip"><text class="grip-arrow">⇅</text><view class="grip-lines"><view /><view /><view /></view></view>
           </view>
+          <view v-else class="sheet-edge" />
         </template>
+        <view class="q-head">
+          <text class="q-type">{{ qTypeLabel[current.type] }}</text>
+          <text v-if="mode === Mode.EXAM && current.score" class="muted">{{ current.score }} 分</text>
+        </view>
         <rich-text class="stem" :nodes="renderHtml(stemParts.body)" />
 
         <!-- 客观题选项 -->
@@ -772,38 +776,61 @@ function onTouchEnd(e: TouchEvent) {
   line-height: 1.72;
   color: $lemon-text;
 }
+/* 材料：铺满卡片顶部（抵掉卡片内边距），浅底当底层；底部多留出被面板压住的那一截，滚到底能看全 */
 .material {
+  margin: -28rpx -32rpx 0;
+  padding: 28rpx 32rpx 60rpx;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding: 20rpx 24rpx;
   background: $lemon-bg;
-  border-left: 6rpx solid $lemon-primary;
-  border-radius: 12rpx;
+  border-radius: $lemon-radius $lemon-radius 0 0;
   font-size: calc(28rpx * var(--fs, 1));
   line-height: 1.7;
   color: $lemon-text;
 }
-.material + .stem {
-  margin-top: 24rpx;
+/* 题目面板的上沿：圆角 + 向上的阴影，压住材料底边，看起来题目在材料上面一层 */
+.sheet-edge {
+  position: relative;
+  z-index: 1;
+  height: 36rpx;
+  margin: -36rpx -32rpx 0;
+  background: $lemon-surface;
+  border-radius: 36rpx 36rpx 0 0;
+  box-shadow: 0 -12rpx 28rpx rgba(0, 0, 0, 0.1);
 }
-/* 把手整行都能拖，热区比看到的胶囊大 */
-.material-handle {
-  display: flex;
-  justify-content: center;
-  padding: 14rpx 0 18rpx;
+/* 能拖时整条上沿都是热区，把手标签从上沿中间凸出来 */
+.sheet-edge.draggable {
+  height: 52rpx;
+  margin-top: -52rpx;
 }
-.material-grip {
+.grip {
+  position: absolute;
+  left: 50%;
+  top: -26rpx;
+  transform: translateX(-50%);
   display: flex;
   align-items: center;
-  gap: 8rpx;
-  padding: 6rpx 22rpx;
-  border-radius: 999rpx;
-  background: $lemon-subtle;
-  font-size: 22rpx;
+  gap: 10rpx;
+  padding: 8rpx 24rpx 4rpx;
+  background: $lemon-surface;
+  border-radius: 20rpx 20rpx 0 0;
+  box-shadow: 0 -8rpx 16rpx rgba(0, 0, 0, 0.08);
   color: $lemon-muted;
 }
 .grip-arrow {
-  font-size: 26rpx;
+  font-size: 30rpx;
+  line-height: 1;
+}
+.grip-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+.grip-lines view {
+  width: 26rpx;
+  height: 3rpx;
+  border-radius: 2rpx;
+  background: $lemon-muted;
 }
 .options {
   margin-top: 30rpx;
