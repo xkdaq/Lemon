@@ -13,7 +13,7 @@ RUN ./mvnw -q -B package -DskipTests && cp target/lemon-server-*.jar /app.jar
 FROM eclipse-temurin:17-jre
 ENV TZ=Asia/Shanghai \
     SPRING_PROFILES_ACTIVE=prod \
-    JAVA_OPTS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
+    JAVA_OPTS="-XX:MaxRAMPercentage=50 -XX:InitialRAMPercentage=12.5 -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError"
 RUN groupadd --system lemon && useradd --system --gid lemon --home /app lemon \
     && mkdir -p /data/uploads && chown -R lemon:lemon /data
 WORKDIR /app

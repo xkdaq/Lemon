@@ -23,7 +23,8 @@ services:
       MYSQL_USER: lemon
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?请在 .env 设置 MYSQL_PASSWORD}
       TZ: Asia/Shanghai
-    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    # 省内存：关 performance_schema（约 235M）、日志缓冲 64M→16M、内存临时表上限 1G→128M；慢 SQL 改看慢查询日志（超过 1 秒）
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --performance-schema=OFF --innodb-log-buffer-size=16M --temptable-max-ram=128M --slow-query-log=ON --long-query-time=1
     volumes:
       - mysql-data:/var/lib/mysql
     healthcheck:
@@ -70,8 +71,9 @@ services:
       SMS_SPUG_MINUTES: ${SMS_SPUG_MINUTES:-}
       WX_APPID: ${WX_APPID:-}
       WX_SECRET: ${WX_SECRET:-}
-      # 堆内存按容器内存上限（SERVER_MEM_LIMIT）的 75% 计算；不设上限时会按整台机器算，多个品牌会把内存吃满
-      JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError}
+      # 堆内存按容器内存上限（SERVER_MEM_LIMIT）算：最大 50%、初始 12.5%（1g 时为 512M / 128M），另一半留给元空间、线程等堆外内存；
+      # 不设上限时会按整台机器算，多个品牌会把内存吃满。SerialGC 比 G1 省内存，空闲时堆能缩回去
+      JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=50 -XX:InitialRAMPercentage=12.5 -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError}
     volumes:
       - uploads:/data/uploads
     depends_on:
