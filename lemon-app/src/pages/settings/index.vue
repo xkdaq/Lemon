@@ -2,14 +2,17 @@
 import { ref } from 'vue'
 import { isLoggedIn } from '@/utils/auth'
 import { openDocument, type DocKey } from '@/api/site'
-import { FONT_SCALES, getAutoNext, getFontScale, getTheme, setAutoNext, setFontScale, setTheme, type ThemeMode } from '@/utils/settings'
+import {
+  FONT_SCALES, getAutoNext, getFontScale, getLongPressExclude, getTheme,
+  setAutoNext, setFontScale, setLongPressExclude, setTheme, type ThemeMode,
+} from '@/utils/settings'
 import { usePageTheme } from '@/utils/settings'
 
 /** 小程序：页面配色（深浅色 / 后台配色），见 utils/settings.ts */
 const themeStyle = usePageTheme()
 
 /**
- * 设置：外观（主题：跟随系统 / 浅色 / 深色）、做题（字号、答对自动下一题）、数据（清除做题记录）、关于（意见反馈、联系客服、用户协议、隐私政策）。
+ * 设置：外观（主题：跟随系统 / 浅色 / 深色）、做题（字号、答对自动下一题、多选题长按排除选项）、数据（清除做题记录）、关于（意见反馈、联系客服、用户协议、隐私政策）。
  * 账号相关（昵称、密码）在「我的 → 个人信息」。
  */
 const THEMES: { value: ThemeMode; label: string }[] = [
@@ -21,6 +24,7 @@ const THEMES: { value: ThemeMode; label: string }[] = [
 const theme = ref<ThemeMode>(getTheme())
 const fontScale = ref(getFontScale())
 const autoNext = ref(getAutoNext())
+const longPressExclude = ref(getLongPressExclude())
 
 function pickTheme(v: ThemeMode) {
   theme.value = v
@@ -35,6 +39,11 @@ function pickFont(v: number) {
 function toggleAutoNext() {
   autoNext.value = !autoNext.value
   setAutoNext(autoNext.value)
+}
+
+function toggleLongPressExclude() {
+  longPressExclude.value = !longPressExclude.value
+  setLongPressExclude(longPressExclude.value)
 }
 
 function openDoc(key: DocKey) {
@@ -86,6 +95,13 @@ function openRecords() {
         <view class="grow label">答对自动下一题</view>
         <view class="switch" :class="{ on: autoNext }"><view class="knob" /></view>
       </view>
+      <view class="list-row" @click="toggleLongPressExclude">
+        <view class="grow">
+          <view class="label">多选题长按排除选项</view>
+          <view class="sub">练习时长按选项变灰，再长按恢复</view>
+        </view>
+        <view class="switch" :class="{ on: longPressExclude }"><view class="knob" /></view>
+      </view>
     </view>
 
     <view class="section-label">数据</view>
@@ -128,6 +144,11 @@ function openRecords() {
 }
 .label {
   font-size: 30rpx;
+}
+.sub {
+  margin-top: 4rpx;
+  font-size: 23rpx;
+  color: $lemon-muted-light;
 }
 
 /* 紧凑分段选择器：放在行右侧 */

@@ -7,7 +7,7 @@ import { Mode, QType, isPracticeLike, modeByName, modeLabel, qTypeLabel, type Qu
 import { startPractice as startCollectionPractice, type Kind } from '@/api/collection'
 import { formatSeconds, renderHtml, splitMaterial } from '@/utils/html'
 import { isLoggedIn } from '@/utils/auth'
-import { getAutoNext, getFontScale } from '@/utils/settings'
+import { getAutoNext, getFontScale, getLongPressExclude } from '@/utils/settings'
 import { ApiError, NEED_ACTIVATION } from '@/utils/request'
 import { goActivate } from '@/utils/access'
 import { showActivation } from '@/utils/features'
@@ -32,6 +32,8 @@ const CHUNK = 20
 /** 设置里的做题字号（题干、选项、解析按比例放大） */
 const fontScale = getFontScale()
 const autoNext = getAutoNext()
+/** 设置里的「多选题长按排除选项」，默认关 */
+const longPressExclude = getLongPressExclude()
 
 const session = ref<Session>()
 const questions = reactive<Record<number, QuestionItem>>({})
@@ -200,6 +202,7 @@ async function goTo(i: number) {
   await ensureLoaded(i)
   index.value = i
   showReference.value = false
+  longPressed = false
   // 考试：恢复已保存的草稿；练习：恢复已提交的答案（用于高亮）
   selection.value = (myAnswer.value?.a ?? '').split('').filter((c) => /[A-Z]/.test(c))
   shownAt = Date.now()
@@ -314,6 +317,14 @@ function onTapOption(key: string) {
   if (!q || readonly.value || mode.value === Mode.RECITE || submitting.value) {
     return
   }
+  if (longPressed) {
+    longPressed = false // 长按排除后松手，H5 可能还会补一次点击，忽略
+    if (canExclude.value) return
+  }
+  if (isExcluded(key)) {
+    uni.showToast({ title: '已排除，长按可恢复', icon: 'none' })
+    return
+  }
   if (mode.value === Mode.EXAM) {
     selection.value = q.type === QType.MULTIPLE ? toggle(selection.value, key) : [key]
     saveExamDraft()
@@ -374,6 +385,41 @@ function saveExamDraft() {
   }).catch(() => undefined)
 }
 
+// ==================== 多选题长按排除 ====================
+
+/**
+ * 练习时（错题重练、收藏练习、打卡也算）多选题还没交答案时，长按选项变灰表示排除，再长按恢复；
+ * 设置里开了才有。排除的选项点了不选中，交了答案后按正常对错显示。每道题各记各的，只在内存里。
+ */
+const canExclude = computed(() => longPressExclude && current.value?.type === QType.MULTIPLE
+  && isPracticeLike(mode.value) && !readonly.value && !myAnswer.value)
+const excluded = reactive<Record<number, string[]>>({})
+/** 刚长按过：松手后那次点击不算选择 */
+let longPressed = false
+
+/** 每次按下选项先清掉上一次长按的标记（小程序长按后不会有点击来清它） */
+function onOptionPress() {
+  longPressed = false
+}
+
+function isExcluded(key: string) {
+  return canExclude.value && !!excluded[currentId.value]?.includes(key)
+}
+
+function toggleExclude(key: string) {
+  if (!canExclude.value) return
+  longPressed = true
+  const id = currentId.value
+  const list = excluded[id] ?? []
+  if (list.includes(key)) {
+    excluded[id] = list.filter((k) => k !== key)
+  } else {
+    excluded[id] = [...list, key]
+    selection.value = selection.value.filter((k) => k !== key)
+  }
+  uni.vibrateShort?.({ fail: () => undefined })
+}
+
 // ==================== 选项样式 ====================
 
 function optionClass(key: string) {
@@ -386,6 +432,7 @@ function optionClass(key: string) {
     if (mine.includes(key) || selection.value.includes(key)) return 'is-wrong'
     return ''
   }
+  if (isExcluded(key)) return 'is-excluded'
   return selection.value.includes(key) ? 'is-selected' : ''
 }
 
@@ -551,7 +598,25 @@ function onTouchEnd(e: TouchEvent) {
         <rich-text class="stem" :nodes="renderHtml(stemParts.body)" />
 
         <!-- 客观题选项 -->
-        <view v-if="current.type !== QType.SUBJECTIVE" class="options">
+        <!--
+          多选题能长按排除时，选项多绑长按：小程序绑了 longpress 后按久了松手不再触发点击，
+          所以不能排除时用不绑长按的那份，免得按得慢一点就选不上
+        -->
+        <view v-if="current.type !== QType.SUBJECTIVE && canExclude" class="options">
+          <view
+            v-for="o in current.options"
+            :key="o.key"
+            class="option excludable"
+            :class="optionClass(o.key)"
+            @touchstart="onOptionPress"
+            @longpress="toggleExclude(o.key)"
+            @click="onTapOption(o.key)"
+          >
+            <text class="option-key">{{ o.key }}</text>
+            <text class="option-content">{{ o.content }}</text>
+          </view>
+        </view>
+        <view v-else-if="current.type !== QType.SUBJECTIVE" class="options">
           <view
             v-for="o in current.options"
             :key="o.key"
@@ -889,6 +954,16 @@ function onTouchEnd(e: TouchEvent) {
 .option.is-selected .option-key {
   background: $lemon-btn-bg;
   color: $lemon-btn-fg;
+}
+/* 能长按排除时：长按不要选中文字、不要弹系统菜单 */
+.option.excludable {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+/* 长按排除的选项变灰 */
+.option.is-excluded {
+  opacity: 0.35;
 }
 .option.is-correct {
   border-color: transparent;

@@ -1,5 +1,5 @@
 /**
- * 本机设置（存在本地，不同步到服务器）：主题（浅色 / 深色）、做题字号、答对自动下一题。
+ * 本机设置（存在本地，不同步到服务器）：主题（浅色 / 深色）、做题字号、答对自动下一题、多选题长按排除选项。
  * 配色本身由管理后台设定，见 utils/theme.ts
  */
 import { computed, ref } from 'vue'
@@ -11,6 +11,7 @@ export type ThemeMode = 'system' | 'light' | 'dark'
 const THEME_KEY = 'lemon_theme'
 const FONT_KEY = 'lemon_font_scale'
 const AUTO_NEXT_KEY = 'lemon_auto_next'
+const EXCLUDE_KEY = 'lemon_long_press_exclude'
 
 export const FONT_SCALES = [
   { value: 0.9, label: '小' },
@@ -128,4 +129,13 @@ export function getAutoNext(): boolean {
 
 export function setAutoNext(on: boolean) {
   uni.setStorageSync(AUTO_NEXT_KEY, on ? 'on' : 'off')
+}
+
+/** 练习时多选题长按选项排除（变灰），再长按恢复；默认关 */
+export function getLongPressExclude(): boolean {
+  return uni.getStorageSync(EXCLUDE_KEY) === 'on'
+}
+
+export function setLongPressExclude(on: boolean) {
+  uni.setStorageSync(EXCLUDE_KEY, on ? 'on' : 'off')
 }
