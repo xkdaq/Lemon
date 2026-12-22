@@ -7,3 +7,7 @@ docker-compose.override.yml
 
 # 各品牌的 env 文件（含密码）
 brands/*.env
+
+# 备份传 OSS 用的配置（含 AccessKey）
+backup.env
+ossutil.cfg
