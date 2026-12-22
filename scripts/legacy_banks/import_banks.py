@@ -2,6 +2,7 @@
 把 convert.py 转好的题库导入线上：按 <工作目录>/out/plan.json 里每个题库的模块 / 分类建题库 → 导入题目 → 核对数量。
 运行：python3 -I import_banks.py <工作目录>   （会提示输入后台 admin 密码，输入时不显示）
 可重复运行：题库已存在且有题目就跳过，不会重复导入。
+plan.json 里带 resumeFiles 的条目：题库已存在时只导这几个文件（上次有文件被整份拒绝、修好后续导）。
 plan.json 里带 appendTo（线上题库 id）+ appendChapter 的条目只往已有题库追加这个新章节，章节已存在就跳过。
 plan 用到线上没有的模块时，在 out/modules.json 写它的设置（name、sort、free、singleScore、multiScore、status），
 脚本先建成下架、全部导完再按设置上架；分类不存在会自动新建。
@@ -67,10 +68,7 @@ for mid in modules.values():
 ok = True
 for b in json.load(open(os.path.join(OUT, 'plan.json'))):
     module_id = modules[b['module']]
-    if b['category'] and (module_id, b['category']) not in cat_ids:
-        cat_ids[(module_id, b['category'])] = call('POST', '/categories', {'moduleId': module_id, 'name': b['category'], 'status': 1}, token)
-        print(f'已新建分类「{b["module"]} / {b["category"]}」')
-    category_id = cat_ids[(module_id, b['category'])] if b['category'] else None
+    have = 0
     if b.get('appendTo'):
         # 老后台给已迁移的题库加了新章节：只把新章节导入线上已有的题库（导入时按章节名匹配，同名章节已存在就跳过）
         bank_id = b['appendTo']
@@ -82,16 +80,25 @@ for b in json.load(open(os.path.join(OUT, 'plan.json'))):
     elif (module_id, b['name']) in existing:
         bank = existing[(module_id, b['name'])]
         bank_id = bank['id']
-        if (bank.get('questionCount') or 0) > 0:
-            print(f'跳过  {b["name"]}：已存在且有 {bank["questionCount"]} 题')
+        have = bank.get('questionCount') or 0
+        if b.get('resumeFiles'):
+            # 上次有文件没导进去（整份文件被拒）：修好后只导剩下的文件，已导入的题保留
+            print(f'续导  {b["name"]}（id={bank_id}，已有 {have} 题）：{", ".join(b["resumeFiles"])}')
+        elif have > 0:
+            print(f'跳过  {b["name"]}：已存在且有 {have} 题')
             continue
     else:
+        # 分类只在新建题库时用；追加章节不碰分类（后台分类改过名时，按旧名会误建一个空分类）
+        if b['category'] and (module_id, b['category']) not in cat_ids:
+            cat_ids[(module_id, b['category'])] = call('POST', '/categories', {'moduleId': module_id, 'name': b['category'], 'status': 1}, token)
+            print(f'已新建分类「{b["module"]} / {b["category"]}」')
+        category_id = cat_ids[(module_id, b['category'])] if b['category'] else None
         bank_id = call('POST', '/banks', {'moduleId': module_id, 'categoryId': category_id, 'name': b['name'],
                                           'type': b['type'], 'cover': '', 'intro': '', 'sort': b['sort'], 'status': 1}, token)
         where = b['module'] + (' / ' + b['category'] if b['category'] else '')
         print(f'已新建题库「{b["name"]}」（id={bank_id}，{where}）')
-    imported, errors = 0, []
-    for f in b['files']:
+    imported, errors = (have if b.get('resumeFiles') else 0), []
+    for f in b.get('resumeFiles') or b['files']:
         r = upload(os.path.join(OUT, f), token, bank_id)
         imported += r['imported']
         errors += [f'第{e["row"]}行 {e["message"]}' for e in r['errors']]
