@@ -58,6 +58,9 @@ public class SysConfigService {
     public static final String AI_PRICE_OUTPUT = "ai.price_output";
     /** 短信单价（元 / 条），数据统计估算短信费用用；留空 = 没填 */
     public static final String SMS_PRICE = "sms.price";
+    /** 短信剩余条数（管理员按 Spug 余量填，每成功发一条减 1；留空 = 不统计）、降到多少条时飞书告警 */
+    public static final String SMS_REMAINING = "sms.remaining";
+    public static final String SMS_ALERT_THRESHOLD = "sms.alert_threshold";
     /** 密钥类参数：列表里只返回后 4 位，管理端只能覆盖、不能读出原值 */
     private static final java.util.Set<String> SECRET_KEYS = java.util.Set.of(WX_SECRET, XPAY_APP_KEY, XPAY_SANDBOX_APP_KEY,
             WX_MSG_AES_KEY, AI_API_KEY);
@@ -103,7 +106,9 @@ public class SysConfigService {
             Map.entry(AI_PRICE_INPUT_MISS, new Rule(v -> v.matches(PRICE), PRICE_HINT)),
             Map.entry(AI_PRICE_OUTPUT, new Rule(v -> v.matches(PRICE), PRICE_HINT)),
             Map.entry(SMS_PRICE, new Rule(v -> v.isEmpty() || v.matches("^(0|[1-9][0-9]?)(\\.[0-9]{1,4})?$"),
-                    "请填写每条短信的价格（元），如 0.05；留空表示不算费用")));
+                    "请填写每条短信的价格（元），如 0.05；留空表示不算费用")),
+            Map.entry(SMS_REMAINING, new Rule(v -> v.matches("^(0|[1-9][0-9]{0,7})?$"), "请填写剩余条数（整数），如 2000；留空表示不统计")),
+            Map.entry(SMS_ALERT_THRESHOLD, new Rule(v -> v.matches("^(0|[1-9][0-9]{0,5})$"), "请填写 0~999999 的整数，如 100")));
 
     private final SysConfigMapper mapper;
 

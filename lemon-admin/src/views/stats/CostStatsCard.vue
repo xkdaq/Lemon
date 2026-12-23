@@ -42,6 +42,18 @@ const tiles = computed(() => {
   })
 })
 
+/** 短信剩余：按所选区间的日均条数估算还能用几天 */
+const remaining = computed(() => {
+  const s = stats.value
+  if (!s || s.smsRemaining == null) return null
+  const perDay = s.period.sms / days.value
+  return {
+    count: s.smsRemaining,
+    low: s.smsRemaining <= s.smsAlertThreshold,
+    daysLeft: perDay > 0 ? Math.floor(s.smsRemaining / perDay) : null,
+  }
+})
+
 const list = computed(() => stats.value?.days ?? [])
 const labels = computed(() => list.value.map((d) => d.date))
 /** 折线图刻度是整数：每天合计都不到 5 元时按「分」画，免得贴着 0 */
@@ -82,6 +94,24 @@ const rows = computed(() => [...list.value].reverse())
             <span>AI 解析 {{ t.ai }}</span>
             <span>短信 <template v-if="t.sms">{{ t.sms }} · </template>{{ t.smsCount.toLocaleString() }} 条</span>
           </div>
+        </div>
+        <div v-if="stats" class="tile" :class="{ low: remaining?.low }">
+          <div class="tile-label">短信剩余</div>
+          <template v-if="remaining">
+            <div class="tile-value">{{ remaining.count.toLocaleString() }} 条</div>
+            <div class="tile-sub">
+              <span v-if="remaining.daysLeft != null">按近 {{ days }} 天用量约够 {{ remaining.daysLeft }} 天</span>
+              <span>降到 {{ stats.smsAlertThreshold }} 条时飞书告警</span>
+            </div>
+          </template>
+          <template v-else>
+            <div class="tile-value muted-value">没填</div>
+            <div class="tile-sub">
+              <span>在「系统参数」填 sms.remaining 后，每发一条自动减 1
+                <el-button link type="primary" size="small" @click="router.push({ name: 'configs' })">去填写</el-button>
+              </span>
+            </div>
+          </template>
         </div>
       </div>
       <div class="chart-box">
@@ -140,6 +170,16 @@ const rows = computed(() => [...list.value].reverse())
   border: 1px solid var(--admin-border);
   border-radius: 10px;
   padding: 12px 16px;
+}
+.tile.low {
+  background: var(--el-color-danger-light-9);
+  border-color: var(--el-color-danger-light-7);
+}
+.tile.low .tile-value {
+  color: var(--el-color-danger);
+}
+.muted-value {
+  color: var(--admin-secondary) !important;
 }
 .tile-label {
   color: var(--admin-secondary);

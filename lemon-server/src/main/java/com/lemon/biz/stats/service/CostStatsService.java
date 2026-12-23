@@ -41,11 +41,13 @@ public class CostStatsService {
     }
 
     /**
-     * @param smsPrice 短信单价（元 / 条），没填为 null
-     * @param period   近 N 天合计（和 days 同一区间）
+     * @param smsPrice          短信单价（元 / 条），没填为 null
+     * @param smsRemaining      短信剩余条数（系统参数 sms.remaining，每成功发一条减 1），没填为 null
+     * @param smsAlertThreshold 剩余降到多少条时飞书告警
+     * @param period            近 N 天合计（和 days 同一区间）
      */
-    public record CostStats(BigDecimal smsPrice, CostSum today, CostSum month, CostSum period, CostSum total,
-                            List<CostDay> days) {
+    public record CostStats(BigDecimal smsPrice, Long smsRemaining, int smsAlertThreshold,
+                            CostSum today, CostSum month, CostSum period, CostSum total, List<CostDay> days) {
     }
 
     public CostStats stats(int days) {
@@ -68,7 +70,8 @@ public class CostStatsService {
             periodAi = periodAi.add(cost);
             periodSms += count;
         }
-        return new CostStats(smsPrice(), sum(today.atStartOfDay()), sum(today.withDayOfMonth(1).atStartOfDay()),
+        return new CostStats(smsPrice(), smsRemaining(), config.getInt(SysConfigService.SMS_ALERT_THRESHOLD, 100),
+                sum(today.atStartOfDay()), sum(today.withDayOfMonth(1).atStartOfDay()),
                 new CostSum(periodAi, periodSms), sum(null), list);
     }
 
@@ -78,6 +81,11 @@ public class CostStatsService {
                 .eq(SmsLog::getStatus, SmsLog.STATUS_OK)
                 .ge(from != null, SmsLog::getCreatedAt, from));
         return new CostSum(aiCallLogMapper.cost(from, null), sms);
+    }
+
+    private Long smsRemaining() {
+        String v = config.getString(SysConfigService.SMS_REMAINING, "").trim();
+        return v.matches("\\d{1,9}") ? Long.valueOf(v) : null;
     }
 
     private BigDecimal smsPrice() {

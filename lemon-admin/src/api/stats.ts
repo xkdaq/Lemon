@@ -37,6 +37,10 @@ export interface CostSum {
 export interface CostStats {
   /** 短信单价（元 / 条），系统参数里没填为 null */
   smsPrice: number | null
+  /** 短信剩余条数（系统参数 sms.remaining，每成功发一条减 1），没填为 null */
+  smsRemaining: number | null
+  /** 剩余降到多少条时飞书告警 */
+  smsAlertThreshold: number
   today: CostSum
   month: CostSum
   /** 近 N 天合计（和 days 同一区间） */

@@ -6,6 +6,7 @@ import com.lemon.common.BizException;
 import java.security.SecureRandom;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Service;
  *   <li>同一手机号 60 秒内只能发一次、每天最多 10 次；同一 IP 每小时最多 20 次（防短信轰炸刷钱）</li>
  * </ul>
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class SmsCodeService {
@@ -31,6 +33,7 @@ public class SmsCodeService {
     private final SpugSmsSender sender;
     private final SmsLogMapper logMapper;
     private final FeishuNotifier notifier;
+    private final SmsQuotaService quota;
 
     /**
      * @param scene SmsLog.SCENE_*，记录用
@@ -56,6 +59,9 @@ public class SmsCodeService {
                             + "\n可能是短信服务余额不足或模板异常，请检查 Spug 控制台和后台「短信记录」");
             redis.delete("sms:cool:" + phone); // 没发出去不占冷却时间
             throw new BizException("短信发送失败，请稍后再试");
+        }
+        if (r.status() == SmsLog.STATUS_OK) {
+            consumeQuota();
         }
         redis.opsForValue().set("sms:code:" + phone, code, CODE_TTL);
         redis.delete("sms:try:" + phone);
@@ -87,6 +93,15 @@ public class SmsCodeService {
         row.setError(r.error() == null ? null : r.error().substring(0, Math.min(255, r.error().length())));
         row.setIp(ip);
         logMapper.insert(row);
+    }
+
+    /** 剩余条数减 1；出错只记日志，不影响用户收验证码 */
+    private void consumeQuota() {
+        try {
+            quota.consume();
+        } catch (Exception e) {
+            log.warn("短信剩余条数扣减失败: {}", e.getMessage());
+        }
     }
 
     /** 计数 +1，首次计数时设置过期时间 */
