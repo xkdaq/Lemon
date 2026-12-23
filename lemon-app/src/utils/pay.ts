@@ -60,6 +60,10 @@ type PayResult = 'paid' | 'pending' | 'cancel'
 
 /** 微信支付失败的提示（-2 取消不提示） */
 function failText(errCode?: number, errMsg?: string) {
+  // iPhone 上 Apple 支付用不了（-15001 INVALID_PLATFORM）：微信版本、系统都够时多半是 Apple ID 不是中国大陆区
+  if (errMsg?.includes('INVALID_PLATFORM')) {
+    return '这台 iPhone 暂时用不了 Apple 支付。请确认 Apple ID 的国家或地区是「中国大陆」（设置 → 顶部名字 → 媒体与购买项目 → 查看账户），并在屏幕使用时间里允许「App 内购买」。也可以用同一账号在安卓手机或 Windows 电脑的微信里购买，买后 iPhone 上同样能用。'
+  }
   const map: Record<number, string> = {
     [-1]: '支付失败，请稍后再试',
     [-4]: '支付被风控拦截，请稍后再试或联系客服',
