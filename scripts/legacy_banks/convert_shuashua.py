@@ -7,7 +7,11 @@ spec.json 是题库清单，每项：
   {"dir": "62", "name": "【27版】CG教基题海（安徽）", "module": "教招", "category": "教招刷题", "sort": 3,
    "type": 1,                                  # 1 科目型（科目=科目列、章节=一级目录、小节=二级目录）；2 试卷型（章节=二级目录即套卷名、小节=题型）
    "courseFrom": "一级目录",                    # 可选，科目型：科目=一级目录、章节=二级目录、小节=题型（时政这类“年份 / 月份”结构）
-   "renameCourse": {"2026年 教育时政": "26年教育时政"},  # 可选，配合 courseFrom：一级目录改成线上的科目名
+   "renameCourse": {"2026年 教育时政": "26年教育时政"},  # 可选：科目改名（courseFrom 时是一级目录，否则是文件名）
+   "chapterFrom": "二级目录",                   # 可选，科目型：科目=文件名、章节=二级目录、小节=题型（一级目录只有一个占位名时用）
+   "chapterMap": {"一级目录/二级目录": "章节名", "一级目录/*": "章节名"},  # 可选：按两级目录直接指定章节名（目录层级错位时用）
+   "chapterOrder": ["章节名", ...],              # 可选：章节按这个顺序排（没列出的排在后面，保持原顺序）
+   "dedupe": true,                              # 可选：同一章里题干、选项、答案完全相同的题只留一道
    "courses": ["教育学", "心理学", ...],        # 科目顺序（= 文件名去掉 .xlsx），决定新系统里科目的排序
    "renameChapter": {"旧章名": "新名字"},       # 可选：修正源文件里写错的章名
    "renameSection": {"旧二级目录": "新名字"},   # 可选：小节最长 32 字，超长的在这里改短
@@ -372,11 +376,15 @@ for spec in json.load(open(SPEC)):
                 notes.append(f'{d} {qid} 选项按 spec 补')
             # 科目 / 章节：科目型默认 科目列 / 一级目录；courseFrom 一级目录 时 一级目录 / 二级目录；试卷型章节是二级目录（套卷名）
             course_name, chapter = course, q['一级目录']
-            if paper:
+            by_type = paper or spec.get('courseFrom') == '一级目录' or spec.get('chapterFrom') == '二级目录'
+            if paper or spec.get('chapterFrom') == '二级目录':
                 chapter = q['二级目录']
             elif spec.get('courseFrom') == '一级目录':
-                course_name = spec.get('renameCourse', {}).get(q['一级目录'], q['一级目录'])
+                course_name = q['一级目录']
                 chapter = q['二级目录']
+            course_name = spec.get('renameCourse', {}).get(course_name, course_name)
+            cmap = spec.get('chapterMap', {})
+            chapter = cmap.get(f"{q['一级目录']}/{q['二级目录']}", cmap.get(f"{q['一级目录']}/*", chapter))
             chapter = spec.get('renameChapter', {}).get(chapter, chapter)
             if 'include' in spec and chapter not in spec['include'].get(course_name, []):
                 continue
@@ -413,10 +421,12 @@ for spec in json.load(open(SPEC)):
                 sys.exit(f'{d} {qid} 未知题型 {t}')
             if qid in spec.get('answers', {}):
                 answer = spec['answers'][qid]
+                if t == '单选' and len(answer) > 1:
+                    t = '多选'
                 notes.append(f'{d} {qid} 答案按 spec 设为 {answer}')
             if t != '主观' and not answer:
                 sys.exit(f'{d} {qid} 缺答案，解析里也找不到，请在 spec 的 answers 里补')
-            if paper or spec.get('courseFrom') == '一级目录':
+            if by_type:
                 section = {'单选': '单选题', '多选': '多选题', '判断': '判断题', '主观': '问答题'}[t]
             else:
                 section = spec.get('renameSection', {}).get(q['二级目录'], q['二级目录'])
@@ -481,6 +491,22 @@ for spec in json.load(open(SPEC)):
         if any(IMG_TAG.search(o) for o in r[5:10]):
             sys.exit(f'{d} 有选项里带图片，选项只能存纯文字：{r[:3]}')
     out_rows = [r for i, r in enumerate(out_rows) if i not in drop]
+    if spec.get('dedupe'):  # 同一章里题干、选项、答案完全相同的题只留第一道（刷刷有的小节把一段题原样重复了一遍）
+        first, keep = set(), []
+        for r in out_rows:
+            k = (r[0], r[1], re.sub(r'\s', '', r[4]), tuple(r[5:11]))
+            if k not in first:
+                first.add(k)
+                keep.append(r)
+        if len(keep) < len(out_rows):
+            notes.append(f'{d} 同一章里重复的题 {len(out_rows) - len(keep)} 道，只留一道')
+        out_rows = keep
+    if spec.get('chapterOrder'):  # 章节按指定顺序排（稳定排序，没列出的排在后面）
+        order = {h: i for i, h in enumerate(spec['chapterOrder'])}
+        unknown = [h for h in order if h not in {r[1] for r in out_rows}]
+        if unknown:
+            sys.exit(f'{d} chapterOrder 里这些章节在源文件里找不到：{unknown}')
+        out_rows.sort(key=lambda r: order.get(r[1], len(order)))
     # 后台导入会整份文件拒收：单选 / 多选至少 2 个选项、答案字母都在选项里
     bad = []
     for r in out_rows:
