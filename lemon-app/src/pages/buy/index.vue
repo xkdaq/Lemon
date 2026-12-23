@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { getPlans, validityText, yuan, type ModulePlans, type Plan } from '@/api/pay'
-import { openDocument } from '@/api/site'
+import { getServiceInfo, openDocument } from '@/api/site'
 import { loadAccess } from '@/utils/access'
 import { isLoggedIn } from '@/utils/auth'
 import { appName, showActivation, showPay } from '@/utils/features'
@@ -102,11 +102,33 @@ async function buy() {
     })
   } catch (e) {
     const msg = e instanceof Error ? e.message : '购买失败，请稍后再试'
-    uni.showModal({ title: '购买失败', content: msg, showCancel: false })
+    if ((e as { needService?: boolean }).needService) await showServiceFail(msg)
+    else uni.showModal({ title: '购买失败', content: msg, showCancel: false })
   } finally {
     paying.value = false
     load()
   }
+}
+
+/** 这台设备付不了：原样显示错误（方便排查），请用户联系客服开通，附上后台配置的客服微信和说明 */
+async function showServiceFail(msg: string) {
+  const info = await getServiceInfo().catch(() => null)
+  const wechat = info?.wechat || ''
+  const lines = [msg, '请联系客服开通。']
+  if (wechat) lines.push(`客服微信：${wechat}`)
+  if (info?.note) lines.push(info.note)
+  uni.showModal({
+    title: '购买失败',
+    content: lines.join('\n'),
+    showCancel: !!wechat,
+    cancelText: '关闭',
+    confirmText: wechat ? '复制微信' : '知道了',
+    success: (r) => {
+      if (r.confirm && wechat) {
+        uni.setClipboardData({ data: wechat, success: () => uni.showToast({ title: '微信号已复制', icon: 'none' }) })
+      }
+    },
+  })
 }
 
 const goActivate = () => uni.redirectTo({ url: `/pages/activate/index${moduleId.value ? `?moduleId=${moduleId.value}` : ''}` })
