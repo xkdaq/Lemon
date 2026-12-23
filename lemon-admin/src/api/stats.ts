@@ -23,21 +23,28 @@ export interface Retention {
   d7: number | null
 }
 
-export interface RankItem {
-  id: number
-  name: string
-  sub: string | null
-  answers: number
-  users: number
-  wrongRate: number | null
+/** 成本：AI 费用（元）和已提交的短信条数；短信费用 = 条数 × smsPrice */
+export interface CostDay {
+  date: string
+  aiCost: number
+  aiCalls: number
+  sms: number
 }
-
-export interface ContentStat {
-  banks: RankItem[]
-  chapters: RankItem[]
-  hardQuestions: RankItem[]
+export interface CostSum {
+  aiCost: number
+  sms: number
+}
+export interface CostStats {
+  /** 短信单价（元 / 条），系统参数里没填为 null */
+  smsPrice: number | null
+  today: CostSum
+  month: CostSum
+  /** 近 N 天合计（和 days 同一区间） */
+  period: CostSum
+  total: CostSum
+  days: CostDay[]
 }
 
 export const getTrend = (days: number) => http.get<DayStat[]>('/stats/trend', { days })
 export const getRetention = (days: number) => http.get<Retention[]>('/stats/retention', { days })
-export const getContent = (days: number) => http.get<ContentStat>('/stats/content', { days })
+export const getCost = (days: number) => http.get<CostStats>('/stats/cost', { days })

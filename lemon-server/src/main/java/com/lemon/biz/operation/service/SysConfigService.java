@@ -56,6 +56,8 @@ public class SysConfigService {
     public static final String AI_PRICE_INPUT_HIT = "ai.price_input_hit";
     public static final String AI_PRICE_INPUT_MISS = "ai.price_input_miss";
     public static final String AI_PRICE_OUTPUT = "ai.price_output";
+    /** 短信单价（元 / 条），数据统计估算短信费用用；留空 = 没填 */
+    public static final String SMS_PRICE = "sms.price";
     /** 密钥类参数：列表里只返回后 4 位，管理端只能覆盖、不能读出原值 */
     private static final java.util.Set<String> SECRET_KEYS = java.util.Set.of(WX_SECRET, XPAY_APP_KEY, XPAY_SANDBOX_APP_KEY,
             WX_MSG_AES_KEY, AI_API_KEY);
@@ -99,7 +101,9 @@ public class SysConfigService {
             Map.entry(AI_DAILY_LIMIT, new Rule(v -> v.matches("^([0-9]|[1-9][0-9]{1,3})$"), "请输入 0~9999 的整数，0 表示不限")),
             Map.entry(AI_PRICE_INPUT_HIT, new Rule(v -> v.matches(PRICE), PRICE_HINT)),
             Map.entry(AI_PRICE_INPUT_MISS, new Rule(v -> v.matches(PRICE), PRICE_HINT)),
-            Map.entry(AI_PRICE_OUTPUT, new Rule(v -> v.matches(PRICE), PRICE_HINT)));
+            Map.entry(AI_PRICE_OUTPUT, new Rule(v -> v.matches(PRICE), PRICE_HINT)),
+            Map.entry(SMS_PRICE, new Rule(v -> v.isEmpty() || v.matches("^(0|[1-9][0-9]?)(\\.[0-9]{1,4})?$"),
+                    "请填写每条短信的价格（元），如 0.05；留空表示不算费用")));
 
     private final SysConfigMapper mapper;
 

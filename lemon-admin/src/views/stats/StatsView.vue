@@ -3,16 +3,15 @@ import { computed, onMounted, ref } from 'vue'
 import * as api from '@/api/stats'
 import LineChart from '@/components/LineChart.vue'
 import AiStatsCard from './AiStatsCard.vue'
+import CostStatsCard from './CostStatsCard.vue'
 
 /**
- * 数据统计：每日趋势（新增 / 活跃 / 做题人数 / 答题数）、新用户留存、内容热度。
+ * 数据统计：成本（AI 解析、短信）、每日趋势（新增 / 活跃 / 做题人数 / 答题数）、新用户留存、AI 解析用量。
  * 活跃 = 当天用过用户端的登录用户；留存 = 注册后第 N 天仍活跃的比例。
  */
 const days = ref(30)
 const trend = ref<api.DayStat[]>([])
 const retention = ref<api.Retention[]>([])
-const contentDays = ref(7)
-const content = ref<api.ContentStat>({ banks: [], chapters: [], hardQuestions: [] })
 const loading = ref(false)
 
 async function loadTrend() {
@@ -23,11 +22,8 @@ async function loadTrend() {
     loading.value = false
   }
 }
-async function loadContent() {
-  content.value = await api.getContent(contentDays.value)
-}
 onMounted(async () => {
-  await Promise.all([loadTrend(), loadContent(), api.getRetention(14).then((r) => (retention.value = r))])
+  await Promise.all([loadTrend(), api.getRetention(14).then((r) => (retention.value = r))])
 })
 
 const labels = computed(() => trend.value.map((d) => d.date))
@@ -36,7 +32,6 @@ const userSeries = computed(() => [
   { name: '活跃用户', color: '#6f8c1d', data: trend.value.map((d) => d.activeUsers) },
   { name: '做题人数', color: '#b7791f', data: trend.value.map((d) => d.answerUsers) },
 ])
-const answerSeries = computed(() => [{ name: '答题数', color: '#4e6b18', data: trend.value.map((d) => d.answerCount) }])
 const rateSeries = computed(() => [{ name: '正确率', color: '#5e635e', data: trend.value.map((d) => d.correctRate) }])
 
 /** 区间汇总 */
@@ -60,7 +55,9 @@ const pct = (n: number | null, total: number) => (n == null ? '—' : total ? `$
 
 <template>
   <div>
-    <div class="page-card">
+    <CostStatsCard />
+
+    <div class="page-card" style="margin-top: 16px">
       <div class="head">
         <h4 class="section-title">每日趋势</h4>
         <el-radio-group v-model="days" size="small" @change="loadTrend">
@@ -77,7 +74,6 @@ const pct = (n: number | null, total: number) => (n == null ? '—' : total ? `$
       </div>
       <div v-loading="loading" class="charts">
         <div class="chart-box"><LineChart :labels="labels" :series="userSeries" /></div>
-        <div class="chart-box"><LineChart :labels="labels" :series="answerSeries" /></div>
         <div class="chart-box"><LineChart :labels="labels" :series="rateSeries" unit="%" :height="180" /></div>
       </div>
       <el-table :data="tableRows" border size="small" max-height="360" style="margin-top: 12px">
@@ -111,58 +107,6 @@ const pct = (n: number | null, total: number) => (n == null ? '—' : total ? `$
         </el-table-column>
       </el-table>
       <div class="hint">N 日留存：注册后第 N 天又打开过的人数占比；还没到那一天显示「—」。</div>
-    </div>
-
-    <div class="page-card" style="margin-top: 16px">
-      <div class="head">
-        <h4 class="section-title">内容热度</h4>
-        <el-radio-group v-model="contentDays" size="small" @change="loadContent">
-          <el-radio-button :value="1">今天</el-radio-button>
-          <el-radio-button :value="7">近 7 天</el-radio-button>
-          <el-radio-button :value="30">近 30 天</el-radio-button>
-        </el-radio-group>
-      </div>
-      <div class="rank-grid">
-        <div>
-          <div class="sub-title">热门题库</div>
-          <el-table :data="content.banks" border size="small">
-            <el-table-column label="题库" min-width="160">
-              <template #default="{ row }">
-                {{ (row as api.RankItem).name }}<span class="muted"> · {{ (row as api.RankItem).sub }}</span>
-              </template>
-            </el-table-column>
-            <el-table-column prop="answers" label="答题数" width="80" />
-            <el-table-column prop="users" label="人数" width="70" />
-          </el-table>
-        </div>
-        <div>
-          <div class="sub-title">热门章节</div>
-          <el-table :data="content.chapters" border size="small">
-            <el-table-column label="章节" min-width="160">
-              <template #default="{ row }">
-                {{ (row as api.RankItem).name }}<div class="muted">{{ (row as api.RankItem).sub }}</div>
-              </template>
-            </el-table-column>
-            <el-table-column prop="answers" label="答题数" width="80" />
-            <el-table-column prop="users" label="人数" width="70" />
-          </el-table>
-        </div>
-      </div>
-      <div class="sub-title" style="margin-top: 16px">错误率最高的题（至少 10 次作答）</div>
-      <el-table :data="content.hardQuestions" border size="small">
-        <el-table-column label="题目" min-width="300">
-          <template #default="{ row }">
-            <span class="muted">#{{ (row as api.RankItem).id }}</span> {{ (row as api.RankItem).name }}
-            <div class="muted">{{ (row as api.RankItem).sub }}</div>
-          </template>
-        </el-table-column>
-        <el-table-column label="错误率" width="80">
-          <template #default="{ row }"><b class="danger">{{ (row as api.RankItem).wrongRate }}%</b></template>
-        </el-table-column>
-        <el-table-column prop="answers" label="作答次数" width="90" />
-        <el-table-column prop="users" label="人数" width="70" />
-      </el-table>
-      <div class="hint">错误率特别高的题，可能是题目或答案有误，可以到「题目搜索」按题号查看。</div>
     </div>
 
     <AiStatsCard style="margin-top: 16px" />
@@ -211,23 +155,6 @@ const pct = (n: number | null, total: number) => (n == null ? '—' : total ? `$
   border-radius: 10px;
   padding: 14px 16px;
   background: var(--admin-surface);
-}
-.rank-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
-.sub-title {
-  font-weight: 600;
-  font-size: 13px;
-  margin-bottom: 8px;
-}
-.muted {
-  color: var(--el-text-color-secondary);
-  font-size: 12px;
-}
-.danger {
-  color: var(--el-color-danger);
 }
 .hint {
   margin-top: 8px;

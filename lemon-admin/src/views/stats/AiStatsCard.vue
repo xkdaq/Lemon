@@ -2,9 +2,10 @@
 import { computed, onMounted, ref } from 'vue'
 import * as api from '@/api/ai'
 import LineChart from '@/components/LineChart.vue'
+import { money } from '@/utils/money'
 
 /**
- * 数据统计 · AI 解析：查看次数、缓存命中、调用 DeepSeek 的次数、tokens 和费用。
+ * 数据统计 · AI 解析用量：查看次数、缓存命中、调用 DeepSeek 的次数、tokens；每天费用见表格，汇总在顶部「成本」。
  * 费用按系统参数里的单价估算（高峰价，空闲时段半价），以 DeepSeek 后台账单为准。
  */
 const days = ref(30)
@@ -21,11 +22,6 @@ async function load() {
 }
 onMounted(load)
 
-/** 金额：小于 1 元时多保留两位，免得都显示 0.00 */
-function money(n: number | null | undefined) {
-  const v = Number(n ?? 0)
-  return `¥${v >= 1 || v === 0 ? v.toFixed(2) : v.toFixed(4)}`
-}
 const num = (n: number) => n.toLocaleString()
 
 const list = computed(() => stats.value?.days ?? [])
@@ -37,10 +33,6 @@ const tiles = computed(() => {
   const views = sum('views')
   const cached = sum('cachedViews')
   return [
-    { label: '今日费用', value: money(s.todayCost) },
-    { label: '本月费用', value: money(s.monthCost) },
-    { label: '累计费用', value: money(s.totalCost) },
-    { label: `近 ${days.value} 天费用`, value: money(sum('cost')) },
     { label: '查看次数', value: num(views) },
     { label: '使用人数', value: num(s.periodUsers) },
     { label: '缓存命中率', value: views ? `${Math.round((cached * 100) / views)}%` : '—' },
@@ -55,15 +47,6 @@ const usageSeries = computed(() => [
   { name: '查看次数', color: '#181a18', data: list.value.map((d) => d.views) },
   { name: '调用 DeepSeek', color: '#b7791f', data: list.value.map((d) => d.calls) },
 ])
-/** 折线图刻度是整数：每天费用都不到 5 元时按「分」画，免得贴着 0 */
-const costSeries = computed(() => {
-  const inFen = Math.max(0, ...list.value.map((d) => Number(d.cost))) < 5
-  return [{
-    name: inFen ? '费用（分）' : '费用（元）',
-    color: '#c5523b',
-    data: list.value.map((d) => Math.round(Number(d.cost) * (inFen ? 10000 : 100)) / 100),
-  }]
-})
 const rows = computed(() => [...list.value].reverse())
 </script>
 
@@ -71,7 +54,7 @@ const rows = computed(() => [...list.value].reverse())
   <div class="page-card">
     <div class="head">
       <h4 class="section-title">
-        AI 解析
+        AI 解析用量
         <el-tag v-if="stats && !stats.enabled" type="warning" size="small">未配置 API Key，用户端不显示</el-tag>
         <el-tag v-else-if="stats" type="info" size="small">{{ stats.model }}</el-tag>
       </h4>
@@ -93,7 +76,6 @@ const rows = computed(() => [...list.value].reverse())
       </div>
       <div class="charts">
         <div class="chart-box"><LineChart :labels="labels" :series="usageSeries" :height="200" /></div>
-        <div class="chart-box"><LineChart :labels="labels" :series="costSeries" :height="180" /></div>
       </div>
       <el-table :data="rows" border size="small" max-height="360" style="margin-top: 12px">
         <el-table-column prop="date" label="日期" width="110" />

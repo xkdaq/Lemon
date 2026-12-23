@@ -2,6 +2,8 @@ package com.lemon.controller.admin;
 
 import com.lemon.biz.ai.service.AiAdminService;
 import com.lemon.biz.ai.service.AiAdminService.AiStats;
+import com.lemon.biz.stats.service.CostStatsService;
+import com.lemon.biz.stats.service.CostStatsService.CostStats;
 import com.lemon.biz.stats.service.StatsService;
 import com.lemon.biz.stats.service.StatsService.Content;
 import com.lemon.biz.stats.service.StatsService.DayStat;
@@ -28,6 +30,13 @@ public class AdminStatsController {
 
     private final StatsService service;
     private final AiAdminService aiAdminService;
+    private final CostStatsService costStatsService;
+
+    @Operation(summary = "成本：AI 解析费用、短信条数（每天，及今日 / 本月 / 累计）")
+    @GetMapping("/cost")
+    public R<CostStats> cost(@RequestParam(defaultValue = "30") @Min(1) @Max(180) int days) {
+        return R.ok(costStatsService.stats(days));
+    }
 
     @Operation(summary = "每日趋势：新增、活跃、答题、做题人数、正确率、激活、笔记")
     @GetMapping("/trend")
