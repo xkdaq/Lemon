@@ -23,6 +23,7 @@ import org.springframework.web.servlet.HandlerInterceptor;
  *   <li>记录活跃日：每天第一次请求写一条 user_active_day（Redis 去重，每人每天只写一次库）。用于工作台日活和数据统计里的活跃、留存</li>
  *   <li>记录最近使用的端（app_user.last_app_id）：Redis 里记着上次的端，换了端才写库</li>
  *   <li>估算在线时长：两次请求间隔不超过 5 分钟算在线，先在 Redis 里按天累计，{@link OnlineFlushJob} 定时写库（规则见 {@link OnlineTime}）</li>
+ *   <li>登录续期：token 每天第一次请求时把有效期续满 90 天（{@link StpAppUtil#renewIfNeeded()}），在用的人不会到期被踢出去</li>
  * </ul>
  * 失败不影响正常请求。
  */
@@ -54,6 +55,7 @@ public class ActivityTracker implements HandlerInterceptor {
                 }
                 trackApp(userId);
                 trackOnline(userId, today);
+                StpAppUtil.renewIfNeeded();
             }
         } catch (Exception e) {
             log.warn("记录活跃失败: {}", e.getMessage());

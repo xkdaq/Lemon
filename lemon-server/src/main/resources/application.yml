@@ -42,7 +42,7 @@ mybatis-plus:
 sa-token:
   token-name: Authorization
   token-prefix: Bearer
-  timeout: 2592000          # 30 天
+  timeout: 2592000          # 30 天（管理后台；用户端登录 90 天、每天续期，见 StpAppUtil.TIMEOUT）
   active-timeout: -1
   is-concurrent: true
   is-share: false
