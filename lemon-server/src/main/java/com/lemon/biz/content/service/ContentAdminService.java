@@ -145,6 +145,8 @@ public class ContentAdminService {
         m.setSort(Objects.requireNonNullElse(req.sort(), 0));
         m.setStatus(Objects.requireNonNullElse(req.status(), Status.ON));
         m.setFree(Objects.requireNonNullElse(req.free(), 0));
+        // 免费模块谁都能用，也没法在后台开通，「仅开通的用户可见」对它没有意义
+        m.setGrantOnly(m.getFree() == 1 ? 0 : Objects.requireNonNullElse(req.grantOnly(), 0));
         m.setSingleScore(Objects.requireNonNullElse(req.singleScore(), BigDecimal.valueOf(2)));
         m.setMultiScore(Objects.requireNonNullElse(req.multiScore(), BigDecimal.valueOf(2)));
     }

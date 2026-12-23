@@ -321,11 +321,15 @@ public class ActivationService {
         }
     }
 
-    /** 注册赠送的模块：系统参数里按名称列出（中英文逗号、顿号、空格都可分隔），留空表示全部模块 */
+    /**
+     * 注册赠送的模块：系统参数里按名称列出（中英文逗号、顿号、空格都可分隔），留空表示全部模块，
+     * 但不含「仅开通的用户可见」的模块（送了就人人都能看到了；真要送就在系统参数里写上名称）
+     */
     private com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<ExamModule> registerGiftModulesQuery() {
         List<String> names = java.util.Arrays.stream(configService.getString(REGISTER_GIFT_MODULES, "").split("[,，、\\s]+"))
                 .map(String::trim).filter(s -> !s.isEmpty()).toList();
-        return names.isEmpty() ? Wrappers.lambdaQuery() : Wrappers.<ExamModule>lambdaQuery().in(ExamModule::getName, names);
+        return names.isEmpty() ? Wrappers.<ExamModule>lambdaQuery().ne(ExamModule::getGrantOnly, 1)
+                : Wrappers.<ExamModule>lambdaQuery().in(ExamModule::getName, names);
     }
 
     // ==================== 工具 ====================

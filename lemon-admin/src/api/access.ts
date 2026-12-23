@@ -58,6 +58,8 @@ export interface ModuleAccess {
   active: boolean
   /** 免费模块，不需要激活 */
   free: boolean
+  /** 仅开通的用户可见：没开通的用户在用户端看不到这个模块 */
+  grantOnly: boolean
 }
 export interface AccessLog {
   id: number

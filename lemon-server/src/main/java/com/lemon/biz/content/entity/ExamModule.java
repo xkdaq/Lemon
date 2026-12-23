@@ -33,6 +33,9 @@ public class ExamModule extends BaseEntity {
     /** 1 小程序内可购买（还要求非免费、有上架套餐） */
     private Integer payEnabled;
 
+    /** 1 仅开通的用户可见：没开通或已到期的用户看不到这个模块（首页、题库、购买都不出现）；只对收费模块生效 */
+    private Integer grantOnly;
+
     /** 单选题 / 判断题每题分值 */
     private java.math.BigDecimal singleScore;
 

@@ -3,31 +3,26 @@ import { reactive, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as api from '@/api/access'
 
-/** 用户的模块权限：查看到期时间、手动开通 / 延长 / 取消，以及变更记录（激活码、后台操作） */
-const props = defineProps<{ userId: number | null }>()
+/**
+ * 用户的模块权限：查看到期时间、手动开通 / 延长 / 取消，以及变更记录（激活码、后台操作）。
+ * grantModuleId：打开后直接弹出这个模块的「开通 / 延长」（从「模块用户 → 开通用户」进来时）
+ */
+const props = defineProps<{ userId: number | null; grantModuleId?: number }>()
 const emit = defineEmits<{ close: [] }>()
 
 const data = ref<api.UserAccess | null>(null)
 const loading = ref(false)
 
 async function load() {
-  if (!props.userId) return
+  if (!props.userId) return null
   loading.value = true
   try {
     data.value = await api.getUserAccess(props.userId)
+    return data.value
   } finally {
     loading.value = false
   }
 }
-
-watch(
-  () => props.userId,
-  (v) => {
-    data.value = null
-    if (v) load()
-  },
-  { immediate: true },
-)
 
 const SOURCE: Record<number, string> = { 1: '激活码', 2: '后台开通 / 延长', 3: '后台取消', 4: '恢复老系统错题赠送', 5: '新用户注册赠送', 6: '购买', 7: '退款收回' }
 
@@ -43,6 +38,19 @@ function openGrant(m: api.ModuleAccess) {
   grantForm.until = ''
   grantForm.remark = ''
 }
+
+watch(
+  () => props.userId,
+  async (v) => {
+    data.value = null
+    grantTarget.value = null
+    if (!v) return
+    const d = await load()
+    const m = props.grantModuleId ? d?.modules.find((x) => x.moduleId === props.grantModuleId) : undefined
+    if (m && !m.free) openGrant(m)
+  },
+  { immediate: true },
+)
 
 const disabledPast = (d: Date) => d.getTime() < new Date(new Date().toDateString()).getTime()
 
@@ -89,7 +97,12 @@ async function revoke(m: api.ModuleAccess) {
     <div v-loading="loading">
       <template v-if="data">
         <el-table :data="data.modules" border>
-          <el-table-column prop="moduleName" label="模块" />
+          <el-table-column label="模块">
+            <template #default="{ row }">
+              {{ (row as api.ModuleAccess).moduleName }}
+              <el-tag v-if="(row as api.ModuleAccess).grantOnly" type="warning" size="small" effect="plain" class="only">仅开通可见</el-tag>
+            </template>
+          </el-table-column>
           <el-table-column label="状态" width="100">
             <template #default="{ row }">
               <el-tag v-if="(row as api.ModuleAccess).free" type="success" size="small">免费</el-tag>
@@ -173,5 +186,8 @@ async function revoke(m: api.ModuleAccess) {
 }
 .hint {
   margin-left: 80px;
+}
+.only {
+  margin-left: 6px;
 }
 </style>

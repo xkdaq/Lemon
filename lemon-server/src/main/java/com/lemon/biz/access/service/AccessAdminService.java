@@ -76,9 +76,10 @@ public class AccessAdminService {
     }
 
     /** 用户某个模块的权限 */
+    /** grantOnly：仅开通的用户可见（没开通的用户在用户端看不到这个模块） */
     public record ModuleAccessVO(Long moduleId, String moduleName,
                                  @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime expireAt, boolean active,
-                                 boolean free) {
+                                 boolean free, boolean grantOnly) {
     }
 
     /** orderNo：购买 / 退款收回对应的订单号 */
@@ -141,7 +142,8 @@ public class AccessAdminService {
                     UserModuleAccess a = access.get(m.getId());
                     LocalDateTime exp = a == null ? null : a.getExpireAt();
                     boolean free = m.getFree() != null && m.getFree() == 1;
-                    return new ModuleAccessVO(m.getId(), m.getName(), exp, free || (exp != null && exp.isAfter(now)), free);
+                    return new ModuleAccessVO(m.getId(), m.getName(), exp, free || (exp != null && exp.isAfter(now)), free,
+                            !free && m.getGrantOnly() != null && m.getGrantOnly() == 1);
                 }).toList();
 
         List<ModuleAccessLog> logs = logMapper.selectList(Wrappers.<ModuleAccessLog>lambdaQuery()

@@ -3,6 +3,8 @@ package com.lemon.biz.miniapp.service;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
+import com.lemon.biz.access.entity.UserModuleAccess;
+import com.lemon.biz.access.mapper.UserModuleAccessMapper;
 import com.lemon.biz.content.entity.ExamModule;
 import com.lemon.biz.content.mapper.ExamModuleMapper;
 import com.lemon.biz.miniapp.entity.MiniApp;
@@ -12,6 +14,9 @@ import com.lemon.biz.miniapp.mapper.MiniAppModuleMapper;
 import com.lemon.biz.pay.entity.PayOrder;
 import com.lemon.common.Status;
 import com.lemon.config.BrandProperties;
+import com.lemon.security.StpAppUtil;
+import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.Arrays;
 import java.util.Collection;
 import jakarta.servlet.http.HttpServletRequest;
@@ -33,6 +38,9 @@ import org.springframework.web.context.request.ServletRequestAttributes;
  * 只对 /api/app/ 下的请求生效；管理端接口、定时任务不按端过滤（{@link #current()} 返回 null）。
  * <p>
  * 后台没添加过的 AppID 当成「未配置的小程序」：显示全部模块，微信接口在生产环境不可用（开发环境走 mock）。
+ * <p>
+ * 设了「仅开通的用户可见」的模块（module.grant_only），在用户端只对开通了且没到期的用户显示，
+ * 和「端没勾选」一样处理（列表不出现、题库打不开），所以统一放在 {@link #moduleFilter()} 里。
  */
 @Service
 @RequiredArgsConstructor
@@ -42,11 +50,12 @@ public class MiniAppService {
     public static final Pattern APPID = Pattern.compile("^wx[0-9a-z]{16}$");
     private static final Pattern REFERER = Pattern.compile("^https://servicewechat\\.com/(wx[0-9a-z]{16})/");
     private static final String ATTR_APP = MiniAppService.class.getName() + ".app";
-    private static final String ATTR_PICKED = MiniAppService.class.getName() + ".picked";
+    private static final String ATTR_FILTER = MiniAppService.class.getName() + ".filter";
 
     private final MiniAppMapper appMapper;
     private final MiniAppModuleMapper appModuleMapper;
     private final ExamModuleMapper moduleMapper;
+    private final UserModuleAccessMapper accessMapper;
     private final BrandProperties brand;
 
     // ==================== 识别 ====================
@@ -147,28 +156,62 @@ public class MiniAppService {
     // ==================== 模块 ====================
 
     /**
-     * 当前端只显示哪些模块：null = 不限制（显示全部，或不是用户端请求）；否则是勾选的模块 id，
-     * 一个都没勾时是 {0}（没有 id 为 0 的模块），可以直接用在 SQL 的 IN 里。只看勾选，不看模块上下架。
+     * 当前端只显示哪些模块：null = 不限制（显示全部，或不是用户端请求）；否则是能看到的模块 id，
+     * 一个都没有时是 {0}（没有 id 为 0 的模块），可以直接用在 SQL 的 IN 里。只看勾选和「仅开通的用户可见」，不看模块上下架。
      */
     public Set<Long> moduleFilter() {
         MiniApp app = current();
-        if (app == null || app.showsAllModules()) {
+        if (app == null) {
             return null;
         }
         HttpServletRequest req = request();
-        if (req != null && req.getAttribute(ATTR_PICKED) instanceof Set<?> cached) {
-            @SuppressWarnings("unchecked")
-            Set<Long> ids = (Set<Long>) cached;
-            return ids;
+        if (req != null && req.getAttribute(ATTR_FILTER) instanceof Filter cached) {
+            return cached.ids();
         }
-        Set<Long> ids = pickedModuleIds(app);
-        if (ids.isEmpty()) {
-            ids = Set.of(0L);
-        }
+        Set<Long> ids = computeFilter(app);
         if (req != null) {
-            req.setAttribute(ATTR_PICKED, ids);
+            req.setAttribute(ATTR_FILTER, new Filter(ids));
         }
         return ids;
+    }
+
+    /** 一次请求里只算一次（结果可能是 null，所以包一层） */
+    private record Filter(Set<Long> ids) {
+    }
+
+    private Set<Long> computeFilter(MiniApp app) {
+        Set<Long> hidden = hiddenGrantOnly();
+        Set<Long> ids;
+        if (app.showsAllModules()) {
+            if (hidden.isEmpty()) {
+                return null;
+            }
+            ids = moduleMapper.selectList(Wrappers.<ExamModule>lambdaQuery().select(ExamModule::getId))
+                    .stream().map(ExamModule::getId).collect(Collectors.toCollection(HashSet::new));
+        } else {
+            ids = new HashSet<>(pickedModuleIds(app));
+        }
+        ids.removeAll(hidden);
+        return ids.isEmpty() ? Set.of(0L) : ids;
+    }
+
+    /** 「仅开通的用户可见」的模块里，当前用户没开通（或已到期）的；没登录就是全部这类模块 */
+    private Set<Long> hiddenGrantOnly() {
+        Set<Long> grantOnly = moduleMapper.selectList(Wrappers.<ExamModule>lambdaQuery().select(ExamModule::getId)
+                        .eq(ExamModule::getGrantOnly, 1).eq(ExamModule::getFree, 0))
+                .stream().map(ExamModule::getId).collect(Collectors.toCollection(HashSet::new));
+        if (grantOnly.isEmpty()) {
+            return grantOnly;
+        }
+        Long userId = StpAppUtil.userIdOrNull();
+        if (userId != null) {
+            accessMapper.selectList(Wrappers.<UserModuleAccess>lambdaQuery().select(UserModuleAccess::getModuleId)
+                            .eq(UserModuleAccess::getUserId, userId)
+                            .in(UserModuleAccess::getModuleId, grantOnly)
+                            .gt(UserModuleAccess::getExpireAt, LocalDateTime.now()))
+                    .forEach(a -> grantOnly.remove(a.getModuleId()));
+        }
+        return grantOnly;
     }
 
     /** 当前端能不能看到这个模块（不是用户端请求时总是 true） */

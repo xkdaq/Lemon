@@ -26,6 +26,8 @@ public final class ContentReqs {
             @Min(0) @Max(1) Integer status,
             /** 1 免费 0 收费（激活码激活），不传为收费 */
             @Min(0) @Max(1) Integer free,
+            /** 1 仅开通的用户可见（只对收费模块生效），不传为 0 */
+            @Min(0) @Max(1) Integer grantOnly,
             /** 单选 / 判断每题分值，不传为 2 */
             @DecimalMin("0") @DecimalMax("100") java.math.BigDecimal singleScore,
             /** 多选每题分值，不传为 2 */

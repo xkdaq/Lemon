@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import * as api from '@/api/access'
+import { pageAppUsers, type AppUser } from '@/api/operation'
 import UserAccessDrawer from './UserAccessDrawer.vue'
 
 /**
@@ -100,10 +101,46 @@ onMounted(() => {
 const exportCsv = () => api.exportModuleUsers(filters())
 
 const accessUserId = ref<number | null>(null)
+/** 从「开通用户」进来时，打开权限抽屉后直接弹出这个模块的开通框 */
+const grantModuleId = ref<number | undefined>()
 function closeDrawer() {
   accessUserId.value = null
+  grantModuleId.value = undefined
   loadStats()
   load()
+}
+function openAccess(userId: number) {
+  grantModuleId.value = undefined
+  accessUserId.value = userId
+}
+
+// ---------- 开通用户：按手机号 / 用户名 / 昵称 / 用户 ID 找到用户，打开模块权限并弹出开通框 ----------
+const pickVisible = ref(false)
+const pickKeyword = ref('')
+const pickList = ref<AppUser[]>([])
+const pickLoading = ref(false)
+const pickSearched = ref(false)
+function openPick() {
+  pickKeyword.value = ''
+  pickList.value = []
+  pickSearched.value = false
+  pickVisible.value = true
+}
+async function searchPick() {
+  const kw = pickKeyword.value.trim()
+  if (!kw) return
+  pickLoading.value = true
+  try {
+    pickList.value = (await pageAppUsers({ pageNum: 1, pageSize: 10, keyword: kw })).list
+    pickSearched.value = true
+  } finally {
+    pickLoading.value = false
+  }
+}
+function pickUser(u: AppUser) {
+  pickVisible.value = false
+  grantModuleId.value = moduleId.value
+  accessUserId.value = u.id
 }
 
 /** 到期列第二行：剩几天（快到期橙色）/ 已过期（灰色） */
@@ -150,6 +187,7 @@ const openUser = (r: api.ModuleUser) => router.push({ name: 'appUserDetail', par
       <el-button icon="Search" @click="search">查询</el-button>
       <span class="spacer" />
       <el-button icon="Download" @click="exportCsv">导出</el-button>
+      <el-button type="primary" icon="Plus" @click="openPick">开通用户</el-button>
     </div>
 
     <!-- table-layout auto：列宽交给浏览器按内容分配，页面多宽都铺满 -->
@@ -161,7 +199,7 @@ const openUser = (r: api.ModuleUser) => router.push({ name: 'appUserDetail', par
       row-class-name="clickable"
       :default-sort="{ prop: 'lastAt', order: 'descending' }"
       @sort-change="onSort"
-      @row-click="(r: unknown) => (accessUserId = R(r).userId)"
+      @row-click="(r: unknown) => openAccess(R(r).userId)"
     >
       <el-table-column label="用户" min-width="170">
         <template #default="{ row: r }">
@@ -201,7 +239,7 @@ const openUser = (r: api.ModuleUser) => router.push({ name: 'appUserDetail', par
       </el-table-column>
       <el-table-column label="操作" width="58" align="right">
         <template #default="{ row: r }">
-          <el-button link type="primary" @click.stop="accessUserId = R(r).userId">详情</el-button>
+          <el-button link type="primary" @click.stop="openAccess(R(r).userId)">详情</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -216,11 +254,50 @@ const openUser = (r: api.ModuleUser) => router.push({ name: 'appUserDetail', par
       @size-change="search"
     />
 
-    <UserAccessDrawer :user-id="accessUserId" @close="closeDrawer" />
+    <UserAccessDrawer :user-id="accessUserId" :grant-module-id="grantModuleId" @close="closeDrawer" />
+
+    <el-dialog v-model="pickVisible" title="开通用户" width="520px">
+      <div class="pick-bar">
+        <el-input v-model="pickKeyword" placeholder="手机号 / 用户名 / 昵称 / 用户 ID" clearable @keyup.enter="searchPick" />
+        <el-button type="primary" :loading="pickLoading" @click="searchPick">查找</el-button>
+      </div>
+      <div class="sub pick-hint">
+        找到用户后点「选择」，打开这个用户的模块权限{{ moduleId ? `并直接开通「${stats.find((m) => m.moduleId === moduleId)?.moduleName ?? ''}」` : '，再点要开通的模块' }}。
+      </div>
+      <el-table v-if="pickSearched" :data="pickList" size="small" empty-text="没有找到这个用户" class="pick-table">
+        <el-table-column label="用户">
+          <template #default="{ row }">
+            {{ (row as AppUser).nickname || (row as AppUser).username || '-' }}
+            <span class="sub">#{{ (row as AppUser).id }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="手机号 / 用户名">
+          <template #default="{ row }">
+            <div>{{ (row as AppUser).phone || '-' }}</div>
+            <div class="sub">{{ (row as AppUser).username }}</div>
+          </template>
+        </el-table-column>
+        <el-table-column width="70" align="right">
+          <template #default="{ row }">
+            <el-button link type="primary" @click="pickUser(row as AppUser)">选择</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-dialog>
   </div>
 </template>
 
 <style scoped>
+.pick-bar {
+  display: flex;
+  gap: 8px;
+}
+.pick-hint {
+  margin: 8px 0 4px;
+}
+.pick-table {
+  margin-top: 8px;
+}
 .summary {
   display: flex;
   gap: 24px;

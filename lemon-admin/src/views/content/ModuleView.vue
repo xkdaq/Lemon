@@ -28,11 +28,11 @@ onMounted(load)
 const dialogVisible = ref(false)
 const editingId = ref<number | null>(null)
 const formRef = ref<FormInstance>()
-const form = reactive<api.ModuleSave>({ name: '', icon: '', sort: 0, status: 1, free: 0, singleScore: 2, multiScore: 2 })
+const form = reactive<api.ModuleSave>({ name: '', icon: '', sort: 0, status: 1, free: 0, grantOnly: 0, singleScore: 2, multiScore: 2 })
 
 function openDialog(row?: ExamModule) {
   editingId.value = row?.id ?? null
-  Object.assign(form, row ? { name: row.name, icon: row.icon, sort: row.sort, status: row.status, free: row.free ?? 0, singleScore: Number(row.singleScore ?? 2), multiScore: Number(row.multiScore ?? 2) } : { name: '', icon: '', sort: 0, status: 1, free: 0, singleScore: 2, multiScore: 2 })
+  Object.assign(form, row ? { name: row.name, icon: row.icon, sort: row.sort, status: row.status, free: row.free ?? 0, grantOnly: row.grantOnly ?? 0, singleScore: Number(row.singleScore ?? 2), multiScore: Number(row.multiScore ?? 2) } : { name: '', icon: '', sort: 0, status: 1, free: 0, grantOnly: 0, singleScore: 2, multiScore: 2 })
   dialogVisible.value = true
 }
 
@@ -73,6 +73,7 @@ const R = (r: unknown) => r as ExamModule
           <div class="name">{{ R(r).name }}</div>
           <div class="meta">
             <el-tag :type="R(r).status === 1 ? 'success' : 'info'" size="small">{{ R(r).status === 1 ? '上架' : '下架' }}</el-tag>
+            <el-tag v-if="R(r).grantOnly === 1 && R(r).free !== 1" type="warning" size="small" effect="plain">仅开通的用户可见</el-tag>
             <span class="sub nowrap">#{{ R(r).id }} · 排序 {{ R(r).sort }}</span>
           </div>
         </template>
@@ -132,6 +133,16 @@ const R = (r: unknown) => r as ExamModule
             <el-radio :value="1">免费</el-radio>
           </el-radio-group>
           <div class="form-hint">免费模块所有用户都能直接刷；收费模块没激活时每章只能试做几题。收费模块可以在「购买设置」里开启小程序内购买。</div>
+        </el-form-item>
+        <el-form-item v-if="form.free === 0" label="谁能看到">
+          <el-radio-group v-model="form.grantOnly">
+            <el-radio :value="0">所有用户</el-radio>
+            <el-radio :value="1">仅开通的用户</el-radio>
+          </el-radio-group>
+          <div class="form-hint">
+            选「仅开通的用户」时，没开通或已到期的用户在首页、激活页、购买页都看不到这个模块，题库也打不开，适合给个别用户的定制题库。
+            给用户开通：「模块用户」页点「开通用户」，或用户详情 →「模块权限」→ 开通；也可以发这个模块的激活码。
+          </div>
         </el-form-item>
       </el-form>
       <template #footer>

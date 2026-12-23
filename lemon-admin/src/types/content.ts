@@ -22,6 +22,8 @@ export interface ExamModule extends Base {
   free: number
   /** 1 小程序内可购买（还要求有上架套餐） */
   payEnabled?: number
+  /** 1 仅开通的用户可见（只对收费模块生效） */
+  grantOnly?: number
   /** 单选题 / 判断题每题分值 */
   singleScore: number
   /** 多选题每题分值 */
