@@ -3,7 +3,7 @@ const ASSET_BASE = import.meta.env.VITE_ASSET_BASE ?? ''
 
 /**
  * 题干 / 解析 HTML 渲染前处理（rich-text 组件用）：
- * - 图片限制宽度，避免撑破屏幕
+ * - 图片限制宽度，避免撑破屏幕；一般图片单独占一行，带 align="middle" 的是句中的公式小图，和文字排在同一行
  * - 材料题的材料（blockquote）加底色和色条
  * - 相对路径 /uploads/... 补上资源域名（小程序没有“同域”概念）
  * 后端保存时已做白名单过滤，这里不再处理安全问题。
@@ -13,7 +13,9 @@ export function renderHtml(html?: string | null): string {
     return ''
   }
   return html
-    .replace(/<img /g, '<img style="max-width:100%;height:auto;display:block;margin:8px 0;" ')
+    .replace(/<img ([^>]*)>/g, (_, attrs: string) => /\balign="middle"/.test(attrs)
+      ? `<img style="max-width:100%;height:auto;display:inline-block;vertical-align:middle;margin:0 1px;" ${attrs}>`
+      : `<img style="max-width:100%;height:auto;display:block;margin:8px 0;" ${attrs}>`)
     // 材料题的材料：灰底 + 左侧色条，与小题题干区分开（rich-text 里的元素在小程序中无法用页面样式控制，只能内联）
     .replace(/<blockquote>/g, '<blockquote style="margin:0 0 12px;padding:10px 12px;background:var(--bg);border-left:3px solid var(--accent);border-radius:6px;color:var(--text);font-size:14px;line-height:1.7;">')
     .replace(/src="\/uploads\//g, `src="${ASSET_BASE}/uploads/`)
