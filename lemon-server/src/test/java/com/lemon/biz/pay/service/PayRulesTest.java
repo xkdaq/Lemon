@@ -113,6 +113,18 @@ class PayRulesTest {
     }
 
     @Test
+    void failMsgKeepsWechatErrorText() {
+        assertThat(AppOrderService.failMsg(4, " App Store top-up unsuccessful ")).isEqualTo("App Store top-up unsuccessful");
+        // 用户取消的、没有内容的不记
+        assertThat(AppOrderService.failMsg(null, "requestVirtualPayment:fail cancel")).isNull();
+        assertThat(AppOrderService.failMsg(-2, "requestVirtualPayment:fail cancel")).isNull();
+        assertThat(AppOrderService.failMsg(4, null)).isNull();
+        assertThat(AppOrderService.failMsg(4, "  ")).isNull();
+        // 超过字段长度的截断，不能因为报错太长关不了单
+        assertThat(AppOrderService.failMsg(4, "x".repeat(300))).hasSize(255);
+    }
+
+    @Test
     void pendingTimeoutIsTenMinutes() {
         assertThat(PayOrderService.PENDING_TIMEOUT_MINUTES).isEqualTo(10);
     }

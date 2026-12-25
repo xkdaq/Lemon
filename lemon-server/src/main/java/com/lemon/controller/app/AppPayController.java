@@ -69,13 +69,13 @@ public class AppPayController {
         return R.ok(appOrderService.page(StpAppUtil.userId(), tab, pageNum, pageSize));
     }
 
-    public record CloseReq(Integer errCode) {
+    public record CloseReq(Integer errCode, String errMsg) {
     }
 
-    @Operation(summary = "取消支付或支付失败后关闭这笔待支付的单（errCode 是 wx.requestVirtualPayment 的错误码，取消时不传）")
+    @Operation(summary = "取消支付或支付失败后关闭这笔待支付的单（errCode、errMsg 是 wx.requestVirtualPayment 返回的，取消时不传）")
     @PostMapping("/orders/{orderNo}/close")
     public R<Void> close(@PathVariable String orderNo, @RequestBody(required = false) CloseReq req) {
-        appOrderService.close(StpAppUtil.userId(), orderNo, req == null ? null : req.errCode());
+        appOrderService.close(StpAppUtil.userId(), orderNo, req == null ? null : req.errCode(), req == null ? null : req.errMsg());
         return R.ok();
     }
 

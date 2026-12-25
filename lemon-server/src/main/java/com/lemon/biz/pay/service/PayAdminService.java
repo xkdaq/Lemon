@@ -93,7 +93,7 @@ public class PayAdminService {
                           @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime accessAfter,
                           int refundAmount,
                           @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime refundedAt,
-                          @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime closedAt, String closeReason,
+                          @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime closedAt, String closeReason, String failMsg,
                           String openid, boolean hasPendingRefund, String appName) {
     }
 
@@ -262,7 +262,7 @@ public class PayAdminService {
                     AppOrderService.statusText(o, null), o.getPayChannel(), o.getCreatedAt(), o.getPaidAt(),
                     o.getWxOrderNo(), o.getWxTransactionId(), o.getAccessBefore(), o.getAccessAfter(),
                     o.getRefundAmount() == null ? 0 : o.getRefundAmount(), o.getRefundedAt(), o.getClosedAt(),
-                    o.getCloseReason(), o.getOpenid(), pendingRefundOrders.contains(o.getId()),
+                    o.getCloseReason(), o.getFailMsg(), o.getOpenid(), pendingRefundOrders.contains(o.getId()),
                     o.getAppid() == null ? defaultApp : apps.getOrDefault(o.getAppid(), o.getAppid()));
         }
     }

@@ -188,6 +188,7 @@ public class PayOrderService {
                     .set(PayOrder::getAccessAfter, g.after())
                     .set(PayOrder::getClosedAt, null)
                     .set(PayOrder::getCloseReason, null)
+                    .set(PayOrder::getFailMsg, null)
                     .eq(PayOrder::getId, o.getId()));
             // 分销：买家是分销用户邀请来的，给邀请人记分成（同一事务，订单只记一次）
             commission[0] = distService.onOrderPaid(o.getId(), o.getUserId(), paid);
@@ -245,6 +246,13 @@ public class PayOrderService {
                 .set(PayOrder::getStatus, PayOrder.CLOSED)
                 .set(PayOrder::getClosedAt, LocalDateTime.now().withNano(0))
                 .set(PayOrder::getCloseReason, reason)
+                .eq(PayOrder::getId, orderId).eq(PayOrder::getStatus, PayOrder.PENDING));
+    }
+
+    /** 记下支付失败时微信返回的原始报错（只记待支付的单，后台订单详情里看） */
+    public void recordFail(Long orderId, String failMsg) {
+        orderMapper.update(null, Wrappers.<PayOrder>lambdaUpdate()
+                .set(PayOrder::getFailMsg, failMsg)
                 .eq(PayOrder::getId, orderId).eq(PayOrder::getStatus, PayOrder.PENDING));
     }
 

@@ -6,7 +6,7 @@ import { getServiceInfo, openDocument } from '@/api/site'
 import { loadAccess } from '@/utils/access'
 import { isLoggedIn } from '@/utils/auth'
 import { appName, showActivation, showPay } from '@/utils/features'
-import { payUnsupportedReason, purchase } from '@/utils/pay'
+import { payUnsupportedReason, purchase, type PayError } from '@/utils/pay'
 import { usePageTheme } from '@/utils/settings'
 import EmptyState from '@/components/EmptyState.vue'
 
@@ -102,7 +102,8 @@ async function buy() {
     })
   } catch (e) {
     const msg = e instanceof Error ? e.message : '购买失败，请稍后再试'
-    if ((e as { needService?: boolean }).needService) await showServiceFail(msg)
+    const { needService, hint } = e as PayError
+    if (needService) await showServiceFail(msg, hint)
     else uni.showModal({ title: '购买失败', content: msg, showCancel: false })
   } finally {
     paying.value = false
@@ -110,11 +111,11 @@ async function buy() {
   }
 }
 
-/** 这台设备付不了：原样显示错误（方便排查），请用户联系客服开通，附上后台配置的客服微信和说明 */
-async function showServiceFail(msg: string) {
+/** 这台设备付不了：原样显示错误（方便排查）和常见原因，请用户联系客服开通，附上后台配置的客服微信和说明 */
+async function showServiceFail(msg: string, hint?: string) {
   const info = await getServiceInfo().catch(() => null)
   const wechat = info?.wechat || ''
-  const lines = [msg, '请联系客服开通。']
+  const lines = hint ? [msg, hint, '处理不了的话，请联系客服开通。'] : [msg, '请联系客服开通。']
   if (wechat) lines.push(`客服微信：${wechat}`)
   if (info?.note) lines.push(info.note)
   uni.showModal({

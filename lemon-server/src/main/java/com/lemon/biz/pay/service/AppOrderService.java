@@ -29,6 +29,9 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class AppOrderService {
 
+    /** pay_order.fail_msg 的长度 */
+    private static final int FAIL_MSG_MAX = 255;
+
     private final PayOrderMapper orderMapper;
     private final PayRefundMapper refundMapper;
     private final ExamModuleMapper moduleMapper;
@@ -94,19 +97,38 @@ public class AppOrderService {
      * 用户取消支付或支付失败后关闭这笔待支付的单。先向微信查一次，真付了就照常发货不关。
      *
      * @param errCode wx.requestVirtualPayment 的错误码；空或 -2 是用户取消
+     * @param errMsg  微信返回的原始报错，用户取消的不记
      */
-    public void close(Long userId, String orderNo, Integer errCode) {
+    public void close(Long userId, String orderNo, Integer errCode, String errMsg) {
         PayOrder o = BizException.notNull(orderService.findForUser(userId, orderNo), "订单不存在");
         if (o.getStatus() != PayOrder.PENDING) {
             return;
+        }
+        // 先记报错再查单：查单时微信侧已关闭的单会直接关掉，后面就记不上了
+        String failMsg = failMsg(errCode, errMsg);
+        if (failMsg != null) {
+            orderService.recordFail(o.getId(), failMsg);
         }
         if (orderService.sync(o).getStatus() == PayOrder.PENDING) {
             orderService.close(o.getId(), closeReason(errCode));
         }
     }
 
+    private static boolean canceled(Integer errCode) {
+        return errCode == null || errCode == -2;
+    }
+
     static String closeReason(Integer errCode) {
-        return errCode == null || errCode == -2 ? "用户取消支付" : "支付失败（" + errCode + "）";
+        return canceled(errCode) ? "用户取消支付" : "支付失败（" + errCode + "）";
+    }
+
+    /** 要记到订单上的原始报错；用户取消、没有报错内容时为 null，过长的截断 */
+    static String failMsg(Integer errCode, String errMsg) {
+        if (canceled(errCode) || errMsg == null || errMsg.isBlank()) {
+            return null;
+        }
+        String s = errMsg.strip();
+        return s.length() > FAIL_MSG_MAX ? s.substring(0, FAIL_MSG_MAX) : s;
     }
 
     /** 详情；sync = true 且待支付时先向微信查一次（支付完成后前端轮询用） */

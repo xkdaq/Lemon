@@ -73,12 +73,38 @@ function failText(errCode?: number, errMsg?: string) {
   return (errCode != null && map[errCode]) || `支付失败${errCode != null ? `（${errCode}）` : ''}${errMsg ? `：${errMsg}` : ''}`
 }
 
+/** 微信支付失败的错误：message 是给用户看的提示，errCode / errMsg 是微信原样返回的 */
+export interface PayError extends Error {
+  errCode?: number
+  errMsg?: string
+  /** 这台设备付不了，要引导用户联系客服开通 */
+  needService?: boolean
+  /** 付不了的常见原因，让用户自己先对一下 */
+  hint?: string
+}
+
+/** iPhone 报错误码 4：微信文档里没有，按苹果 StoreKit 的错误码推断是「这台设备不允许付款」（SKErrorPaymentNotAllowed） */
+const APPLE_NOT_ALLOWED = 4
+const APPLE_NOT_ALLOWED_HINT = [
+  '苹果没有允许这次付款，常见原因：',
+  '1. App Store 登录的不是中国大陆区的 Apple ID',
+  '2. 手机「屏幕使用时间」里关闭了 App 内购买',
+  '3. 用的不是官方版微信（如多开、分身）',
+].join('\n')
+
 /**
- * 这台设备付不了、只能找客服手动开通的错误：iPhone 上 Apple 支付用不了（-15001 INVALID_PLATFORM，
- * 微信版本、系统都够时多半是 Apple ID 不是中国大陆区）。提示里保留原始错误，方便排查。
+ * 这台设备付不了、只能找客服手动开通的错误，都是 iPhone 上 Apple 支付用不了：
+ * -15001 INVALID_PLATFORM（微信版本、系统都够时多半是 Apple ID 不是中国大陆区）、4 苹果不允许付款。
+ * 提示里保留原始错误，方便排查。
  */
-function needService(errMsg?: string) {
-  return !!errMsg?.includes('INVALID_PLATFORM')
+function toPayError(errCode?: number, errMsg?: string): PayError {
+  const notAllowed = errCode === APPLE_NOT_ALLOWED && isIos()
+  return Object.assign(new Error(failText(errCode, errMsg)), {
+    errCode,
+    errMsg,
+    needService: notAllowed || !!errMsg?.includes('INVALID_PLATFORM'),
+    hint: notAllowed ? APPLE_NOT_ALLOWED_HINT : undefined,
+  })
 }
 
 function requestPayment(params: { mode: string; signData: string; paySig: string; signature: string }): Promise<'ok' | 'cancel'> {
@@ -92,10 +118,7 @@ function requestPayment(params: { mode: string; signData: string; paySig: string
       success: () => resolve('ok'),
       fail: (err: { errCode?: number; errMsg?: string }) => {
         if (err.errCode === -2) return resolve('cancel')
-        reject(Object.assign(new Error(failText(err.errCode, err.errMsg)), {
-          errCode: err.errCode,
-          needService: needService(err.errMsg),
-        }))
+        reject(toPayError(err.errCode, err.errMsg))
       },
     })
     // #endif
@@ -130,7 +153,7 @@ function confirmMock(plan: Plan): Promise<boolean> {
 
 /**
  * 购买套餐：成功返回已支付的订单；用户取消返回 'cancel'；已付款但结果还没确认返回 'pending'（订单号在 orderNo）。
- * 失败抛出带提示文字的 Error；needService = true 时要引导用户联系客服开通。
+ * 失败抛出带提示文字的 Error（微信支付失败时是 PayError）；needService = true 时要引导用户联系客服开通。
  */
 export async function purchase(plan: Plan): Promise<{ result: PayResult; order: Order | null; orderNo?: string }> {
   const reason = payUnsupportedReason()
@@ -152,7 +175,8 @@ export async function purchase(plan: Plan): Promise<{ result: PayResult; order: 
     try {
       paid = await requestPayment(payParams)
     } catch (e) {
-      closeOrder(orderNo, (e as { errCode?: number }).errCode ?? -1).catch(() => {})
+      const { errCode, errMsg } = e as PayError
+      closeOrder(orderNo, errCode ?? -1, errMsg).catch(() => {})
       throw e
     }
     if (paid === 'cancel') {

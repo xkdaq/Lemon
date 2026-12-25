@@ -291,6 +291,7 @@ const timeTitle = (o: api.Order) => `下单 ${o.createdAt}` + (o.paidAt ? `\n支
             <el-descriptions-item label="微信单号" :span="2"><span class="mono">{{ detail.order.wxOrderNo ?? '—' }}</span></el-descriptions-item>
             <el-descriptions-item label="交易单号" :span="2"><span class="mono">{{ detail.order.wxTransactionId ?? '—' }}</span></el-descriptions-item>
             <el-descriptions-item v-if="detail.order.closedAt" label="关闭" :span="2">{{ detail.order.closedAt }} {{ detail.order.closeReason }}</el-descriptions-item>
+            <el-descriptions-item v-if="detail.order.failMsg" label="微信报错" :span="2"><span class="mono fail-msg">{{ detail.order.failMsg }}</span></el-descriptions-item>
             <el-descriptions-item label="分销分成" :span="2">
               <template v-if="detail.commission">
                 {{ detail.commission.distributorName }}（邀请码 {{ detail.commission.inviteCode }}）· {{ Number(detail.commission.ratio) }}% ·
@@ -391,6 +392,10 @@ const timeTitle = (o: api.Order) => `下单 ${o.createdAt}` + (o.paidAt ? `\n支
 .mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12px;
+}
+/* 微信报错可能是一长串英文，允许在单词中间换行 */
+.fail-msg {
+  word-break: break-all;
 }
 .nowrap {
   white-space: nowrap;

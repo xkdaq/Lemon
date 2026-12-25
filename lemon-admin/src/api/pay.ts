@@ -78,6 +78,8 @@ export interface Order {
   refundedAt: string | null
   closedAt: string | null
   closeReason: string | null
+  /** 支付失败时微信返回的原始报错 */
+  failMsg: string | null
   openid: string
   hasPendingRefund: boolean
   /** 在哪个小程序下的单（显示名称；没记 AppID 的老单算默认小程序） */

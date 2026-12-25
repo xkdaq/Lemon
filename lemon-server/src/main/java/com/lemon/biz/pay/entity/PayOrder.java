@@ -91,6 +91,9 @@ public class PayOrder extends BaseEntity {
 
     private String closeReason;
 
+    /** 支付失败时微信返回的原始报错（wx.requestVirtualPayment 的 errMsg） */
+    private String failMsg;
+
     /** iOS（苹果支付）订单：只能由用户向 Apple 申请退款 */
     public boolean isApple() {
         return payChannel != null ? payChannel == CHANNEL_APPLE : "ios".equals(platform);
